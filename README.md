@@ -1,1 +1,9 @@
-# Personal
+# Panel personal
+
+Repositorio PRIVADO. Panel con tres secciones (finanzas a largo plazo, entrenamiento y menús) hecho con datos de las hojas de Drive.
+
+- `datos/finanzas.js`: hoja Finanzas mensuales (Cash Flow Summary 2026) y datos del piso y la jubilación.
+- `datos/entrenamiento.js`: hoja Entrenamiento_Daniel_Plan_5_Semanas_v5.
+- `datos/menus.js`: hoja Ideas_Comidas_Catalogo.
+
+Para verlo en local, abre `index.html` en el navegador. No contiene datos de clientes.
