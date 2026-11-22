@@ -18,6 +18,7 @@
     app.innerHTML = '<div class="home"><h1>Panel personal</h1><p class="sub">Finanzas a largo plazo, entrenamiento y menús, con los datos de tu Drive.</p><div class="cards">' +
       '<a class="card" href="#/finanzas"><b>Finanzas</b><span class="big">' + eur(ing - gas) + '</span><p class="muted small">Diferencia media mensual entre ingresos y gastos (ene a sep 2026). Simuladores de hipoteca y jubilación.</p></a>' +
       '<a class="card" href="#/entrenamiento"><b>Entrenamiento</b><span class="big">' + ex.length + ' ejercicios</span><p class="muted small">' + esc(TR.plan) + '. ' + up + ' con subida de peso programada.</p></a>' +
+      '<a class="card" href="caia/index.html"><b>CAIA Level I</b><span class="big">Estudio</span><p class="muted small">Temario con 221 lecciones, horas de estudio y resultados de test.</p></a>' +
       '<a class="card" href="#/menus"><b>Menús</b><span class="big">' + tot + ' recetas</span><p class="muted small">Catálogo por toma con macros y compositor del día frente a tu objetivo.</p></a></div>' +
       foot("Repositorio privado. Los datos proceden de tus hojas de Drive y se actualizan cuando se vuelven a cargar.") + "</div>";
   }
