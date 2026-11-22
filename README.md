@@ -8,4 +8,4 @@ Repositorio PRIVADO. Panel con tres secciones (finanzas a largo plazo, entrenami
 
 Para verlo en local, abre `index.html` en el navegador. No contiene datos de clientes.
 
-- `caia/`: seguimiento de estudio CAIA Level I (temario del Curriculum Companion de Drive; los PDF no se copian).
+- `caia/`: seguimiento de estudio CAIA Level I (temario del Curriculum Companion de Drive; copia de estudio en caia/material, sin los volúmenes 1 y 2 del Uppermark por tamaño).
