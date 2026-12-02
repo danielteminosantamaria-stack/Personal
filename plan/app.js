@@ -76,7 +76,7 @@
     if (!PP && PM && window.PlanPlanificacion) PP = window.PlanPlanificacion({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM });
   }
   function viviendaPage(sub) { pmInit(); if (PP) PP.vivienda(app, sub, viviendaSim); else viviendaSim(app); }
-  function carteraPage(sub) { pmInit(); if (PP) PP.cartera(app, sub, carteraSim); else carteraSim(app); }
+  function carteraPage(sub) { pmInit(); if (PP) PP.cartera(app, sub, carteraSim, PN ? PN.plan : null); else carteraSim(app); }
   function resumenMes(idx) {
     pmInit();
     app.innerHTML = '<p class="crumb"><a href="#/resumen">Resumen y patrimonio</a></p>' + (PM ? PM.tabs(SM, idx) : "") + '<div id="mhost"></div>';

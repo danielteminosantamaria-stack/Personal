@@ -309,12 +309,12 @@ window.PlanPlanificacion = function (U) {
   function fE(n) { return n >= 1e6 ? (n / 1e6).toFixed(2).replace(".", ",") + " M€" : fmt(n); }
   function calcC(ap, r, a, ini) { var rm = r / 100 / 12, v = ini, d = [], m; for (m = 1; m <= a * 12; m++) { v = v * (1 + rm) + ap; if (m % 12 === 0) d.push(Math.round(v)); } return d; }
 
-  function cartera(host, sub, legacy) {
+  function cartera(host, sub, legacy, planFn) {
     CH.tipOn();
-    var key = sub === "proyeccion" ? "proyeccion" : "mi";
-    host.innerHTML = tabsHtml("cartera", [["mi", "Mi cartera"], ["proyeccion", "Proyección y fondos"]], key) + '<div id="ptab"></div>';
+    var key = sub === "proyeccion" ? "proyeccion" : sub === "plan" && planFn ? "plan" : "mi";
+    host.innerHTML = tabsHtml("cartera", [["mi", "Mi cartera"]].concat(planFn ? [["plan", "Proyección del plan"]] : [], [["proyeccion", "Proyección y fondos"]]), key) + '<div id="ptab"></div>';
     var t = host.querySelector("#ptab");
-    if (key === "mi") legacy(t); else tabProyeccion(t);
+    if (key === "mi") legacy(t); else if (key === "plan") planFn(t); else tabProyeccion(t);
   }
   function tabProyeccion(t) {
     t.innerHTML = "<h1>Proyección de la cartera</h1><p class=\"sub\">Cuánto podrías acumular con tu aportación mensual. Se guarda solo en este navegador. La aportación se sincroniza con el plan de inversión de Vivienda, Impacto en finanzas.</p>" +

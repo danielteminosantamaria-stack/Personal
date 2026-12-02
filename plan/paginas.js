@@ -105,10 +105,7 @@ window.PlanPaginas = function (U) {
     CH.tipOn(); run();
   }
 
-  /* ------------------------------------------------------------------ MI CARTERA */
-  function cartera(host) {
-    var hasP = !!(S && S.hasP), M = S ? S.M : null, names = hasP ? Object.keys(M.ahorro) : [], emK = names[0], caK = names[names.length - 1];
-    var DEF = [
+  var DEF = [
       { t: "ETF", n: "Amundi Floating Rate Euro Corp", i: "LU1681041114", v: 26860.4 },
       { t: "ETF", n: "Xtrackers MSCI World Momentum", i: "IE00BL25JP72", v: 2511.94 },
       { t: "ETF", n: "Invesco QQQ Trust Series 1", i: "US46090E1038", v: 1700.95 },
@@ -127,6 +124,19 @@ window.PlanPaginas = function (U) {
       { t: "Capital riesgo", n: "Cardumen DeepTech Fund II, FCRE", i: "ES0116164007", v: 13000 },
       { t: "Efectivo", n: "Saldo en EUR", i: "", v: 10709.65 }
     ];
+  var PLAN = [
+      { n: "Fondo de emergencia", d: "Ahorro", v: 300, f: "Mensual" },
+      { n: "Renta fija a 6 meses (fondo monetario)", d: "Renta fija", v: 1000, f: "Mensual" },
+      { n: "Amundi MSCI EMU ESG Selection", d: "Renta variable", v: 50, f: "Semanal" },
+      { n: "Fidelity MSCI World Index", d: "Renta variable", v: 125, f: "Semanal" },
+      { n: "Fidelity S&P 500 Index", d: "Renta variable", v: 75, f: "Semanal" },
+      { n: "Vanguard Emerging Markets Stock Index", d: "Renta variable", v: 50, f: "Mensual" }
+    ];
+  function mens(x) { return x.f === "Semanal" ? x.v * 52 / 12 : x.v; }
+  /* ------------------------------------------------------------------ MI CARTERA */
+  function cartera(host) {
+    var hasP = !!(S && S.hasP), M = S ? S.M : null, names = hasP ? Object.keys(M.ahorro) : [], emK = names[0], caK = names[names.length - 1];
+
     var pos = store("plan_cart2", DEF), view = "mes", TIPOS = ["ETF", "Fondos", "Otros fondos", "Capital riesgo", "Efectivo", "Otros"];
     var cart = hasP ? sum(M.ahorro[caK].slice(0, S.ult)) : 0, emer = hasP ? sum(M.ahorro[emK].slice(0, S.ult)) : 0, efv = D.piso ? D.piso.efectivo : 0;
     host.innerHTML = head("Inversión", "Mi cartera", "Tu cartera real a 1 de diciembre de 2026 a precio de coste (sin plusvalías ni minusvalías), cómo se reparte y lo que has aportado este año.") +
@@ -135,15 +145,7 @@ window.PlanPaginas = function (U) {
       card("cplan", "Plan de aportaciones", "", "Las aportaciones semanales se pasan a mes multiplicando por 52 y dividiendo entre 12. Ordenes periódicas con cargo a cuenta desde el 07/12/2026.") +
       '<div class="card" id="cpos"><div class="chead"><h2>Posiciones</h2><div class="ctl"><button class="btn ghost" id="cadd" type="button">Añadir posición</button></div></div><div id="cl"></div></div>' +
       '<p class="foot">Las posiciones se muestran a precio de coste (valor menos plusvalía, sin contar ganancias). Cardumen son los importes que has indicado. Los cambios que hagas aquí se guardan solo en este navegador.</p>';
-    var PLAN = [
-      { n: "Fondo de emergencia", d: "Ahorro", v: 300, f: "Mensual" },
-      { n: "Renta fija a 6 meses (fondo monetario)", d: "Renta fija", v: 1000, f: "Mensual" },
-      { n: "Amundi MSCI EMU ESG Selection", d: "Renta variable", v: 50, f: "Semanal" },
-      { n: "Fidelity MSCI World Index", d: "Renta variable", v: 125, f: "Semanal" },
-      { n: "Fidelity S&P 500 Index", d: "Renta variable", v: 75, f: "Semanal" },
-      { n: "Vanguard Emerging Markets Stock Index", d: "Renta variable", v: 50, f: "Mensual" }
-    ];
-    function mens(x) { return x.f === "Semanal" ? x.v * 52 / 12 : x.v; }
+
     (function () {
       var tm = sum(PLAN.map(mens)), rv = sum(PLAN.filter(function (x) { return x.d === "Renta variable"; }).map(mens)), rf = 1000, em = 300;
       document.getElementById("cplan-b").innerHTML = '<div class="kpis" style="margin-top:0">' + kp("Total al mes", eur(tm), "", eur(tm * 12) + " al año") + kp("Renta variable", eur(rv), "", pc(rv / tm * 100, 0) + " del total") + kp("Renta fija a 6 meses", eur(rf), "", pc(rf / tm * 100, 0) + " del total") + kp("Fondo de emergencia", eur(em), "", pc(em / tm * 100, 0) + " del total") + "</div>" +
@@ -242,5 +244,57 @@ window.PlanPaginas = function (U) {
     first.parentNode.insertBefore(nav, first);
   }
 
-  return { jubilacion: jubilacion, cartera: cartera, hipoteca: hipoteca, toc: toc };
+
+  /* ------------------------------------------------------------------ PROYECCIÓN DEL PLAN */
+  var RFISIN = { LU1681041114: 1, IE000RHYOR04: 1, ES0176954008: 1 };
+  var BUCK = [
+    { k: "rv", n: "Renta variable", c: CAT[0], rent: 6, ap: function () { return sum(PLAN.filter(function (x) { return x.d === "Renta variable"; }).map(mens)); } },
+    { k: "rf", n: "Renta fija a corto plazo", c: CAT[2], rent: 2.5, ap: function () { return 1000; } },
+    { k: "em", n: "Efectivo y fondo de emergencia", c: CAT[1], rent: 1.5, ap: function () { return 300; } },
+    { k: "cr", n: "Capital riesgo (Cardumen)", c: CAT[3], rent: 0, ap: function () { return 0; } }
+  ];
+  function planProy(host) {
+    var pos = store("plan_cart2", DEF), ini = { rv: 0, rf: 0, em: 0, cr: 0 };
+    pos.forEach(function (x) { var v = +x.v || 0; if (x.t === "Efectivo") ini.em += v; else if (x.t === "Capital riesgo") ini.cr += v; else if (RFISIN[x.i]) ini.rf += v; else ini.rv += v; });
+    var P = store("plan_pproy", { anos: 5, rv: 6, rf: 2.5, em: 1.5, cr: 0, view: "ano" });
+    host.innerHTML = head("Inversión", "Proyección del plan de aportaciones", "Cómo crece tu cartera actual si sigues aportando cada mes lo que tienes programado: renta variable, renta fija a 6 meses y fondo de emergencia. Rentabilidades supuestas y editables, en euros de hoy.") +
+      '<div class="card"><div class="chead"><h2>Supuestos</h2><button class="btn ghost" id="ppr" type="button">Valores por defecto</button></div><div class="form">' +
+      field("pp-a", "Horizonte (años)", P.anos) + field("pp-rv", "Rentabilidad renta variable (% anual)", P.rv) + field("pp-rf", "Rentabilidad renta fija (% anual)", P.rf) + field("pp-em", "Rentabilidad efectivo (% anual)", P.em) + field("pp-cr", "Rentabilidad Cardumen (% anual)", P.cr) + "</div>" +
+      '<p class="muted small cn" style="margin:8px 0 0">Punto de partida: tus posiciones de Mi cartera a coste. Aportación mensual: ' + eur(sum(BUCK.map(function (b) { return b.ap(); }))) + " (renta variable " + eur(BUCK[0].ap()) + ", renta fija 1.000 €, emergencia 300 €). Cardumen no recibe aportaciones nuevas y se deja a su coste salvo que indiques rentabilidad. El capital pendiente de desembolsar no se incluye.</p></div>" +
+      '<div class="kpis" id="ppk"></div>' + card("ppc", "Evolución de la cartera", seg("v", [["ano", "Por destino"], ["tot", "Total y aportado"], ["tabla", "Tabla"]], P.view)) + card("ppe", "Tres escenarios", "", "Pesimista y optimista restan y suman 3 puntos a la rentabilidad de la renta variable y 1 punto a la de renta fija.") + card("pph", "Cuándo llegas a cada cifra", "", "") +
+      '<p class="foot">Proyección con rentabilidades constantes, aportaciones a final de mes y sin impuestos ni comisiones. Los mercados no se comportan así: usa las cifras como orden de magnitud. No es asesoramiento personalizado.</p>';
+    function sim(a, d) {
+      var out = [], bal = { rv: ini.rv, rf: ini.rf, em: ini.em, cr: ini.cr }, aportado = 0, m, r = {};
+      BUCK.forEach(function (b) { var rr = P[b.k] + (b.k === "rv" ? d * 3 : b.k === "rf" ? d : 0); r[b.k] = Math.pow(1 + rr / 100, 1 / 12) - 1; });
+      out.push({ m: 0, bal: { rv: bal.rv, rf: bal.rf, em: bal.em, cr: bal.cr }, ap: 0 });
+      for (m = 1; m <= a * 12; m++) {
+        BUCK.forEach(function (b) { bal[b.k] = bal[b.k] * (1 + r[b.k]) + b.ap(); });
+        aportado += sum(BUCK.map(function (b) { return b.ap(); }));
+        out.push({ m: m, bal: { rv: bal.rv, rf: bal.rf, em: bal.em, cr: bal.cr }, ap: aportado });
+      }
+      return out;
+    }
+    function tot(s) { return s.bal.rv + s.bal.rf + s.bal.em + s.bal.cr; }
+    function run() {
+      P.anos = Math.max(1, Math.min(30, Math.round(num("pp-a")) || 5)); P.rv = num("pp-rv"); P.rf = num("pp-rf"); P.em = num("pp-em"); P.cr = num("pp-cr"); save("plan_pproy", P);
+      var S0 = sim(P.anos, 0), end = S0[S0.length - 1], t0 = tot(S0[0]), tf = tot(end), gen = tf - t0 - end.ap;
+      document.getElementById("ppk").innerHTML = kp("Hoy", eur(t0), "", "cartera a coste") + kp("En " + P.anos + (P.anos === 1 ? " año" : " años"), eur(tf), "pos", "valor estimado") + kp("Aportarás", eur(end.ap), "", eur(sum(BUCK.map(function (b) { return b.ap(); }))) + " al mes") + kp("Rentabilidad generada", eur(gen), gen >= 0 ? "pos" : "neg", pc(end.ap ? gen / end.ap * 100 : 0, 0) + " sobre lo aportado");
+      var yrs = [], k; for (k = 0; k <= P.anos; k++) yrs.push(S0[k * 12]);
+      var lab = yrs.map(function (y, i) { return i === 0 ? "Hoy" : "Año " + i; }), el = document.getElementById("ppc-b");
+      if (P.view === "tabla") el.innerHTML = table(["Momento"].concat(BUCK.map(function (b) { return b.n; })).concat(["Total", "Aportado"]), yrs.map(function (y, i) { return [lab[i]].concat(BUCK.map(function (b) { return eur(y.bal[b.k]); })).concat(["<b>" + eur(tot(y)) + "</b>", eur(y.ap)]); }));
+      else if (P.view === "tot") el.innerHTML = CH.lines(lab, [{ n: "Valor de la cartera", c: AZ, v: yrs.map(function (y) { return r0(tot(y)); }) }, { n: "Capital aportado (con el inicial)", c: GRIS, v: yrs.map(function (y) { return r0(t0 + y.ap); }), dash: true }], { aria: "Valor de la cartera y capital aportado" }) + CH.legend([["Valor de la cartera", AZ], ["Capital aportado (con el inicial)", GRIS]]);
+      else el.innerHTML = CH.vbar(lab, BUCK.map(function (b) { return { n: b.n, c: b.c, v: yrs.map(function (y) { return r0(y.bal[b.k]); }) }; }), { stack: true, aria: "Cartera por destino" }) + CH.legend(BUCK.map(function (b) { return [b.n, b.c]; }));
+      var pts = [1, 3, 5, 10].filter(function (a) { return a <= Math.max(P.anos, 5); });
+      document.getElementById("ppe-b").innerHTML = table(["Plazo", "Pesimista", "Base", "Optimista"], pts.map(function (a) { return ["En " + a + (a === 1 ? " año" : " años")].concat([-1, 0, 1].map(function (d) { var s = sim(a, d); return eur(tot(s[s.length - 1])); })); }));
+      var metas = [150000, 200000, 250000, 300000], rows = metas.map(function (m) { var hit = null, i; for (i = 0; i < S0.length; i++) { if (tot(S0[i]) >= m) { hit = S0[i].m; break; } } return hit; });
+      var sx = sim(30, 0), rr = metas.map(function (m) { var i; for (i = 0; i < sx.length; i++) if (tot(sx[i]) >= m) return sx[i].m; return null; }), hoy = new Date();
+      var MS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+      document.getElementById("pph-b").innerHTML = table(["Cifra", "Llegas en", "Fecha"], metas.map(function (m, i) { var n = rr[i]; if (n == null) return [eur(m), "más de 30 años", "-"]; var d = new Date(hoy.getFullYear(), hoy.getMonth() + n, 1), y = Math.floor(n / 12), mm = n % 12; return [eur(m), (y ? y + (y === 1 ? " año" : " años") : "") + (y && mm ? " y " : "") + (mm ? mm + (mm === 1 ? " mes" : " meses") : ""), MS[d.getMonth()] + " " + d.getFullYear()]; }));
+    }
+    ["pp-a", "pp-rv", "pp-rf", "pp-em", "pp-cr"].forEach(function (id) { document.getElementById(id).addEventListener("input", run); });
+    document.getElementById("ppr").addEventListener("click", function () { var d = { anos: 5, rv: 6, rf: 2.5, em: 1.5, cr: 0 }; document.getElementById("pp-a").value = d.anos; document.getElementById("pp-rv").value = d.rv; document.getElementById("pp-rf").value = d.rf; document.getElementById("pp-em").value = d.em; document.getElementById("pp-cr").value = d.cr; run(); });
+    on(document.getElementById("ppc"), function (k, v) { P.view = v; document.getElementById("ppc-c").innerHTML = seg("v", [["ano", "Por destino"], ["tot", "Total y aportado"], ["tabla", "Tabla"]], v); run(); });
+    CH.tipOn(); run();
+  }
+  return { jubilacion: jubilacion, cartera: cartera, plan: planProy, hipoteca: hipoteca, toc: toc };
 };
