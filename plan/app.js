@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null;
+  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null, PN = null;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function grp(t) { return t.replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function eur(v, d) { var t = Math.abs(v).toFixed(d || 0).split("."); return (v < 0 && +Math.abs(v).toFixed(d || 0) ? "-" : "") + grp(t[0]) + (t[1] ? "," + t[1] : "") + " €"; }
@@ -62,10 +62,15 @@
   }
 
   // ---------- resumen y patrimonio ----------
-  function defPat() { return [{ n: "Efectivo para la compra del piso", v: D.piso.efectivo }, { n: "Fondo de emergencia", v: 0 }, { n: "Inversiones", v: 0 }, { n: "Otros", v: 0 }]; }
+  function defPat() {
+    var em = 0, ca = 0;
+    if (D.mes && D.mes.ahorro) { var k = Object.keys(D.mes.ahorro), u = D.mes.ultimo || 12; em = Math.round(sum(D.mes.ahorro[k[0]].slice(0, u))); ca = Math.round(sum(D.mes.ahorro[k[k.length - 1]].slice(0, u))); }
+    return [{ n: "Efectivo para la compra del piso", v: D.piso.efectivo }, { n: "Fondo de emergencia", v: em }, { n: "Inversiones", v: ca }, { n: "Otros", v: 0 }];
+  }
   function pmInit() {
     if (!PM && window.PlanMeses) PM = window.PlanMeses({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save });
     SM = PM && D.mes ? PM.derive(D.mes) : null;
+    if (!PN && PM && window.PlanPaginas) PN = window.PlanPaginas({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM });
     if (!PP && PM && window.PlanPlanificacion) PP = window.PlanPlanificacion({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts });
   }
   function viviendaPage(sub) { pmInit(); if (PP) PP.vivienda(app, sub, viviendaSim); else viviendaSim(app); }
@@ -87,8 +92,6 @@
     var det = D.detalle.map(function (d) { return "<tr><td>" + esc(d[0]) + '</td><td class="num">' + eur(d[1]) + '</td><td class="num">' + eur(d[1] / c) + "</td></tr>"; }).join("");
     app.innerHTML = "<h1>Resumen y patrimonio</h1><p class=\"sub\">Meses cerrados: " + c + " de 2026. " + esc(D.fuente) + "</p>" + (PM ? PM.tabs(SM, -1) : "") +
       '<div class="kpis">' + kpi("Ingresos medios al mes", eur(r.ing)) + kpi("Gastos medios al mes", eur(r.gas)) + kpi("Ahorro medio al mes", eur(r.ah), r.ah >= 0 ? "pos" : "neg") + kpi("Tasa de ahorro", pc(r.tasa), r.tasa >= 0 ? "pos" : "neg") + "</div>" +
-      '<div class="card"><h2>Ingresos y gastos por mes</h2><div class="bars">' + bars + '</div><div class="leg"><span><i style="background:var(--azul)"></i>Ingresos</span><span><i style="background:var(--gran)"></i>Gastos</span></div><p class="muted small">El último mes de la serie está incompleto y no entra en las medias.</p></div>' +
-      '<div class="grid2"><div class="card"><h2>En qué gastas</h2>' + hb + '</div><div class="card"><h2>Partidas principales</h2><div class="table-wrap"><table><thead><tr><th>Partida</th><th class="num">Total</th><th class="num">Al mes</th></tr></thead><tbody>' + det + "</tbody></table></div></div></div>" +
       '<div class="card"><h2>Patrimonio</h2><p class="muted small" style="margin-top:0">Anota tus saldos. Se guardan solo en este navegador.</p><div id="pat"></div><p style="margin:10px 0 0"><button class="btn ghost" id="patadd" type="button">Añadir partida</button></p><p style="font-size:20px;margin:14px 0 0"><b id="pattot"></b></p></div>';
     var P = store("plan_pat", defPat());
     function draw() {
@@ -101,11 +104,13 @@
     box.addEventListener("click", function (e) { var d = e.target.getAttribute && e.target.getAttribute("data-d"); if (d != null) { P.splice(d, 1); save("plan_pat", P); draw(); } });
     document.getElementById("patadd").addEventListener("click", function () { P.push({ n: "Nueva partida", v: 0 }); save("plan_pat", P); draw(); });
     if (SM) PM.general(app, SM);
+    if (PN) PN.toc(app);
   }
 
   // ---------- jubilación ----------
   function line(pts, W, H, col, fx, fy) { return '<polyline fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" points="' + pts.map(function (p) { return fx(p[0]).toFixed(1) + "," + fy(p[1]).toFixed(1); }).join(" ") + '"/>'; }
-  function jubilacion() {
+  function jubilacion() { pmInit(); if (PN) { PN.jubilacion(app); return; } jubilacionBasica(); }
+  function jubilacionBasica() {
     var J = D.jubilacion, S = store("plan_jub", { cap: 0, mes: 300, rent: 5, edad: J.edadRetiro, ret: 4 });
     app.innerHTML = "<h1>Jubilación en " + esc(J.destino) + "</h1><p class=\"sub\">Tienes " + J.edadActual + " años. Mueve las cifras y mira cuánto podrías tener al retirarte. Orientativo.</p>" +
       '<div class="card"><div class="form"><div><label for="jc">Capital invertido hoy (€)</label><input id="jc" inputmode="decimal" value="' + S.cap + '"></div><div><label for="jm">Aportación mensual (€)</label><input id="jm" inputmode="decimal" value="' + S.mes + '"></div><div><label for="jr">Rentabilidad anual real (%)</label><input id="jr" inputmode="decimal" value="' + S.rent + '"></div><div><label for="jq">Retirada anual sostenible (%)</label><input id="jq" inputmode="decimal" value="' + S.ret + '"></div></div>' +
@@ -132,7 +137,8 @@
   }
 
   // ---------- vivienda ----------
-  function viviendaSim(host) {
+  function viviendaSim(host) { if (PN) { PN.hipoteca(host); return; } viviendaBasica(host); }
+  function viviendaBasica(host) {
     var P = D.piso, S = store("plan_hip", { imp: P.hipoteca, anos: 25, tipo: 3 });
     host.innerHTML = "<h1>Vivienda 17G e hipoteca</h1><p class=\"sub\">Torres Dúo Bulevar, Burgos. " + esc(P.regimen) + ".</p>" +
       '<div class="kpis">' + kpi("Efectivo disponible", eur(P.efectivo)) + kpi("Hipoteca en estudio", eur(P.hipoteca)) + kpi("Colchón tras escriturar", eur(P.colchon)) + kpi("Entrega prevista", esc(P.entrega)) + "</div>" +
@@ -156,7 +162,8 @@
   }
 
   // ---------- cartera ----------
-  function carteraSim(host) {
+  function carteraSim(host) { if (PN) { PN.cartera(host); return; } carteraBasica(host); }
+  function carteraBasica(host) {
     var P = store("plan_cart", []);
     host.innerHTML = "<h1>Cartera personal</h1><p class=\"sub\">Anota tus posiciones y mira el reparto. Se guardan solo en este navegador.</p>" +
       '<div class="card"><div id="cl"></div><p style="margin:10px 0 0"><button class="btn ghost" id="cadd" type="button">Añadir posición</button></p></div><div class="kpis" id="ck"></div><div class="card"><h2>Reparto</h2><div id="cb"></div></div>' +

@@ -548,5 +548,5 @@ window.PlanMeses = function (U) {
     draw(); host.appendChild(el);
   }
 
-  return { derive: derive, tabs: tabs, general: general, mes: mes, charts: { lines: lines, vbar: vbar, legend: legend, tipOn: ensureTip } };
+  return { derive: derive, tabs: tabs, general: general, mes: mes, charts: { lines: lines, vbar: vbar, legend: legend, tipOn: ensureTip, donut: donut, kp: kp } };
 };
