@@ -117,7 +117,7 @@ window.PlanPaginas = function (U) {
       { t: "Fondos", n: "Fidelity S&P 500 Index (EUR cubierto)", i: "IE00BYX5N110", v: 606.9 },
       { t: "Fondos", n: "Vanguard Emerging Markets Stock Index", i: "IE0031786142", v: 550 },
       { t: "Fondos", n: "Vanguard Global Stock Index (orden pendiente)", i: "IE00B03HCZ61", v: 550 },
-      { t: "Otros fondos", n: "Buy & Hold Luxembourg 2", i: "LU2842969151", v: 5000 },
+      { t: "Otros fondos", n: "Buy & Hold Luxembourg 2 (monetario)", i: "LU2842969151", v: 5000 },
       { t: "Otros fondos", n: "Fidelity S&P 500 Index (EUR)", i: "IE00BYX5MX67", v: 200 },
       { t: "Otros fondos", n: "Renta 4 Renta Fija, FI Clase R", i: "ES0176954008", v: 16121.3 },
       { t: "Capital riesgo", n: "Cardumen Opportunity Fund I, FCRE", i: "ES0116166002", v: 19600 },
@@ -246,7 +246,7 @@ window.PlanPaginas = function (U) {
 
 
   /* ------------------------------------------------------------------ PROYECCIÓN DEL PLAN */
-  var RFISIN = { LU1681041114: 1, IE000RHYOR04: 1, ES0176954008: 1 };
+  var RFISIN = { LU1681041114: 1, IE000RHYOR04: 1, ES0176954008: 1, LU2842969151: 1 };
   var BUCK = [
     { k: "rv", n: "Renta variable", c: CAT[0], rent: 6, ap: function () { return sum(PLAN.filter(function (x) { return x.d === "Renta variable"; }).map(mens)); } },
     { k: "rf", n: "Renta fija a corto plazo", c: CAT[2], rent: 2.5, ap: function () { return 1000; } },
