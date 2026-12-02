@@ -11,4 +11,4 @@ Para verlo en local, abre `index.html` en el navegador. No contiene datos de cli
 
 - `plan/`: web de planificación económica a largo plazo (resumen y patrimonio con una pestaña por mes, jubilación en Grecia, vivienda 17G e hipoteca, cartera). Ya no lleva contraseña: lee `datos/finanzas.js` y `plan/datos.mes.js`. Saldos y cartera se guardan solo en el navegador.
 - `plan/planificacion.js`: vivienda (flujo de pagos, hipoteca split, impacto en finanzas) y proyección de cartera con fondos iShares, portado del artefacto "Finanzas · Planificación".
-- `plan/herramientas/datos_meses.py`: genera `plan/datos.mes.js` (detalle mensual por partida de la hoja Finanzas mensuales). Los dos sueldos se publican sumados.
+- `plan/herramientas/datos_meses.py`: genera `plan/datos.mes.js` (detalle mensual por partida, presupuesto, ahorro e inversión y clasificación necesidades y caprichos de la hoja Finanzas mensuales). Los dos sueldos se publican sumados.

@@ -51,6 +51,28 @@ window.PlanMeses = function (U) {
       for (gi = 0; gi < grupos.length; gi++) S.gt[gi][m] = r2(sum(partidas.filter(function (p) { return p.gi === gi; }).map(function (p) { return p.v[m]; })));
     }
     S.avg = function (arr) { return sum(arr.slice(0, S.cer)) / S.cer; };
+    var P = M.presupuesto, tipo = M.tipo || {}, z12 = function () { var a = [], q; for (q = 0; q < 12; q++) a.push(0); return a; };
+    S.hasP = !!P; S.hasta = P ? P.hasta : 0; S.pp = []; S.nec = []; S.cap = []; S.pi = []; S.pg = []; S.pgt = grupos.map(function () { return []; }); S.si = []; S.siP = []; S.left = []; S.leftP = [];
+    if (P) {
+      grupos.forEach(function (g, gi) {
+        var u = {}; Object.keys(M.gastos[g] || {}).forEach(function (p) { u[p] = 1; }); Object.keys(P.gastos[g] || {}).forEach(function (p) { u[p] = 1; });
+        Object.keys(u).forEach(function (p) {
+          var v = (M.gastos[g] || {})[p] || z12(), b = (P.gastos[g] || {})[p] || z12();
+          if (sum(v) + sum(b) > 0) S.pp.push({ n: p, g: g, gi: gi, v: v, b: b, t: tipo[p] === "N" ? "N" : "C" });
+        });
+      });
+      for (m = 0; m < 12; m++) {
+        S.pi[m] = r2(sum(Object.keys(P.ingresos).map(function (f) { return P.ingresos[f][m]; })));
+        S.pg[m] = r2(sum(S.pp.map(function (p) { return p.b[m]; })));
+        for (gi = 0; gi < grupos.length; gi++) S.pgt[gi][m] = r2(sum(S.pp.filter(function (p) { return p.gi === gi; }).map(function (p) { return p.b[m]; })));
+        S.nec[m] = r2(sum(S.pp.filter(function (p) { return p.t === "N"; }).map(function (p) { return p.v[m]; })));
+        S.cap[m] = r2(sum(S.pp.filter(function (p) { return p.t === "C"; }).map(function (p) { return p.v[m]; })));
+        S.si[m] = r2(sum(Object.keys(M.ahorro).map(function (k2) { return M.ahorro[k2][m]; })));
+        S.siP[m] = r2(sum(Object.keys(P.ahorro).map(function (k2) { return P.ahorro[k2][m]; })));
+        S.left[m] = r2(S.ing[m] - S.gas[m] - S.si[m]);
+        S.leftP[m] = r2(S.pi[m] - S.pg[m] - S.siP[m]);
+      }
+    }
     return S;
   }
 
@@ -177,11 +199,12 @@ window.PlanMeses = function (U) {
     return '<svg class="ch" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cascada de ingresos a ahorro">' + out + "</svg>";
   }
 
-  function diverging(items) {
+  function diverging(items, la, lb) {
+    la = la || "Este mes"; lb = lb || "Media mensual";
     var mx = Math.max.apply(null, items.map(function (i) { return Math.abs(i.d); }).concat([1]));
     return items.map(function (i) {
       var w = Math.abs(i.d) / mx * 50, up = i.d > 0;
-      return '<div class="dv" data-tip="' + at(i.n + "\nEste mes: " + eur(i.v, 2) + "\nMedia mensual: " + eur(i.avg, 2) + "\nDiferencia: " + (up ? "+" : "") + eur(i.d, 2)) + '" tabindex="0"><span>' + esc(i.n) + '</span><div class="t"><u></u><b style="' + (up ? "left:50%" : "right:50%") + ";width:" + w.toFixed(1) + "%;background:" + (up ? C_NEG : "#257de0") + '"></b></div><em class="' + (up ? "neg" : "pos") + '">' + (up ? "▲ +" : "▼ ") + eur(i.d) + "</em></div>";
+      return '<div class="dv" data-tip="' + at(i.n + "\n" + la + ": " + eur(i.v, 2) + "\n" + lb + ": " + eur(i.avg, 2) + "\nDiferencia: " + (up ? "+" : "") + eur(i.d, 2)) + '" tabindex="0"><span>' + esc(i.n) + '</span><div class="t"><u></u><b style="' + (up ? "left:50%" : "right:50%") + ";width:" + w.toFixed(1) + "%;background:" + (up ? C_NEG : "#257de0") + '"></b></div><em class="' + (up ? "neg" : "pos") + '">' + (up ? "▲ +" : "▼ ") + eur(i.d) + "</em></div>";
     }).join("");
   }
 
@@ -271,6 +294,8 @@ window.PlanMeses = function (U) {
 
     mount(host, "Mapa de calor por partida", [{ k: "m", def: "fila", opts: [["fila", "Escala por fila"], ["glob", "Escala global"]] }], function (s) { return heat(S, -1, s.m); }, "Cada celda es lo gastado en esa partida y mes. Pasa el cursor para ver el importe exacto.");
 
+    if (S.hasP) generalExtra(host, S);
+
     // Patrimonio a fin de cada mes
     var el = mount(host, "Patrimonio al cierre de cada mes", [], function () {
       var P = patStore(), vals = S.M.meses.map(function (mm, i) { var v = P["2026-" + (i + 1)]; return v == null ? null : +v; }), has = vals.some(function (v) { return v != null; });
@@ -286,6 +311,125 @@ window.PlanMeses = function (U) {
       if (vals.some(function (q) { return q != null; })) z.insertAdjacentHTML("afterend", lines(S.M.meses, [{ n: "Patrimonio", c: C_ING, v: vals }], { names: S.M.nombres, aria: "Evolución del patrimonio" }));
       if (keep) { var again = body.querySelector('[data-pm="' + keep + '"]'); if (again) again.focus(); }
     });
+  }
+
+
+  // ---------- presupuesto, ahorro e inversión, necesidades y caprichos ----------
+  var C_NEC = "#257de0", C_CAP = "#f47230";
+  function dev(real, bud, upGood) {
+    var d = real - bud; if (Math.abs(d) < 0.5) return "-";
+    return '<span class="' + ((d > 0) === upGood ? "pos" : "neg") + '">' + (d > 0 ? "▲ +" : "▼ ") + eur(d) + "</span>";
+  }
+  function devp(real, bud, upGood) {
+    if (!bud) return "-"; var d = (real - bud) / bud * 100; if (Math.abs(d) < 0.05) return "=";
+    return '<span class="' + ((d > 0) === upGood ? "pos" : "neg") + '">' + (d > 0 ? "+" : "") + pc(d, 0) + "</span>";
+  }
+  function budBars(items) {
+    var mx = Math.max.apply(null, items.map(function (i) { return Math.max(i.real, i.bud); }).concat([1]));
+    return items.map(function (i) {
+      var d = i.real - i.bud, up = d > 0.5, dn = d < -0.5, good = i.up ? up : dn;
+      return '<div class="bvr" data-tip="' + at(i.n + "\nReal: " + eur(i.real, 2) + "\nPresupuesto: " + eur(i.bud, 2) + "\nDesvío: " + (d > 0 ? "+" : "") + eur(d, 2)) + '" tabindex="0"><span>' + esc(i.n) + '</span><div class="t"><i style="width:' + (i.real / mx * 100).toFixed(1) + "%;background:" + i.c + '"></i><u style="left:' + (i.bud / mx * 100).toFixed(1) + '%"></u></div><em><span class="' + (up || dn ? (good ? "pos" : "neg") : "") + '">' + (up ? "▲ " : dn ? "▼ " : "") + "</span>" + eur(i.real) + " <small>de " + eur(i.bud) + "</small></em></div>";
+    }).join("");
+  }
+  function pbars(items, base) {
+    var mx = Math.max.apply(null, items.map(function (i) { return Math.abs(i.v); }).concat([1]));
+    return items.map(function (i) { return '<div class="hb" data-tip="' + at(i.n + ": " + eur(i.v, 2) + " (" + pc(i.v / base * 100) + " de los ingresos)") + '" tabindex="0"><span>' + esc(i.n) + '</span><div class="t"><span style="width:' + (Math.abs(i.v) / mx * 100).toFixed(1) + "%;background:" + i.c + '"></span></div><em>' + pc(i.v / base * 100) + "</em></div>"; }).join("");
+  }
+
+  function mesPresupuesto(host, S, m, inc) {
+    var nom = S.M.nombres[m];
+    mount(host, "Presupuesto frente a real", [
+      { k: "n", def: "grupos", opts: [["grupos", "Por grupo"], ["partidas", "Por partida"]] },
+      { k: "v", def: "barras", opts: [["barras", "Barras"], ["tabla", "Tabla"]] }
+    ], function (s) {
+      var res = [["Ingresos", S.pi[m], S.ing[m], true], ["Gastos", S.pg[m], S.gas[m], false], ["Ahorro e inversión", S.siP[m], S.si[m], true], ["Saldo tras ahorrar", S.leftP[m], S.left[m], true]];
+      var head = '<div class="table-wrap"><table><thead><tr><th></th><th class="num">Presupuesto</th><th class="num">Real</th><th class="num">Desvío</th></tr></thead><tbody>' + res.map(function (r) { return "<tr><td>" + r[0] + '</td><td class="num">' + eur(r[1]) + '</td><td class="num">' + eur(r[2]) + '</td><td class="num">' + dev(r[2], r[1], r[3]) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+      var its = s.n === "grupos" ? S.grupos.map(function (g, gi) { return { n: g, c: CAT[gi % 8], real: S.gt[gi][m], bud: S.pgt[gi][m] }; }) : S.pp.map(function (p) { return { n: p.n, c: CAT[p.gi % 8], real: p.v[m], bud: p.b[m] }; });
+      its = its.filter(function (i) { return i.real > 0 || i.bud > 0; }).sort(function (a, b) { return Math.max(b.real, b.bud) - Math.max(a.real, a.bud); });
+      var body;
+      if (s.v === "tabla") body = '<div class="table-wrap"><table><thead><tr><th>Concepto</th><th class="num">Presupuesto</th><th class="num">Real</th><th class="num">Desvío</th><th class="num">%</th></tr></thead><tbody>' + its.map(function (i) { return "<tr><td><i class=\"sw\" style=\"background:" + i.c + '"></i>' + esc(i.n) + '</td><td class="num">' + eur(i.bud, 2) + '</td><td class="num">' + eur(i.real, 2) + '</td><td class="num">' + dev(i.real, i.bud, false) + '</td><td class="num">' + devp(i.real, i.bud, false) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+      else if (s.n === "grupos") body = vbar(its.map(function (i) { return SHORT[i.n] || i.n; }), [{ n: "Presupuesto", c: C_MEDIA, v: its.map(function (i) { return i.bud; }) }, { n: nom, c: C_GAS, v: its.map(function (i) { return i.real; }) }], { labels: true, aria: "Presupuesto frente a real por grupo" }) + legend([["Presupuesto", C_MEDIA], ["Real", C_GAS]]);
+      else body = '<p class="muted small" style="margin:0 0 8px">La barra es lo gastado y la marca vertical es el presupuesto.</p>' + budBars(its.map(function (i) { i.up = false; return i; }));
+      return head + '<div style="height:16px"></div>' + body;
+    }, inc ? "Mes incompleto: el real de ingresos y el saldo no son comparables todavía." : "");
+  }
+
+  function mesNecesidades(host, S, m) {
+    var nec = S.nec[m], cap = S.cap[m], tot = nec + cap;
+    mount(host, "Necesidades y caprichos", [{ k: "v", def: "donut", opts: [["donut", "Circular"], ["ing", "Sobre ingresos"], ["tabla", "Detalle"]] }], function (s) {
+      if (!tot) return '<p class="muted">Sin gastos este mes.</p>';
+      var avN = sum(S.nec.slice(0, S.cer)) / Math.max(1, sum(S.nec.slice(0, S.cer)) + sum(S.cap.slice(0, S.cer))) * 100;
+      if (s.v === "ing") {
+        var ing = S.ing[m]; if (!ing) return '<p class="muted">Sin ingresos este mes.</p>';
+        return pbars([{ n: "Necesidades", v: nec, c: C_NEC }, { n: "Caprichos", v: cap, c: C_CAP }, { n: "Ahorro e inversión", v: S.si[m], c: CAT[2] }], ing) + '<p class="muted small" style="margin:10px 0 0">Saldo tras ahorrar: <b class="' + (S.left[m] >= 0 ? "pos" : "neg") + '">' + eur(S.left[m]) + "</b> (" + pc(S.left[m] / ing * 100) + " de los ingresos).</p>";
+      }
+      if (s.v === "tabla") {
+        var h = '<div class="table-wrap"><table><thead><tr><th>Concepto</th><th class="num">Importe</th><th class="num">Peso</th></tr></thead><tbody>';
+        [["N", "Necesidades", C_NEC, nec], ["C", "Caprichos", C_CAP, cap]].forEach(function (t) {
+          h += '<tr class="gh"><td><i class="sw" style="background:' + t[2] + '"></i><b>' + t[1] + '</b></td><td class="num"><b>' + eur(t[3], 2) + '</b></td><td class="num"><b>' + pc(t[3] / tot * 100) + "</b></td></tr>";
+          S.pp.filter(function (p) { return p.t === t[0] && p.v[m] > 0; }).sort(function (a, b) { return b.v[m] - a.v[m]; }).forEach(function (p) { h += "<tr><td style=\"padding-left:28px\">" + esc(p.n) + '</td><td class="num">' + eur(p.v[m], 2) + '</td><td class="num">' + pc(p.v[m] / tot * 100) + "</td></tr>"; });
+        });
+        return h + "</tbody></table></div>";
+      }
+      return donut([{ n: "Necesidades", v: nec, c: C_NEC }, { n: "Caprichos", v: cap, c: C_CAP }].filter(function (i) { return i.v > 0; }), "Gasto del mes") + '<p class="muted small" style="margin:8px 0 0">Necesidades: ' + pc(nec / tot * 100) + " del gasto este mes, frente a " + pc(avN) + " de media. Según la clasificación de tu hoja.</p>";
+    });
+  }
+
+  function mesAhorro(host, S, m, inc) {
+    var M = S.M, P = M.presupuesto, names = Object.keys(M.ahorro);
+    mount(host, "Ahorro e inversión del mes", [], function () {
+      var cols = [CAT[2], CAT[0]], its = names.map(function (n, i) { return { n: n, c: cols[i % 2], real: M.ahorro[n][m], bud: P.ahorro[n][m], up: true }; });
+      var cart = names[names.length - 1], emer = names[0], ing = S.ing[m], tasa = ing ? S.si[m] / ing * 100 : 0, tp = S.pi[m] ? S.siP[m] / S.pi[m] * 100 : 0;
+      return '<p class="muted small" style="margin:0 0 8px">La barra es lo aportado y la marca vertical es el presupuesto.</p>' + budBars(its) +
+        '<div class="kpis">' + kp("Cartera acumulada en el año", eur(sum(M.ahorro[cart].slice(0, m + 1))), "", "hasta " + M.nombres[m].toLowerCase()) + kp("Fondo de emergencia acumulado", eur(sum(M.ahorro[emer].slice(0, m + 1))), "", "hasta " + M.nombres[m].toLowerCase()) +
+        kp("Tasa de ahorro e inversión", ing ? pc(tasa) : "-", "", "Presupuesto: " + pc(tp) + (inc ? "<br>mes incompleto" : "")) + "</div>";
+    });
+  }
+
+  function generalExtra(host, S) {
+    var M = S.M, n = S.ult, nb = S.hasta, cer = S.cer, meses = M.meses.slice(0, n), mb = M.meses.slice(0, nb);
+    var h = document.createElement("h2"); h.className = "sec"; h.textContent = "Presupuesto, ahorro y reparto"; host.appendChild(h);
+
+    mount(host, "Presupuesto frente a real por mes", [
+      { k: "c", def: "gas", opts: [["gas", "Gastos"], ["ing", "Ingresos"], ["si", "Ahorro e inversión"]] },
+      { k: "v", def: "barras", opts: [["barras", "Barras"], ["tabla", "Tabla"]] }
+    ], function (s) {
+      var bud = s.c === "gas" ? S.pg : s.c === "ing" ? S.pi : S.siP, real = s.c === "gas" ? S.gas : s.c === "ing" ? S.ing : S.si, upGood = s.c !== "gas", nom = s.c === "gas" ? "Gastos" : s.c === "ing" ? "Ingresos" : "Ahorro e inversión";
+      if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Mes</th><th class="num">Presupuesto</th><th class="num">Real</th><th class="num">Desvío</th><th class="num">%</th></tr></thead><tbody>' + mb.map(function (mm, i) { return "<tr><td>" + M.nombres[i] + (i >= cer ? ' <span class="tag">incompleto</span>' : "") + '</td><td class="num">' + eur(bud[i]) + '</td><td class="num">' + eur(real[i]) + '</td><td class="num">' + dev(real[i], bud[i], upGood) + '</td><td class="num">' + devp(real[i], bud[i], upGood) + "</td></tr>"; }).join("") +
+        "</tbody><tfoot><tr><th>Ene a " + M.meses[cer - 1].toLowerCase() + '</th><th class="num">' + eur(sum(bud.slice(0, cer))) + '</th><th class="num">' + eur(sum(real.slice(0, cer))) + '</th><th class="num">' + dev(sum(real.slice(0, cer)), sum(bud.slice(0, cer)), upGood) + '</th><th class="num">' + devp(sum(real.slice(0, cer)), sum(bud.slice(0, cer)), upGood) + "</th></tr></tfoot></table></div>";
+      return vbar(mb, [{ n: "Presupuesto", c: C_MEDIA, v: bud.slice(0, nb) }, { n: nom, c: s.c === "ing" ? C_ING : s.c === "si" ? CAT[2] : C_GAS, v: real.slice(0, nb) }], { aria: "Presupuesto frente a real por mes" }) + legend([["Presupuesto", C_MEDIA], [nom, s.c === "ing" ? C_ING : s.c === "si" ? CAT[2] : C_GAS]]);
+    }, "Octubre está incompleto en la hoja. Los totales de la tabla cuentan solo los meses cerrados.");
+
+    var names = Object.keys(M.ahorro), cart = names[names.length - 1], emer = names[0];
+    mount(host, "Ahorro e inversión", [{ k: "v", def: "apilado", opts: [["apilado", "Por mes"], ["acu", "Acumulado"], ["tabla", "Tabla"]] }], function (s) {
+      var tc = sum(M.ahorro[cart].slice(0, n)), te = sum(M.ahorro[emer].slice(0, n)), ic = sum(S.ing.slice(0, cer)), sc = sum(S.si.slice(0, cer));
+      var kps = '<div class="kpis">' + kp("Aportado a cartera", eur(tc), "", "en lo que va de año") + kp("Fondo de emergencia", eur(te), "", "en lo que va de año") + kp("Media mensual", eur(sc / cer), "", "ahorro e inversión, meses cerrados") + kp("Tasa de ahorro e inversión", ic ? pc(sc / ic * 100) : "-", "", "sobre ingresos, meses cerrados") + "</div>";
+      if (s.v === "tabla") return kps + '<div class="table-wrap"><table><thead><tr><th>Mes</th><th class="num">Cartera</th><th class="num">Emergencia</th><th class="num">Total</th><th class="num">Presupuesto</th><th class="num">Tasa</th></tr></thead><tbody>' + meses.map(function (mm, i) { return "<tr><td>" + M.nombres[i] + '</td><td class="num">' + eur(M.ahorro[cart][i]) + '</td><td class="num">' + eur(M.ahorro[emer][i]) + '</td><td class="num"><b>' + eur(S.si[i]) + '</b></td><td class="num">' + eur(S.siP[i]) + '</td><td class="num">' + (S.ing[i] && i < cer ? pc(S.si[i] / S.ing[i] * 100) : "-") + "</td></tr>"; }).join("") + "</tbody></table></div>";
+      var a = 0, b = 0, ac = meses.map(function (x, i) { a += M.ahorro[cart][i]; return r2(a); }), ae = meses.map(function (x, i) { b += M.ahorro[emer][i]; return r2(b); });
+      if (s.v === "acu") return kps + lines(meses, [{ n: "Cartera", c: CAT[2], v: ac }, { n: "Fondo de emergencia", c: CAT[0], v: ae }, { n: "Total", c: C_GAS, v: ac.map(function (x, i) { return r2(x + ae[i]); }) }], { names: M.nombres, aria: "Ahorro e inversión acumulados" }) + legend([["Cartera", CAT[2]], ["Fondo de emergencia", CAT[0]], ["Total", C_GAS]]);
+      return kps + vbar(meses, [{ n: "Cartera a largo plazo", c: CAT[2], v: M.ahorro[cart].slice(0, n) }, { n: "Fondo de emergencia", c: CAT[0], v: M.ahorro[emer].slice(0, n) }], { stack: true, aria: "Ahorro e inversión por mes" }) + legend([["Cartera a largo plazo", CAT[2]], ["Fondo de emergencia", CAT[0]]]);
+    }, "Junio incluye una aportación extra a cartera. Octubre está incompleto.");
+
+    mount(host, "Saldo tras ahorrar e invertir", [{ k: "v", def: "barras", opts: [["barras", "Por mes"], ["acu", "Acumulado"]] }], function (s) {
+      var lf = S.left.slice(0, n), cl = sum(S.left.slice(0, cer)), a = 0, ac = lf.map(function (x) { a += x; return r2(a); });
+      var txt = '<p class="muted small" style="margin:0 0 6px">Ingresos menos gastos, ahorro e inversión. En los meses cerrados (ene a ' + M.meses[cer - 1].toLowerCase() + ') suma <b class="' + (cl >= 0 ? "pos" : "neg") + '">' + eur(cl) + "</b>" + (cl < 0 ? ": has gastado e invertido más de lo que has ingresado." : ".") + "</p>";
+      if (s.v === "acu") return txt + lines(meses, [{ n: "Saldo acumulado", c: C_GAS, v: ac }], { names: M.nombres, aria: "Saldo acumulado" });
+      return txt + vbar(meses, [{ n: "Saldo", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: lf }], { labels: true, aria: "Saldo tras ahorrar por mes" }) + legend([["Positivo", C_POS], ["Negativo", C_NEG]]);
+    });
+
+    mount(host, "Necesidades y caprichos por mes", [{ k: "v", def: "apilado", opts: [["apilado", "Por mes"], ["donut", "Año"], ["tabla", "Tabla"]] }], function (s) {
+      var nn = S.nec.slice(0, n), cc = S.cap.slice(0, n);
+      if (s.v === "donut") return donut([{ n: "Necesidades", v: sum(S.nec.slice(0, cer)), c: C_NEC }, { n: "Caprichos", v: sum(S.cap.slice(0, cer)), c: C_CAP }], "Ene a " + M.meses[cer - 1].toLowerCase());
+      if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Mes</th><th class="num">Necesidades</th><th class="num">Caprichos</th><th class="num">% necesidades</th></tr></thead><tbody>' + meses.map(function (mm, i) { return "<tr><td>" + M.nombres[i] + '</td><td class="num">' + eur(nn[i]) + '</td><td class="num">' + eur(cc[i]) + '</td><td class="num">' + pc(nn[i] / (nn[i] + cc[i]) * 100) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+      return vbar(meses, [{ n: "Necesidades", c: C_NEC, v: nn }, { n: "Caprichos", c: C_CAP, v: cc }], { stack: true, aria: "Necesidades y caprichos por mes" }) + legend([["Necesidades", C_NEC], ["Caprichos", C_CAP]]);
+    }, "Clasificación de tu hoja (Needs y Wants): vivienda, supermercado, transporte, gimnasio, yoga y tenis cuentan como necesidades.");
+
+    mount(host, "Cumplimiento del presupuesto por partida", [{ k: "v", def: "barras", opts: [["barras", "Barras"], ["tabla", "Tabla"]] }], function (s) {
+      var its = S.pp.map(function (p) { var r = sum(p.v.slice(0, cer)), b = sum(p.b.slice(0, cer)); return { n: p.n, v: r, avg: b, d: r2(r - b), gi: p.gi }; }).filter(function (i) { return Math.abs(i.d) >= 1; }).sort(function (a, b) { return b.d - a.d; });
+      if (!its.length) return '<p class="muted">Sin desvíos relevantes.</p>';
+      if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Partida</th><th class="num">Presupuesto</th><th class="num">Real</th><th class="num">Desvío</th><th class="num">%</th></tr></thead><tbody>' + its.map(function (i) { return "<tr><td>" + esc(i.n) + '</td><td class="num">' + eur(i.avg) + '</td><td class="num">' + eur(i.v) + '</td><td class="num">' + dev(i.v, i.avg, false) + '</td><td class="num">' + devp(i.v, i.avg, false) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+      return legend([["Por encima del presupuesto", C_NEG], ["Por debajo del presupuesto", "#257de0"]]) + diverging(its, "Real", "Presupuesto");
+    }, "Suma de ene a " + M.meses[cer - 1].toLowerCase() + " (meses cerrados) frente a lo presupuestado en tu hoja. Las partidas con presupuesto y sin gasto salen por debajo.");
   }
 
   // ---------- panel de un mes ----------
@@ -308,7 +452,8 @@ window.PlanMeses = function (U) {
       kp("Ingresos", eur(ing), "", delta(ing, prev != null ? S.ing[prev] : null, pn, true) + (prev != null ? '<br>' : "") + delta(ing, aI, "la media", true)) +
       kp("Gastos", eur(gas), "", delta(gas, prev != null ? S.gas[prev] : null, pn, false) + (prev != null ? '<br>' : "") + delta(gas, aG, "la media", false)) +
       kp("Ahorro", eur(ah), ah >= 0 ? "pos" : "neg", "Media: " + eur(aA)) +
-      kp("Tasa de ahorro", ing ? pc(tasa) : "-", tasa >= 0 ? "pos" : "neg", "Media: " + pc(aT)) + "</div>");
+      kp("Tasa de ahorro", ing ? pc(tasa) : "-", tasa >= 0 ? "pos" : "neg", "Media: " + pc(aT)) +
+      (S.hasP ? kp("Ahorrado e invertido", eur(S.si[m]), "", "Presupuesto: " + eur(S.siP[m])) + kp("Saldo tras invertir", eur(S.left[m]), S.left[m] >= 0 ? "pos" : "neg", "Media: " + eur(S.avg(S.left))) : "") + "</div>");
 
     // 1. Este mes frente al anterior y a la media
     mount(host, "Frente al mes anterior y a la media", [{ k: "v", def: "barras", opts: [["barras", "Barras"], ["tabla", "Tabla"]] }], function (s) {
@@ -319,6 +464,8 @@ window.PlanMeses = function (U) {
       ser.push({ n: "Media mensual", c: C_MEDIA, v: rows.map(function (r) { return r[3]; }) });
       return vbar(["Ingresos", "Gastos", "Ahorro"], ser, { labels: true, aria: "Comparación del mes" }) + legend(ser.map(function (x) { return [x.n, x.c]; }));
     });
+
+    if (S.hasP && m < S.hasta) mesPresupuesto(host, S, m, inc);
 
     // 2. Reparto de gastos
     mount(host, "Reparto de gastos", [
@@ -335,8 +482,12 @@ window.PlanMeses = function (U) {
       return donut(items, "Gasto del mes");
     });
 
+    if (S.hasP) mesNecesidades(host, S, m);
+
     // 3. Cascada
     mount(host, "De ingresos a ahorro", [], function () { return waterfall(S, m) + '<p class="muted small">Cada barra resta lo gastado en un grupo a los ingresos hasta llegar al ahorro (o déficit) del mes.</p>'; });
+
+    if (S.hasP) mesAhorro(host, S, m, inc);
 
     // 4. Ingresos por fuente
     var fu = S.fuentes.map(function (f, i) { return { n: f, v: M.ingresos[f][m], c: CAT[i % 8] }; }).filter(function (i) { return i.v > 0; }).sort(function (a, b) { return b.v - a.v; });

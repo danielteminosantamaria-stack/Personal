@@ -105,3 +105,9 @@ td.cell{cursor:pointer;text-align:center}td.cell small{color:#7a7684;font-size:1
 .fsl{display:flex;align-items:center;gap:8px}.fsl span{font-weight:700;min-width:44px;text-align:right}
 .seg button.on{background:var(--gran);color:#fff}
 @media(max-width:700px){.brow{grid-template-columns:34px 1fr 64px 70px;grid-template-areas:"i n r f" "s s s s"}.brow.bh{display:none}.brow>.bic{grid-area:i}.brow>div:nth-child(2){grid-area:n}.brow>input{grid-area:s}.brow>div:nth-child(4){grid-area:r}.brow>div:nth-child(5){grid-area:f}.brow>div:nth-child(6){display:none}.frow{grid-template-columns:1fr 130px 54px}.cl{width:104px}.tl{grid-template-columns:70px 14px 1fr}}
+
+/* ---- presupuesto frente a real ---- */
+.bvr{display:grid;grid-template-columns:minmax(110px,190px) 1fr minmax(120px,auto);gap:10px;align-items:center;margin:7px 0;font-size:14px}
+.bvr .t{position:relative;background:#eceaee;border-radius:99px;height:10px}.bvr .t i{display:block;height:100%;border-radius:99px}.bvr .t u{position:absolute;top:-4px;bottom:-4px;width:2px;background:#1c1c26;border-radius:2px}
+.bvr em{font-style:normal;font-weight:600;text-align:right}.bvr small{font-weight:400;color:var(--mut)}
+@media(max-width:560px){.bvr{grid-template-columns:96px 1fr 110px}}

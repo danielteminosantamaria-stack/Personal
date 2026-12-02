@@ -152,5 +152,7 @@
   function start() { route(); }
   window.addEventListener("hashchange", route);
   if (!window.FIN) { app.innerHTML = '<p class="err">No se han podido cargar los datos.</p>'; return; }
-  D = window.FIN; D.mes = window.PLAN_MES || null; start();
+  D = window.FIN; D.mes = window.PLAN_MES || null;
+  if (D.mes) D.fuente = "Drive, hoja Finanzas mensuales (Cash Flow Summary, presupuesto mensual y categorías), datos hasta el 23/10/2026";
+  start();
 })();
