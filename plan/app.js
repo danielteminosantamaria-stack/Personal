@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var app = document.getElementById("app"), D = null, PM = null, SM = null;
+  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function eur(v, d) { return (v < 0 ? "-" : "") + Math.abs(v).toLocaleString("es-ES", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }) + " €"; }
   function pc(v, d) { return v.toLocaleString("es-ES", { minimumFractionDigits: d == null ? 1 : d, maximumFractionDigits: d == null ? 1 : d }) + "%"; }
@@ -32,7 +32,10 @@
   function pmInit() {
     if (!PM && window.PlanMeses) PM = window.PlanMeses({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save });
     SM = PM && D.mes ? PM.derive(D.mes) : null;
+    if (!PP && PM && window.PlanPlanificacion) PP = window.PlanPlanificacion({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts });
   }
+  function viviendaPage(sub) { pmInit(); if (PP) PP.vivienda(app, sub, viviendaSim); else viviendaSim(app); }
+  function carteraPage(sub) { pmInit(); if (PP) PP.cartera(app, sub, carteraSim); else carteraSim(app); }
   function resumenMes(idx) {
     pmInit();
     app.innerHTML = '<p class="crumb"><a href="#/resumen">Resumen y patrimonio</a></p>' + (PM ? PM.tabs(SM, idx) : "") + '<div id="mhost"></div>';
@@ -95,9 +98,9 @@
   }
 
   // ---------- vivienda ----------
-  function vivienda() {
+  function viviendaSim(host) {
     var P = D.piso, S = store("plan_hip", { imp: P.hipoteca, anos: 25, tipo: 3 });
-    app.innerHTML = "<h1>Vivienda 17G e hipoteca</h1><p class=\"sub\">Torres Dúo Bulevar, Burgos. " + esc(P.regimen) + ".</p>" +
+    host.innerHTML = "<h1>Vivienda 17G e hipoteca</h1><p class=\"sub\">Torres Dúo Bulevar, Burgos. " + esc(P.regimen) + ".</p>" +
       '<div class="kpis">' + kpi("Efectivo disponible", eur(P.efectivo)) + kpi("Hipoteca en estudio", eur(P.hipoteca)) + kpi("Colchón tras escriturar", eur(P.colchon)) + kpi("Entrega prevista", esc(P.entrega)) + "</div>" +
       '<div class="card"><h2>Simulador de hipoteca</h2><div class="form"><div><label for="hi">Importe (€)</label><input id="hi" inputmode="decimal" value="' + S.imp + '"></div><div><label for="ha">Plazo (años)</label><input id="ha" inputmode="decimal" value="' + S.anos + '"></div><div><label for="ht">Tipo de interés anual (%)</label><input id="ht" inputmode="decimal" value="' + S.tipo + '"></div></div></div>' +
       '<div class="kpis" id="hk"></div><div class="card"><h2>Deuda pendiente por año</h2><div id="hch"></div></div>' +
@@ -119,9 +122,9 @@
   }
 
   // ---------- cartera ----------
-  function cartera() {
+  function carteraSim(host) {
     var P = store("plan_cart", []);
-    app.innerHTML = "<h1>Cartera personal</h1><p class=\"sub\">Anota tus posiciones y mira el reparto. Se guardan solo en este navegador.</p>" +
+    host.innerHTML = "<h1>Cartera personal</h1><p class=\"sub\">Anota tus posiciones y mira el reparto. Se guardan solo en este navegador.</p>" +
       '<div class="card"><div id="cl"></div><p style="margin:10px 0 0"><button class="btn ghost" id="cadd" type="button">Añadir posición</button></p></div><div class="kpis" id="ck"></div><div class="card"><h2>Reparto</h2><div id="cb"></div></div>' +
       '<p class="foot">La cuenta de IBKR conectada no muestra posiciones abiertas ahora mismo, por eso empieza vacía.</p>';
     function draw() {
@@ -143,7 +146,7 @@
     if (!D) return;
     var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "";
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
-    ({ resumen: resumen, jubilacion: jubilacion, vivienda: vivienda, cartera: cartera }[h] || home)(parts[1]);
+    ({ resumen: resumen, jubilacion: jubilacion, vivienda: viviendaPage, cartera: carteraPage }[h] || home)(parts[1]);
     window.scrollTo(0, 0);
   }
   function start() { route(); }

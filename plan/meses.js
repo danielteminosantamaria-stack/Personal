@@ -11,7 +11,7 @@ window.PlanMeses = function (U) {
   var DIM = "#575761";
 
   function r2(x) { return Math.round(x * 100) / 100; }
-  function k(v) { var a = Math.abs(v), s = a >= 1000 ? (a / 1000).toFixed(a >= 10000 ? 0 : 1).replace(".", ",") + " k" : String(Math.round(a)); return (v < 0 ? "-" : "") + s; }
+  function k(v) { var a = Math.abs(v), s = a >= 1e6 ? (a / 1e6).toFixed(1).replace(".", ",") + " M" : a >= 1000 ? (a / 1000).toFixed(a >= 10000 ? 0 : 1).replace(".", ",") + " k" : String(Math.round(a)); return (v < 0 ? "-" : "") + s; }
   function at(s) { return esc(s).replace(/\n/g, "&#10;"); }
   function nice(min, max, n) {
     var span = (max - min) || 1, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p, s = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p, lo = Math.floor(min / s) * s, hi = Math.ceil(max / s) * s, t = [], v;
@@ -98,11 +98,11 @@ window.PlanMeses = function (U) {
     var out = "";
     tk.forEach(function (t) { out += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" stroke="' + (t === 0 ? "#b9b4bd" : "#ece9ee") + '"/><text x="' + (pl - 6) + '" y="' + (y(t) + 4).toFixed(1) + '" font-size="11" fill="' + DIM + '" text-anchor="end">' + k(t) + "</text>"; });
     if (o.hi != null && o.hi < n) out += '<rect x="' + (x(o.hi) - 14).toFixed(1) + '" y="' + pt + '" width="28" height="' + (H - pt - pb) + '" fill="#a3173f" opacity=".07" rx="6"/>';
-    labels.forEach(function (l, i) { out += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="' + (i === o.hi ? "#a3173f" : DIM) + '" font-weight="' + (i === o.hi ? 700 : 400) + '" text-anchor="middle">' + esc(l) + "</text>"; });
+    labels.forEach(function (l, i) { if (n > 12) { var stp = Math.ceil(n / 8); if (i !== n - 1 && (i % stp || n - 1 - i < stp / 2)) return; } out += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="' + (i === o.hi ? "#a3173f" : DIM) + '" font-weight="' + (i === o.hi ? 700 : 400) + '" text-anchor="middle">' + esc(l) + "</text>"; });
     series.forEach(function (s) {
       var pts = [], dots = "";
       s.v.forEach(function (v, i) { if (v == null) return; pts.push(x(i).toFixed(1) + "," + y(v).toFixed(1)); dots += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="' + (i === o.hi ? 5 : 3.5) + '" fill="' + (s.hollow && s.hollow(i) ? "#fff" : s.c) + '" stroke="' + (s.hollow && s.hollow(i) ? s.c : "#fff") + '" stroke-width="2"/>'; });
-      out += '<polyline fill="none" stroke="' + s.c + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts.join(" ") + '"' + (s.dash ? ' stroke-dasharray="6 4"' : "") + "/>" + dots;
+      out += '<polyline fill="none" stroke="' + s.c + '" stroke-width="' + (s.w || 2.5) + '" stroke-linejoin="round" stroke-linecap="round" points="' + pts.join(" ") + '"' + (s.dash ? ' stroke-dasharray="6 4"' : "") + "/>" + (s.nodots ? "" : dots);
     });
     var cw = n > 1 ? (W - pl - pr) / (n - 1) : 60;
     labels.forEach(function (l, i) {
@@ -397,5 +397,5 @@ window.PlanMeses = function (U) {
     draw(); host.appendChild(el);
   }
 
-  return { derive: derive, tabs: tabs, general: general, mes: mes };
+  return { derive: derive, tabs: tabs, general: general, mes: mes, charts: { lines: lines, vbar: vbar, legend: legend, tipOn: ensureTip } };
 };
