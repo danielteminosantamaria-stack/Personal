@@ -6,7 +6,7 @@ window.PlanPlanificacion = function (U) {
 
   var INGR = 7340, ACT_VIV = 3193, ACT_AHO = 2300, ACT_INV = 2000, ACT_EMERG = 300;
   var MN = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
-  function fmt(n) { return Math.round(n).toLocaleString("es-ES") + " €"; }
+  function fmt(n) { var r = Math.round(Math.abs(n)); return (n < 0 && r ? "-" : "") + String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €"; }
   function fmtP(n) { return n.toFixed(1).replace(".", ",") + " %"; }
   function qH(c, t, a) { if (c <= 0) return 0; if (t === 0) return c / (a * 12); var r = t / 100 / 12, n = a * 12; return c * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1); }
   function $(root, id) { return root.querySelector("#" + id); }
@@ -82,7 +82,7 @@ window.PlanPlanificacion = function (U) {
   function renderFlujo(t) {
     var capB = ST.capB, plazoB = ST.plazoB, tae = ST.tae, intB = qH(capB, tae, plazoB) * plazoB * 12 - capB, gastos = 40879, capT = ST.capA + capB, total = 374000 + gastos + intB;
     var pCap = Math.round(capT / total * 100), pIG = Math.round((intB + gastos) / total * 100), cuota = cuotaA() + qH(capB, tae, plazoB), ratio = cuota / INGR * 100;
-    set(t, "fl-title", "Coste total de la operación (TAE " + String(tae).replace(".", ",") + " % · " + plazoB + " años · " + capB.toLocaleString("es-ES") + " €)");
+    set(t, "fl-title", "Coste total de la operación (TAE " + String(tae).replace(".", ",") + " % · " + plazoB + " años · " + String(capB).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €)");
     html(t, "fl-des", row("Precio de la vivienda + IVA", "374.000 €") + row("Gastos de escritura e hipoteca", "~40.879 €") + row("Intereses hipoteca " + (capB / 1000).toFixed(0) + "k / " + plazoB + " años TAE " + String(tae).replace(".", ",") + " %", "~" + fmt(intB), "rv-r") +
       '<div class="row" style="padding-top:6px"><span class="rl"><b>Total estimado</b></span><span style="font-size:17px;font-weight:700;color:var(--azul)">~' + fmt(total) + '</span></div>' +
       '<div class="row"><span class="rl"><b>Cuota total / ingreso mensual</b></span><span><b style="color:' + pctCol(ratio, 40, 30) + '">' + fmtP(ratio) + '</b> <span class="muted small">' + fmt(cuota) + " / 7.340 €</span></span></div>");
@@ -116,7 +116,7 @@ window.PlanPlanificacion = function (U) {
   function renderSplit(t) {
     var capA = ST.capA, qa = cuotaA(), capB = ST.capB, plazoB = ST.plazoB, tae = ST.tae, taeS = tae.toFixed(1).replace(".", ",");
     set(t, "sp-capA-o", fmt(capA)); set(t, "sp-plazoA-o", ST.plazoA + " años"); set(t, "sp-capB-o", fmt(capB)); set(t, "sp-plazoB-o", plazoB + " años"); set(t, "sp-tae-o", taeS + " %");
-    set(t, "sp-qA", capA === 0 ? "Sin tramo A" : qa.toLocaleString("es-ES") + " €/mes");
+    set(t, "sp-qA", capA === 0 ? "Sin tramo A" : String(Math.round(qa)).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €/mes");
     var fd = new Date(2027, 0, 1); fd.setMonth(fd.getMonth() + ST.plazoA * 12); set(t, "sp-fA", capA === 0 ? "-" : MN[fd.getMonth()] + " " + fd.getFullYear());
     var q = qH(capB, tae, plazoB), tot = qa + q, int = q * plazoB * 12 - capB, col = tae <= 3 ? "#185FA5" : tae <= 4 ? "#BA7517" : "#A32D2D", bd = tae <= 3.05 ? "b-bl" : tae <= 4.05 ? "b-am" : "b-rd", pv = tot / INGR * 100;
     html(t, "sp-esc", '<h3>' + badge(bd, "TAE " + taeS + " % · " + plazoB + " años") + "</h3>" + row("Tramo A (familiar)", capA === 0 ? "0 €" : fmt(qa)) + row("Hipoteca bancaria", fmt(q), "rv-r") + '<div class="row" style="padding-top:6px"><span class="rl"><b>Cuota total mensual</b></span><span style="font-size:19px;font-weight:700;color:' + col + '">' + fmt(tot) + "</span></div>" + '<div class="row"><span class="rl">% sobre ingresos</span><b style="color:' + pctCol(pv, 40, 30) + '">' + fmtP(pv) + "</b></div>");

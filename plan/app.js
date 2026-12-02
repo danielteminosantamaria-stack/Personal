@@ -2,8 +2,9 @@
   "use strict";
   var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
-  function eur(v, d) { return (v < 0 ? "-" : "") + Math.abs(v).toLocaleString("es-ES", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }) + " €"; }
-  function pc(v, d) { return v.toLocaleString("es-ES", { minimumFractionDigits: d == null ? 1 : d, maximumFractionDigits: d == null ? 1 : d }) + "%"; }
+  function grp(t) { return t.replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
+  function eur(v, d) { var t = Math.abs(v).toFixed(d || 0).split("."); return (v < 0 && +Math.abs(v).toFixed(d || 0) ? "-" : "") + grp(t[0]) + (t[1] ? "," + t[1] : "") + " €"; }
+  function pc(v, d) { var t = Math.abs(v).toFixed(d == null ? 1 : d).split("."); return (v < 0 && +Math.abs(v).toFixed(d == null ? 1 : d) ? "-" : "") + grp(t[0]) + (t[1] ? "," + t[1] : "") + "%"; }
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
   function num(id) { var e = document.getElementById(id); return e ? (parseFloat(String(e.value).replace(",", ".")) || 0) : 0; }
   function kpi(l, v, c) { return '<div class="kpi"><small>' + l + '</small><b class="' + (c || "") + '">' + v + "</b></div>"; }
@@ -17,14 +18,47 @@
     return { ing: ing, gas: gas, ah: ing - gas, tasa: ing ? (ing - gas) / ing * 100 : 0 };
   }
   function home() {
+    pmInit();
     var r = resumenCalc(), P = store("plan_pat", defPat()), tot = sum(P.map(function (x) { return +x.v || 0; }));
-    app.innerHTML = '<div class="hero"><h1>Planificación económica</h1><p>Tu situación a largo plazo en un solo sitio: ahorro, jubilación en ' + esc(D.jubilacion.destino) + ', vivienda y cartera.</p><div class="herokpi">' +
-      '<div><small>Ahorro medio al mes</small><b>' + eur(r.ah) + "</b></div><div><small>Tasa de ahorro</small><b>" + pc(r.tasa) + "</b></div><div><small>Patrimonio anotado</small><b>" + eur(tot) + "</b></div><div><small>Años hasta el retiro</small><b>" + (D.jubilacion.edadRetiro - D.jubilacion.edadActual) + "</b></div></div></div>" +
-      '<div class="tiles">' + tile("#/resumen", "€", "#a3173f", "Hoy", "Resumen y patrimonio", "ingresos, gastos y lo que tienes") +
+    var S = SM, M = D.mes, hasP = !!(S && S.hasP), h = "";
+    var cart = 0, emer = 0, sc = 0, ic = 0, left = 0, nec = 0, cap = 0, sip = 0, over = null, c = S ? S.cer : D.cerrados;
+    if (hasP) {
+      var nm = Object.keys(M.ahorro); emer = sum(M.ahorro[nm[0]].slice(0, S.ult)); cart = sum(M.ahorro[nm[nm.length - 1]].slice(0, S.ult));
+      sc = sum(S.si.slice(0, c)); ic = sum(S.ing.slice(0, c)); left = sum(S.left.slice(0, c)); sip = sum(S.siP.slice(0, c));
+      nec = sum(S.nec.slice(0, c)); cap = sum(S.cap.slice(0, c));
+      S.pp.forEach(function (p) { var d = sum(p.v.slice(0, c)) - sum(p.b.slice(0, c)); if (!over || d > over.d) over = { n: p.n, d: d, v: sum(p.v.slice(0, c)), b: sum(p.b.slice(0, c)) }; });
+    }
+    var colch = r.gas ? emer / r.gas : 0;
+    function ins(t, big, cls, txt) { return '<div class="ins"><small>' + t + '</small><b class="' + cls + '">' + big + "</b><span>" + txt + "</span></div>"; }
+    function prog(l, v, mx, col, right) { var p = mx ? Math.max(0, Math.min(100, v / mx * 100)) : 0; return '<div class="prg"><div class="pt"><span>' + l + "</span><em>" + right + '</em></div><div class="t"><span style="width:' + p.toFixed(1) + "%;background:" + col + '"></span></div></div>'; }
+    h += '<div class="hero"><h1>Planificación económica</h1><p>Tu situación a largo plazo en un solo sitio: ahorro, jubilación en ' + esc(D.jubilacion.destino) + ', vivienda y cartera.</p><div class="herokpi">' +
+      '<div><small>Ahorro medio al mes</small><b>' + eur(r.ah) + "</b></div><div><small>Tasa de ahorro</small><b>" + pc(r.tasa) + "</b></div>" +
+      (hasP ? "<div><small>Invertido y ahorrado este año</small><b>" + eur(cart + emer) + "</b></div><div><small>Colchón de emergencia</small><b>" + pc(colch, 1).replace("%", "") + " meses</b></div>" : "<div><small>Patrimonio anotado</small><b>" + eur(tot) + "</b></div>") +
+      "<div><small>Años hasta el retiro</small><b>" + (D.jubilacion.edadRetiro - D.jubilacion.edadActual) + "</b></div></div></div>";
+    if (hasP) {
+      h += '<h2 class="sec">Lo que destaca</h2><div class="insg">' +
+        ins("Saldo tras ahorrar (ene a " + M.meses[c - 1].toLowerCase() + ")", eur(left), left >= 0 ? "pos" : "neg", left >= 0 ? "Sobra después de gastar e invertir." : "Gastas e inviertes más de lo que ingresas.") +
+        ins("Tasa de ahorro e inversión", ic ? pc(sc / ic * 100) : "-", "", "Presupuesto: " + pc(sip / Math.max(1, sum(S.pi.slice(0, c))) * 100) + ". Aportado: " + eur(sc) + ".") +
+        ins("Necesidades frente a caprichos", pc(nec / Math.max(1, nec + cap) * 100, 0), "", "del gasto son necesidades (vivienda, súper, transporte, deporte).") +
+        (over ? ins("Mayor desvío del presupuesto", esc(over.n), "neg", "+" + eur(over.d) + " sobre lo presupuestado (" + eur(over.v) + " frente a " + eur(over.b) + ").") : "") + "</div>";
+      h += '<div class="grid2"><div class="card"><h2>Ingresos, gastos y ahorro</h2><div id="hch"></div></div><div class="card"><h2>Cómo va el año</h2>' +
+        prog("Ahorro e inversión", sc, Math.max(sc, sip), "var(--pos)", eur(sc) + " de " + eur(sip)) +
+        prog("Cartera a largo plazo", cart, Math.max(cart + emer, 1), "var(--azul)", eur(cart) + " (" + pc(cart / Math.max(cart + emer, 1) * 100, 0) + " de lo invertido)") +
+        prog("Fondo de emergencia", emer, Math.max(emer, 3 * r.gas), "#14a38b", eur(emer) + " de " + eur(3 * r.gas)) +
+        '<p class="muted small" style="margin:10px 0 0">El fondo de emergencia se mide frente a 3 meses de gasto medio (' + eur(3 * r.gas) + "). Hoy cubre " + pc(colch, 1).replace("%", "") + " meses.</p></div></div>";
+    }
+    h += '<h2 class="sec">Secciones</h2><div class="tiles">' +
+      tile("#/resumen", "€", "#a3173f", "Hoy", "Resumen y patrimonio", "12 pestañas mensuales, presupuesto y ahorro") +
       tile("#/jubilacion", "⌛", "#2a5ca8", "Objetivo", "Jubilación en " + esc(D.jubilacion.destino), "retiro a los " + D.jubilacion.edadRetiro + " años") +
-      tile("#/vivienda", "⌂", "#14a38b", "Compra", "Vivienda 17G e hipoteca", "entrega " + esc(D.piso.entrega)) +
-      tile("#/cartera", "▤", "#8a5cc7", "Inversión", "Cartera personal", "posiciones y reparto") + "</div>" +
-      '<p class="foot">Datos de tu Drive (' + esc(D.fuente) + "). Orientativo, no es asesoramiento personalizado.</p>";
+      tile("#/vivienda", "⌂", "#14a38b", "Compra", "Vivienda 17G e hipoteca", "entrega " + esc(D.piso.entrega) + ", hipoteca en estudio " + eur(D.piso.hipoteca)) +
+      tile("#/cartera", "▤", "#8a5cc7", "Inversión", "Cartera y proyección", "fondos y escenarios a largo plazo") + "</div>";
+    if (S) h += '<h2 class="sec">Ir a un mes</h2>' + PM.tabs(S, -2);
+    h += '<p class="foot">Datos de tu Drive (' + esc(D.fuente) + "). Orientativo, no es asesoramiento personalizado.</p>";
+    app.innerHTML = h;
+    if (hasP && PM.charts) {
+      var n = S.ult, lab = M.meses.slice(0, n);
+      document.getElementById("hch").innerHTML = PM.charts.lines(lab, [{ n: "Ingresos", c: "#2a5ca8", v: S.ing.slice(0, n) }, { n: "Gastos", c: "#a3173f", v: S.gas.slice(0, n) }, { n: "Ahorro", c: "#1f7a4d", v: S.ing.slice(0, n).map(function (x, i) { return Math.round((x - S.gas[i]) * 100) / 100; }) }], { names: M.nombres, aria: "Ingresos, gastos y ahorro por mes" }) + PM.charts.legend([["Ingresos", "#2a5ca8"], ["Gastos", "#a3173f"], ["Ahorro", "#1f7a4d"]]) + '<p class="muted small">Octubre está incompleto.</p>';
+    }
   }
 
   // ---------- resumen y patrimonio ----------
@@ -149,7 +183,12 @@
     ({ resumen: resumen, jubilacion: jubilacion, vivienda: viviendaPage, cartera: carteraPage }[h] || home)(parts[1]);
     window.scrollTo(0, 0);
   }
-  function start() { route(); }
+  function start() {
+    route();
+    var tt = document.createElement("button"); tt.className = "totop"; tt.type = "button"; tt.setAttribute("aria-label", "Volver arriba"); tt.textContent = "↑";
+    tt.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); }); document.body.appendChild(tt);
+    window.addEventListener("scroll", function () { tt.classList.toggle("on", window.scrollY > 700); }, { passive: true });
+  }
   window.addEventListener("hashchange", route);
   if (!window.FIN) { app.innerHTML = '<p class="err">No se han podido cargar los datos.</p>'; return; }
   D = window.FIN; D.mes = window.PLAN_MES || null;
