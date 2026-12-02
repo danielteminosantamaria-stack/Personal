@@ -108,20 +108,41 @@ window.PlanPaginas = function (U) {
   /* ------------------------------------------------------------------ MI CARTERA */
   function cartera(host) {
     var hasP = !!(S && S.hasP), M = S ? S.M : null, names = hasP ? Object.keys(M.ahorro) : [], emK = names[0], caK = names[names.length - 1];
-    var pos = store("plan_cart", []), view = "mes";
+    var DEF = [
+      { t: "ETF", n: "Amundi Floating Rate Euro Corp", i: "LU1681041114", v: 26860.4 },
+      { t: "ETF", n: "Xtrackers MSCI World Momentum", i: "IE00BL25JP72", v: 2511.94 },
+      { t: "ETF", n: "Invesco QQQ Trust Series 1", i: "US46090E1038", v: 1700.95 },
+      { t: "ETF", n: "iShares Core S&P 500", i: "IE00B5BMR087", v: 4895.76 },
+      { t: "ETF", n: "iShares EUR Ultrashort Bond", i: "IE000RHYOR04", v: 15011.93 },
+      { t: "Fondos", n: "Amundi MSCI EMU ESG", i: "LU0389811372", v: 50 },
+      { t: "Fondos", n: "Fidelity MSCI World Index", i: "IE00BYX5NX33", v: 50 },
+      { t: "Fondos", n: "Fidelity S&P 500 Index (EUR)", i: "IE00BYX5MX67", v: 600 },
+      { t: "Fondos", n: "Fidelity S&P 500 Index (EUR cubierto)", i: "IE00BYX5N110", v: 606.9 },
+      { t: "Fondos", n: "Vanguard Emerging Markets Stock Index", i: "IE0031786142", v: 550 },
+      { t: "Fondos", n: "Vanguard Global Stock Index (orden pendiente)", i: "IE00B03HCZ61", v: 550 },
+      { t: "Otros fondos", n: "Buy & Hold Luxembourg 2", i: "LU2842969151", v: 5000 },
+      { t: "Otros fondos", n: "Fidelity S&P 500 Index (EUR)", i: "IE00BYX5MX67", v: 200 },
+      { t: "Otros fondos", n: "Renta 4 Renta Fija, FI Clase R", i: "ES0176954008", v: 16121.3 },
+      { t: "Capital riesgo", n: "Cardumen Opportunity Fund I, FCRE", i: "ES0116166002", v: 19600 },
+      { t: "Capital riesgo", n: "Cardumen DeepTech Fund II, FCRE", i: "ES0116164007", v: 13000 },
+      { t: "Efectivo", n: "Saldo en EUR", i: "", v: 10709.65 }
+    ];
+    var pos = store("plan_cart2", DEF), view = "mes", TIPOS = ["ETF", "Fondos", "Otros fondos", "Capital riesgo", "Efectivo", "Otros"];
     var cart = hasP ? sum(M.ahorro[caK].slice(0, S.ult)) : 0, emer = hasP ? sum(M.ahorro[emK].slice(0, S.ult)) : 0, efv = D.piso ? D.piso.efectivo : 0;
-    host.innerHTML = head("Inversión", "Mi cartera", "Lo que has aportado este año según tu hoja, dónde está tu patrimonio y las posiciones que quieras anotar a mano.") +
-      '<div class="kpis" id="ck"></div>' + card("cdon", "Dónde está tu patrimonio", seg("v", [["don", "Circular"], ["tabla", "Tabla"]], "don"), "Efectivo para la compra del piso según tus datos. Las posiciones anotadas a mano se suman a la cartera.") +
+    host.innerHTML = head("Inversión", "Mi cartera", "Tu cartera real a 1 de diciembre de 2026 a precio de coste (sin plusvalías ni minusvalías), cómo se reparte y lo que has aportado este año.") +
+      '<div class="kpis" id="ck"></div>' + card("cdon", "Dónde está tu patrimonio", seg("v", [["don", "Circular"], ["tabla", "Tabla"]], "don"), "Reparto de tu cartera por tipo de producto, a precio de coste.") +
       (hasP ? card("caps", "Aportaciones del año", seg("v", [["mes", "Por mes"], ["acu", "Acumulado"], ["tabla", "Tabla"]], "mes"), "Cartera a largo plazo y fondo de emergencia. Junio incluye una aportación extra. Octubre está incompleto.") : "") +
-      '<div class="card" id="cpos"><div class="chead"><h2>Posiciones anotadas a mano</h2><div class="ctl"><button class="btn ghost" id="cadd" type="button">Añadir posición</button></div></div><div id="cl"></div></div>' +
-      '<p class="foot">Los importes de la hoja son lo aportado, no el valor de mercado actual. Las posiciones manuales se guardan solo en este navegador. La cuenta de IBKR conectada no muestra posiciones abiertas ahora mismo.</p>';
+      '<div class="card" id="cpos"><div class="chead"><h2>Posiciones</h2><div class="ctl"><button class="btn ghost" id="cadd" type="button">Añadir posición</button></div></div><div id="cl"></div></div>' +
+      '<p class="foot">Las posiciones se muestran a precio de coste (valor menos plusvalía, sin contar ganancias). Cardumen son los importes que has indicado. Los cambios que hagas aquí se guardan solo en este navegador.</p>';
     var vd = "don", va = "mes";
     function tot() { return sum(pos.map(function (x) { return +x.v || 0; })); }
     function draw() {
       var t = tot();
-      document.getElementById("ck").innerHTML = kp("Aportado a cartera", eur(cart), "", "en lo que va de año") + kp("Fondo de emergencia", eur(emer), "", "en lo que va de año") + kp("Efectivo para el piso", eur(efv)) + kp("Posiciones anotadas", eur(t), "", pos.length + (pos.length === 1 ? " posición" : " posiciones"));
-      var items = [{ n: "Efectivo para el piso", v: efv, c: CAT[1] }, { n: "Cartera a largo plazo (aportado)", v: cart + t, c: CAT[0] }, { n: "Fondo de emergencia", v: emer, c: CAT[2] }].filter(function (i) { return i.v > 0; }), tt = sum(items.map(function (i) { return i.v; }));
-      document.getElementById("cdon-b").innerHTML = vd === "tabla" ? table(["Concepto", "Importe", "Peso"], items.map(function (i) { return [i.n, eur(i.v), pc(i.v / tt * 100)]; }), "<tfoot><tr><th>Total</th><th class=\"num\">" + eur(tt) + '</th><th class="num">100%</th></tr></tfoot>') : (tt ? CH.donut(items, "Patrimonio anotado") : '<p class="muted">Sin datos.</p>');
+      function tsum(k) { return sum(pos.filter(function (x) { return x.t === k; }).map(function (x) { return +x.v || 0; })); }
+      var inv = t - tsum("Efectivo");
+      document.getElementById("ck").innerHTML = kp("Total cartera", eur(t), "", pos.length + " posiciones, a coste") + kp("Invertido", eur(inv), "", "sin efectivo") + kp("Capital riesgo", eur(tsum("Capital riesgo")), "", "Cardumen") + kp("Efectivo", eur(tsum("Efectivo")), "", "saldo en EUR");
+      var items = TIPOS.map(function (k, i) { return { n: k, v: tsum(k), c: CAT[i % 8] }; }).filter(function (i) { return i.v > 0; }), tt = sum(items.map(function (i) { return i.v; }));
+      document.getElementById("cdon-b").innerHTML = vd === "tabla" ? table(["Tipo", "Importe", "Peso"], items.map(function (i) { return [i.n, eur(i.v), pc(i.v / tt * 100)]; }), "<tfoot><tr><th>Total</th><th class=\"num\">" + eur(tt) + '</th><th class="num">100%</th></tr></tfoot>') : (tt ? CH.donut(items, "Cartera a coste") : '<p class="muted">Sin datos.</p>');
       if (hasP) {
         var n = S.ult, lab = M.meses.slice(0, n), a = M.ahorro[caK].slice(0, n), b = M.ahorro[emK].slice(0, n), el = document.getElementById("caps-b");
         if (va === "tabla") el.innerHTML = table(["Mes", "Cartera", "Emergencia", "Total"], lab.map(function (m, i) { return [M.nombres[i], eur(a[i]), eur(b[i]), eur(a[i] + b[i])]; }));
@@ -129,13 +150,13 @@ window.PlanPaginas = function (U) {
         else el.innerHTML = CH.vbar(lab, [{ n: "Cartera a largo plazo", c: CAT[2], v: a }, { n: "Fondo de emergencia", c: CAT[0], v: b }], { stack: true, aria: "Aportaciones por mes" }) + CH.legend([["Cartera a largo plazo", CAT[2]], ["Fondo de emergencia", CAT[0]]]);
       }
       var mx = Math.max.apply(null, pos.map(function (x) { return +x.v || 0; }).concat([1]));
-      document.getElementById("cl").innerHTML = pos.length ? pos.map(function (x, i) { var v = +x.v || 0; return '<div class="rowx" style="margin:6px 0"><input data-n="' + i + '" value="' + esc(x.n) + '" placeholder="Nombre" aria-label="Nombre"><input data-i="' + i + '" value="' + esc(x.i) + '" placeholder="Ticker" aria-label="Ticker" style="max-width:110px"><input data-v="' + i + '" inputmode="decimal" value="' + esc(x.v) + '" aria-label="Valor en euros" style="max-width:130px"><button class="btn ghost" data-d="' + i + '" type="button" aria-label="Quitar">×</button></div>'; }).join("") +
+      document.getElementById("cl").innerHTML = pos.length ? pos.map(function (x, i) { var v = +x.v || 0; return '<div class="rowx" style="margin:6px 0"><select data-t="' + i + '" aria-label="Tipo" style="max-width:130px">' + TIPOS.map(function (k) { return "<option" + (k === x.t ? " selected" : "") + ">" + k + "</option>"; }).join("") + '</select><input data-n="' + i + '" value="' + esc(x.n) + '" placeholder="Nombre" aria-label="Nombre"><input data-i="' + i + '" value="' + esc(x.i) + '" placeholder="ISIN" aria-label="ISIN" style="max-width:150px"><input data-v="' + i + '" inputmode="decimal" value="' + esc(x.v) + '" aria-label="Valor en euros" style="max-width:130px"><button class="btn ghost" data-d="' + i + '" type="button" aria-label="Quitar">×</button></div>'; }).join("") +
         '<div style="margin-top:12px">' + pos.map(function (x, i) { var v = +x.v || 0; return '<div class="hb" data-tip="' + at((x.n || "Sin nombre") + ": " + eur(v) + (t ? " (" + pc(v / t * 100) + ")" : "")) + '" tabindex="0"><span>' + esc(x.n || "Sin nombre") + '</span><div class="t"><span style="width:' + (v / mx * 100).toFixed(1) + "%;background:" + CAT[i % 8] + '"></span></div><em>' + (t ? pc(v / t * 100) : "-") + "</em></div>"; }).join("") + "</div>" : '<p class="muted" style="margin:0">Todavía no hay posiciones. Añade fondos, acciones o depósitos para ver su reparto.</p>';
     }
     var box = document.getElementById("cl");
-    box.addEventListener("change", function (e) { var t = e.target, g = function (q) { return t.getAttribute(q); }; if (t.hasAttribute("data-n")) pos[g("data-n")].n = t.value; if (t.hasAttribute("data-i")) pos[g("data-i")].i = t.value.toUpperCase().trim(); if (t.hasAttribute("data-v")) pos[g("data-v")].v = parseFloat(String(t.value).replace(",", ".")) || 0; save("plan_cart", pos); draw(); });
-    box.addEventListener("click", function (e) { var d = e.target.getAttribute && e.target.getAttribute("data-d"); if (d != null) { pos.splice(d, 1); save("plan_cart", pos); draw(); } });
-    document.getElementById("cadd").addEventListener("click", function () { pos.push({ n: "", i: "", v: 0 }); save("plan_cart", pos); draw(); });
+    box.addEventListener("change", function (e) { var t = e.target, g = function (q) { return t.getAttribute(q); }; if (t.hasAttribute("data-t")) pos[g("data-t")].t = t.value; if (t.hasAttribute("data-n")) pos[g("data-n")].n = t.value; if (t.hasAttribute("data-i")) pos[g("data-i")].i = t.value.toUpperCase().trim(); if (t.hasAttribute("data-v")) pos[g("data-v")].v = parseFloat(String(t.value).replace(",", ".")) || 0; save("plan_cart2", pos); draw(); });
+    box.addEventListener("click", function (e) { var d = e.target.getAttribute && e.target.getAttribute("data-d"); if (d != null) { pos.splice(d, 1); save("plan_cart2", pos); draw(); } });
+    document.getElementById("cadd").addEventListener("click", function () { pos.push({ t: "Otros", n: "", i: "", v: 0 }); save("plan_cart2", pos); draw(); });
     on(document.getElementById("cdon"), function (k, v) { vd = v; document.getElementById("cdon-c").innerHTML = seg("v", [["don", "Circular"], ["tabla", "Tabla"]], v); draw(); });
     if (hasP) on(document.getElementById("caps"), function (k, v) { va = v; document.getElementById("caps-c").innerHTML = seg("v", [["mes", "Por mes"], ["acu", "Acumulado"], ["tabla", "Tabla"]], v); draw(); });
     CH.tipOn(); draw();
