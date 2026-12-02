@@ -1,0 +1,401 @@
+/* Pestañas mensuales de "Resumen y patrimonio": un panel por mes con todas las vistas y gráficos.
+   Sin librerías: SVG y HTML propios. Se inicia desde app.js con las utilidades compartidas. */
+window.PlanMeses = function (U) {
+  "use strict";
+  var esc = U.esc, eur = U.eur, pc = U.pc, sum = U.sum, store = U.store, save = U.save;
+
+  // Colores por entidad (orden fijo): azul, naranja, aqua, amarillo, magenta, verde, violeta, rojo
+  var CAT = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+  var C_ING = "#2a5ca8", C_GAS = "#a3173f", C_PREV = "#9aa3b2", C_MEDIA = "#7fb0e8", C_POS = "#1f7a4d", C_NEG = "#c2570f";
+  var SHORT = { "Vivienda y hogar": "Vivienda", "Ocio, viajes y suscripciones": "Ocio y viajes", "Salud y deporte": "Salud", "Supermercado": "Súper", "Formación": "Formación", "Transporte": "Transp.", "Personal": "Personal", "Otros": "Otros" };
+  var DIM = "#575761";
+
+  function r2(x) { return Math.round(x * 100) / 100; }
+  function k(v) { var a = Math.abs(v), s = a >= 1000 ? (a / 1000).toFixed(a >= 10000 ? 0 : 1).replace(".", ",") + " k" : String(Math.round(a)); return (v < 0 ? "-" : "") + s; }
+  function at(s) { return esc(s).replace(/\n/g, "&#10;"); }
+  function nice(min, max, n) {
+    var span = (max - min) || 1, raw = span / n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p, s = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p, lo = Math.floor(min / s) * s, hi = Math.ceil(max / s) * s, t = [], v;
+    for (v = lo; v <= hi + s / 2; v += s) t.push(+v.toFixed(6));
+    return t;
+  }
+  function legend(items) { return '<div class="leg">' + items.map(function (i) { return '<span><i style="background:' + i[1] + '"></i>' + esc(i[0]) + "</span>"; }).join("") + "</div>"; }
+
+  // ---------- tooltip común ----------
+  var tip = null;
+  function ensureTip() {
+    if (tip) return;
+    tip = document.createElement("div"); tip.id = "ptip"; tip.setAttribute("role", "tooltip"); document.body.appendChild(tip);
+    function show(e) {
+      var t = e.target.closest ? e.target.closest("[data-tip]") : null;
+      if (!t) { tip.style.display = "none"; return; }
+      tip.textContent = t.getAttribute("data-tip"); tip.style.display = "block";
+      var x = e.clientX, y = e.clientY;
+      if (e.type === "focusin") { var r = t.getBoundingClientRect(); x = r.left + r.width / 2; y = r.top; }
+      var w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, x + 14)) + "px";
+      tip.style.top = Math.max(6, y - h - 12 < 6 ? y + 18 : y - h - 12) + "px";
+    }
+    document.addEventListener("mousemove", show); document.addEventListener("focusin", show);
+    document.addEventListener("click", show); document.addEventListener("scroll", function () { tip.style.display = "none"; }, true);
+  }
+
+  // ---------- datos derivados ----------
+  function derive(M) {
+    var fuentes = Object.keys(M.ingresos), grupos = Object.keys(M.gastos), partidas = [], m, gi;
+    grupos.forEach(function (g, gi) { Object.keys(M.gastos[g]).forEach(function (p) { var v = M.gastos[g][p]; if (sum(v) > 0) partidas.push({ n: p, g: g, gi: gi, v: v }); }); });
+    var S = { M: M, fuentes: fuentes, grupos: grupos, partidas: partidas, ing: [], gas: [], ah: [], gt: grupos.map(function () { return []; }), cer: M.cerrado, ult: M.ultimo };
+    for (m = 0; m < 12; m++) {
+      S.ing[m] = r2(sum(fuentes.map(function (f) { return M.ingresos[f][m]; })));
+      S.gas[m] = r2(sum(partidas.map(function (p) { return p.v[m]; })));
+      S.ah[m] = r2(S.ing[m] - S.gas[m]);
+      for (gi = 0; gi < grupos.length; gi++) S.gt[gi][m] = r2(sum(partidas.filter(function (p) { return p.gi === gi; }).map(function (p) { return p.v[m]; })));
+    }
+    S.avg = function (arr) { return sum(arr.slice(0, S.cer)) / S.cer; };
+    return S;
+  }
+
+  // ---------- componentes gráficos ----------
+  function vbar(cats, series, o) {
+    o = o || {};
+    var W = 700, H = o.h || 260, pl = 44, pr = 8, pt = 16, pb = 28, all = [], i, j, tot = [];
+    if (o.stack) { for (i = 0; i < cats.length; i++) tot.push(sum(series.map(function (s) { return s.v[i]; }))); all = tot.concat([0]); }
+    else series.forEach(function (s) { all = all.concat(s.v); });
+    var tk = nice(Math.min.apply(null, all.concat([0])), Math.max.apply(null, all.concat([0])), 4), lo = tk[0], hi = tk[tk.length - 1];
+    function y(v) { return pt + (hi - v) / ((hi - lo) || 1) * (H - pt - pb); }
+    var gw = (W - pl - pr) / cats.length, ns = o.stack ? 1 : series.length, bw = Math.min(o.stack ? 44 : 34, gw * 0.78 / ns - 2);
+    var g = "";
+    tk.forEach(function (t) { g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" stroke="' + (t === 0 ? "#b9b4bd" : "#ece9ee") + '"/><text x="' + (pl - 6) + '" y="' + (y(t) + 4).toFixed(1) + '" font-size="11" fill="' + DIM + '" text-anchor="end">' + k(t) + "</text>"; });
+    var bars = "", lbl = "";
+    cats.forEach(function (c, ci) {
+      var cx = pl + gw * ci + gw / 2;
+      if (o.stack) {
+        var acc = 0;
+        series.forEach(function (s) {
+          var v = s.v[ci]; if (!(v > 0)) return;
+          var y1 = y(acc + v), y0 = y(acc), h = Math.max(0, y0 - y1 - 2);
+          bars += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + s.c + '" data-tip="' + at(c + " · " + s.n + ": " + eur(v) + "\nTotal del mes: " + eur(tot[ci])) + '" tabindex="0"/>';
+          acc += v;
+        });
+      } else {
+        series.forEach(function (s, si) {
+          var v = s.v[ci], x = cx - (ns * (bw + 2) - 2) / 2 + si * (bw + 2), yy = y(Math.max(v, 0)), h = Math.max(1, Math.abs(y(v) - y(0)));
+          bars += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (s.cf ? s.cf(v) : s.c) + '" data-tip="' + at(c + " · " + s.n + ": " + eur(v)) + '" tabindex="0"/>';
+          if (o.labels && bw > 20) lbl += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (v >= 0 ? yy - 4 : yy + h + 12).toFixed(1) + '" font-size="10.5" fill="' + DIM + '" text-anchor="middle">' + k(v) + "</text>";
+        });
+      }
+      lbl += '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="' + DIM + '" text-anchor="middle">' + esc(c) + "</text>";
+    });
+    return '<svg class="ch" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria || "Gráfico de barras") + '">' + g + bars + lbl + "</svg>";
+  }
+
+  function lines(labels, series, o) {
+    o = o || {};
+    var W = 700, H = 260, pl = 48, pr = 14, pt = 14, pb = 28, all = [], n = labels.length;
+    series.forEach(function (s) { s.v.forEach(function (v) { if (v != null) all.push(v); }); });
+    var tk = nice(Math.min.apply(null, all.concat([0])), Math.max.apply(null, all.concat([0])), 4), lo = tk[0], hi = tk[tk.length - 1];
+    function y(v) { return pt + (hi - v) / ((hi - lo) || 1) * (H - pt - pb); }
+    function x(i) { return n > 1 ? pl + i / (n - 1) * (W - pl - pr) : (pl + W - pr) / 2; }
+    var out = "";
+    tk.forEach(function (t) { out += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" stroke="' + (t === 0 ? "#b9b4bd" : "#ece9ee") + '"/><text x="' + (pl - 6) + '" y="' + (y(t) + 4).toFixed(1) + '" font-size="11" fill="' + DIM + '" text-anchor="end">' + k(t) + "</text>"; });
+    if (o.hi != null && o.hi < n) out += '<rect x="' + (x(o.hi) - 14).toFixed(1) + '" y="' + pt + '" width="28" height="' + (H - pt - pb) + '" fill="#a3173f" opacity=".07" rx="6"/>';
+    labels.forEach(function (l, i) { out += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="' + (i === o.hi ? "#a3173f" : DIM) + '" font-weight="' + (i === o.hi ? 700 : 400) + '" text-anchor="middle">' + esc(l) + "</text>"; });
+    series.forEach(function (s) {
+      var pts = [], dots = "";
+      s.v.forEach(function (v, i) { if (v == null) return; pts.push(x(i).toFixed(1) + "," + y(v).toFixed(1)); dots += '<circle cx="' + x(i).toFixed(1) + '" cy="' + y(v).toFixed(1) + '" r="' + (i === o.hi ? 5 : 3.5) + '" fill="' + (s.hollow && s.hollow(i) ? "#fff" : s.c) + '" stroke="' + (s.hollow && s.hollow(i) ? s.c : "#fff") + '" stroke-width="2"/>'; });
+      out += '<polyline fill="none" stroke="' + s.c + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="' + pts.join(" ") + '"' + (s.dash ? ' stroke-dasharray="6 4"' : "") + "/>" + dots;
+    });
+    var cw = n > 1 ? (W - pl - pr) / (n - 1) : 60;
+    labels.forEach(function (l, i) {
+      var t = (o.names ? o.names[i] : l) + series.map(function (s) { return s.v[i] == null ? "" : "\n" + s.n + ": " + eur(s.v[i]); }).join("");
+      out += '<rect x="' + (x(i) - cw / 2).toFixed(1) + '" y="' + pt + '" width="' + cw.toFixed(1) + '" height="' + (H - pt - pb) + '" fill="transparent" data-tip="' + at(t) + '" tabindex="0"/>';
+    });
+    return '<svg class="ch" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria || "Gráfico de líneas") + '">' + out + "</svg>";
+  }
+
+  function donut(items, centro) {
+    var tot = sum(items.map(function (i) { return i.v; })), R = 80, sw = 34, Cc = 2 * Math.PI * R, st = 0, arcs = "";
+    items.forEach(function (it) {
+      var len = it.v / tot * Cc, gap = items.length > 1 ? 2 : 0, d = Math.max(0.5, len - gap);
+      arcs += '<circle cx="110" cy="110" r="' + R + '" fill="none" stroke="' + it.c + '" stroke-width="' + sw + '" stroke-dasharray="' + d.toFixed(2) + " " + (Cc - d).toFixed(2) + '" stroke-dashoffset="' + (-st).toFixed(2) + '" transform="rotate(-90 110 110)" data-tip="' + at(it.n + ": " + eur(it.v, 2) + " (" + pc(it.v / tot * 100) + ")") + '" tabindex="0"/>';
+      st += len;
+    });
+    var svg = '<svg viewBox="0 0 220 220" class="dn" role="img" aria-label="Gráfico circular">' + arcs + '<text x="110" y="104" text-anchor="middle" font-size="11" fill="' + DIM + '">' + esc(centro || "Total") + '</text><text x="110" y="126" text-anchor="middle" font-size="19" font-weight="700" fill="#1c1c26">' + eur(tot) + "</text></svg>";
+    var lg = '<div class="dl">' + items.map(function (it) { return '<div data-tip="' + at(it.n + ": " + eur(it.v, 2)) + '"><i style="background:' + it.c + '"></i><span>' + esc(it.n) + "</span><b>" + eur(it.v) + "</b><em>" + pc(it.v / tot * 100) + "</em></div>"; }).join("") + "</div>";
+    return '<div class="donutwrap">' + svg + lg + "</div>";
+  }
+
+  function hbars(items) {
+    var mx = Math.max.apply(null, items.map(function (i) { return i.v; }).concat([1])), tot = sum(items.map(function (i) { return i.v; }));
+    return items.map(function (it) { return '<div class="hb" data-tip="' + at(it.n + ": " + eur(it.v, 2) + " (" + pc(it.v / tot * 100) + ")") + '" tabindex="0"><span>' + esc(it.n) + '</span><div class="t"><span style="width:' + (it.v / mx * 100).toFixed(1) + "%;background:" + it.c + '"></span></div><em>' + eur(it.v) + "</em></div>"; }).join("");
+  }
+
+  function treemap(items) {
+    var W = 700, H = 320, out = [], tot = sum(items.map(function (i) { return i.v; }));
+    function split(list, x, y, w, h) {
+      if (!list.length) return;
+      if (list.length === 1) { out.push({ it: list[0], x: x, y: y, w: w, h: h }); return; }
+      var t = sum(list.map(function (i) { return i.v; })), acc = 0, kk = 0;
+      while (kk < list.length - 1) { if (kk > 0 && acc + list[kk].v > t / 2) break; acc += list[kk].v; kk++; }
+      var f = acc / t, a = list.slice(0, kk), b = list.slice(kk);
+      if (w >= h) { split(a, x, y, w * f, h); split(b, x + w * f, y, w * (1 - f), h); } else { split(a, x, y, w, h * f); split(b, x, y + h * f, w, h * (1 - f)); }
+    }
+    split(items.slice().sort(function (p, q) { return q.v - p.v; }), 0, 0, W, H);
+    var svg = out.map(function (r) {
+      var big = r.w > 78 && r.h > 38, w2 = Math.max(0, r.w - 3), h2 = Math.max(0, r.h - 3), nm = r.it.n.length > r.w / 7 ? r.it.n.slice(0, Math.max(3, Math.floor(r.w / 7) - 1)) + "…" : r.it.n;
+      return '<rect x="' + (r.x + 1.5).toFixed(1) + '" y="' + (r.y + 1.5).toFixed(1) + '" width="' + w2.toFixed(1) + '" height="' + h2.toFixed(1) + '" rx="5" fill="' + r.it.c + '" data-tip="' + at(r.it.n + ": " + eur(r.it.v, 2) + " (" + pc(r.it.v / tot * 100) + ")") + '" tabindex="0"/>' +
+        (big ? '<text x="' + (r.x + 9).toFixed(1) + '" y="' + (r.y + 20).toFixed(1) + '" font-size="12" font-weight="700" fill="#fff" style="paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:2.5px" pointer-events="none">' + esc(nm) + '</text><text x="' + (r.x + 9).toFixed(1) + '" y="' + (r.y + 36).toFixed(1) + '" font-size="12" fill="#fff" style="paint-order:stroke;stroke:rgba(0,0,0,.35);stroke-width:2.5px" pointer-events="none">' + eur(r.it.v) + "</text>" : "");
+    }).join("");
+    return '<svg class="ch" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Mapa de rectángulos">' + svg + "</svg>";
+  }
+
+  function tabla(items, tot) {
+    return '<div class="table-wrap"><table><thead><tr><th>Concepto</th><th class="num">Importe</th><th class="num">Peso</th></tr></thead><tbody>' +
+      items.map(function (i) { return '<tr><td><i class="sw" style="background:' + i.c + '"></i>' + esc(i.n) + '</td><td class="num">' + eur(i.v, 2) + '</td><td class="num">' + pc(i.v / tot * 100) + "</td></tr>"; }).join("") +
+      '</tbody><tfoot><tr><th>Total</th><th class="num">' + eur(tot, 2) + '</th><th class="num">100%</th></tr></tfoot></table></div>';
+  }
+
+  function waterfall(S, m) {
+    var steps = [{ n: "Ingresos", v: S.ing[m], t: "tot", c: C_ING }], run = S.ing[m], W = 700, H = 280, pl = 44, pr = 8, pt = 16, pb = 44;
+    S.grupos.forEach(function (g, gi) { if (S.gt[gi][m] > 0) steps.push({ n: g, v: -S.gt[gi][m], c: CAT[gi % 8] }); });
+    steps.push({ n: S.ah[m] >= 0 ? "Ahorro" : "Déficit", v: S.ah[m], t: "tot", c: S.ah[m] >= 0 ? C_POS : C_NEG });
+    var lv = [0, S.ing[m]], pos = 0, i;
+    steps.forEach(function (s) { if (s.t !== "tot") { pos += s.v; lv.push(S.ing[m] + pos); } });
+    var tk = nice(Math.min.apply(null, lv.concat([0])), Math.max.apply(null, lv), 4), lo = tk[0], hi = tk[tk.length - 1];
+    function y(v) { return pt + (hi - v) / ((hi - lo) || 1) * (H - pt - pb); }
+    var gw = (W - pl - pr) / steps.length, bw = Math.min(54, gw - 8), out = "";
+    tk.forEach(function (t) { out += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" stroke="' + (t === 0 ? "#b9b4bd" : "#ece9ee") + '"/><text x="' + (pl - 6) + '" y="' + (y(t) + 4).toFixed(1) + '" font-size="11" fill="' + DIM + '" text-anchor="end">' + k(t) + "</text>"; });
+    run = 0;
+    steps.forEach(function (s, idx) {
+      var a, b, cx = pl + gw * idx + gw / 2, lab = SHORT[s.n] || s.n;
+      if (s.t === "tot") { a = 0; b = s.v; if (idx === 0) run = s.v; } else { a = run; b = run + s.v; run = b; }
+      var top = y(Math.max(a, b)), h = Math.max(1.5, Math.abs(y(a) - y(b)));
+      out += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + s.c + '" data-tip="' + at(s.n + ": " + (s.v < 0 && s.t !== "tot" ? "-" : "") + eur(Math.abs(s.v), 2)) + '" tabindex="0"/>';
+      out += '<text x="' + cx.toFixed(1) + '" y="' + (top - 4).toFixed(1) + '" font-size="10.5" fill="' + DIM + '" text-anchor="middle">' + k(s.v) + "</text>";
+      out += '<text x="' + cx.toFixed(1) + '" y="' + (H - 24) + '" font-size="11" fill="' + DIM + '" text-anchor="middle">' + esc(lab.length > 11 ? lab.slice(0, 10) + "…" : lab) + "</text>";
+      if (idx < steps.length - 1 && s.t !== "tot") out += "";
+    });
+    return '<svg class="ch" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cascada de ingresos a ahorro">' + out + "</svg>";
+  }
+
+  function diverging(items) {
+    var mx = Math.max.apply(null, items.map(function (i) { return Math.abs(i.d); }).concat([1]));
+    return items.map(function (i) {
+      var w = Math.abs(i.d) / mx * 50, up = i.d > 0;
+      return '<div class="dv" data-tip="' + at(i.n + "\nEste mes: " + eur(i.v, 2) + "\nMedia mensual: " + eur(i.avg, 2) + "\nDiferencia: " + (up ? "+" : "") + eur(i.d, 2)) + '" tabindex="0"><span>' + esc(i.n) + '</span><div class="t"><u></u><b style="' + (up ? "left:50%" : "right:50%") + ";width:" + w.toFixed(1) + "%;background:" + (up ? C_NEG : "#257de0") + '"></b></div><em class="' + (up ? "neg" : "pos") + '">' + (up ? "▲ +" : "▼ ") + eur(i.d) + "</em></div>";
+    }).join("");
+  }
+
+  function heat(S, hi, mode) {
+    var rows = S.partidas.slice().sort(function (a, b) { return a.gi - b.gi || sum(b.v) - sum(a.v); }), gmx = Math.max.apply(null, rows.map(function (r) { return Math.max.apply(null, r.v.slice(0, S.ult)); }).concat([1])), h = "";
+    h += '<div class="table-wrap"><table class="heat"><thead><tr><th>Partida</th>' + S.M.meses.slice(0, S.ult).map(function (mm, i) { return '<th class="num' + (i === hi ? " cur" : "") + '">' + mm + "</th>"; }).join("") + '<th class="num">Total</th></tr></thead><tbody>';
+    var lastG = -1;
+    rows.forEach(function (r) {
+      if (r.gi !== lastG) { lastG = r.gi; h += '<tr class="gh"><td colspan="' + (S.ult + 2) + '"><i class="sw" style="background:' + CAT[r.gi % 8] + '"></i>' + esc(r.g) + "</td></tr>"; }
+      var rmx = Math.max.apply(null, r.v.slice(0, S.ult)) || 1;
+      h += "<tr><td>" + esc(r.n) + "</td>" + r.v.slice(0, S.ult).map(function (v, i) {
+        var t = v / (mode === "glob" ? gmx : rmx), a = v > 0 ? 0.1 + 0.8 * Math.min(1, t) : 0;
+        return '<td class="num hc' + (i === hi ? " cur" : "") + '" style="background:rgba(163,23,63,' + a.toFixed(2) + ");color:" + (a > 0.5 ? "#fff" : "#1c1c26") + '" data-tip="' + at(r.n + " · " + S.M.nombres[i] + ": " + eur(v, 2)) + '">' + (v > 0 ? k(v) : "·") + "</td>";
+      }).join("") + '<td class="num"><b>' + eur(sum(r.v)) + "</b></td></tr>";
+    });
+    return h + "</tbody></table></div>";
+  }
+
+  // ---------- tarjetas con controles ----------
+  function seg(key, opts, cur) {
+    return '<div class="seg" role="group">' + opts.map(function (o) { return '<button type="button" data-k="' + key + '" data-v="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '" class="' + (o[0] === cur ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + "</div>";
+  }
+  var uid = 0;
+  function mount(host, title, controls, render, note) {
+    var id = "c" + (++uid), state = {}, el = document.createElement("div");
+    controls.forEach(function (c) { state[c.k] = c.def; });
+    el.className = "card"; el.innerHTML = '<div class="chead"><h2>' + title + '</h2><div class="ctl"></div></div><div class="cb"></div>' + (note ? '<p class="muted small cn">' + note + "</p>" : "");
+    host.appendChild(el);
+    var ctl = el.querySelector(".ctl"), body = el.querySelector(".cb");
+    function draw() { ctl.innerHTML = controls.map(function (c) { return seg(c.k, c.opts, state[c.k]); }).join(""); body.innerHTML = render(state); }
+    el.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-k]"); if (b && el.contains(b)) { state[b.getAttribute("data-k")] = b.getAttribute("data-v"); draw(); } });
+    draw();
+    return el;
+  }
+  function kp(l, v, cls, sub) { return '<div class="kpi"><small>' + l + '</small><b class="' + (cls || "") + '">' + v + "</b>" + (sub ? '<em class="ks">' + sub + "</em>" : "") + "</div>"; }
+  function delta(cur, ref, name, upGood) {
+    if (ref == null) return "";
+    if (!ref) return cur ? "sin referencia en " + name : "";
+    var d = (cur - ref) / Math.abs(ref) * 100, up = d > 0.05, dn = d < -0.05;
+    if (!up && !dn) return "= que " + name;
+    var good = up === upGood;
+    return '<span class="' + (good ? "pos" : "neg") + '">' + (up ? "▲ " : "▼ ") + pc(Math.abs(d)) + "</span> vs " + name;
+  }
+
+  // ---------- patrimonio por mes (se guarda solo en este navegador) ----------
+  function patStore() { return store("plan_patmes", {}); }
+  function patTotalActual() { var P = store("plan_pat", null); return P ? sum(P.map(function (x) { return +x.v || 0; })) : 0; }
+
+  // ---------- pestañas ----------
+  function tabs(S, active) {
+    var h = '<div class="mtabs" role="tablist" aria-label="Meses"><a role="tab" href="#/resumen" class="' + (active === -1 ? "on" : "") + '" aria-selected="' + (active === -1) + '">Resumen</a>';
+    var names = S ? S.M.meses : ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"], i;
+    for (i = 0; i < 12; i++) {
+      var emp = S && i >= S.ult, inc = S && i >= S.cer && i < S.ult;
+      h += '<a role="tab" href="#/resumen/m' + (i + 1) + '" class="' + (active === i ? "on " : "") + (emp ? "emp" : "") + '" aria-selected="' + (active === i) + '"' + (inc ? ' title="Mes incompleto en la hoja"' : "") + (emp ? ' title="Sin movimientos todavía"' : "") + ">" + names[i] + (inc ? ' <sup>·</sup>' : "") + "</a>";
+    }
+    return h + "</div>";
+  }
+
+  // ---------- extras del resumen general ----------
+  function general(host, S) {
+    ensureTip();
+    var meses = S.M.meses.slice(0, S.ult), n = S.ult;
+    var ahv = S.ah.slice(0, n);
+    var head = document.createElement("h2"); head.className = "sec"; head.textContent = "Análisis del año mes a mes"; host.appendChild(head);
+
+    mount(host, "Ingresos, gastos y ahorro", [{ k: "v", def: "barras", opts: [["barras", "Barras"], ["lineas", "Líneas"], ["tabla", "Tabla"]] }], function (s) {
+      if (s.v === "lineas") return lines(meses, [{ n: "Ingresos", c: C_ING, v: S.ing.slice(0, n) }, { n: "Gastos", c: C_GAS, v: S.gas.slice(0, n) }, { n: "Ahorro", c: C_POS, v: ahv }], { names: S.M.nombres, aria: "Ingresos, gastos y ahorro por mes" }) + legend([["Ingresos", C_ING], ["Gastos", C_GAS], ["Ahorro", C_POS]]);
+      if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Mes</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Ahorro</th><th class="num">Tasa</th></tr></thead><tbody>' + meses.map(function (mm, i) { return "<tr><td>" + S.M.nombres[i] + (i >= S.cer ? ' <span class="tag">incompleto</span>' : "") + '</td><td class="num">' + eur(S.ing[i]) + '</td><td class="num">' + eur(S.gas[i]) + '</td><td class="num ' + (S.ah[i] >= 0 ? "pos" : "neg") + '">' + eur(S.ah[i]) + '</td><td class="num">' + (S.ing[i] ? pc(S.ah[i] / S.ing[i] * 100) : "-") + "</td></tr>"; }).join("") + "</tbody></table></div>";
+      return vbar(meses, [{ n: "Ingresos", c: C_ING, v: S.ing.slice(0, n) }, { n: "Gastos", c: C_GAS, v: S.gas.slice(0, n) }, { n: "Ahorro", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: ahv }], { labels: false, aria: "Ingresos, gastos y ahorro por mes" }) + legend([["Ingresos", C_ING], ["Gastos", C_GAS], ["Ahorro (naranja si es negativo)", C_POS]]);
+    }, "Octubre está incompleto en la hoja (faltan los sueldos), por eso sale con ahorro negativo.");
+
+    mount(host, "Ahorro acumulado del año", [], function () {
+      var acc = 0, v = ahv.map(function (a) { acc += a; return r2(acc); });
+      return lines(meses, [{ n: "Ahorro acumulado", c: C_POS, v: v, hollow: function (i) { return i >= S.cer; } }], { names: S.M.nombres, aria: "Ahorro acumulado" }) + '<p class="muted small">Círculo hueco: mes incompleto.</p>';
+    });
+
+    mount(host, "Gastos por grupo y mes", [{ k: "v", def: "apilado", opts: [["apilado", "Apilado"], ["lineas", "Líneas"], ["calor", "Calor"]] }], function (s) {
+      var ser = S.grupos.map(function (g, gi) { return { n: g, c: CAT[gi % 8], v: S.gt[gi].slice(0, n) }; });
+      if (s.v === "lineas") return lines(meses, ser, { names: S.M.nombres, aria: "Gasto por grupo" }) + legend(ser.map(function (x) { return [x.n, x.c]; }));
+      if (s.v === "calor") {
+        var mx = Math.max.apply(null, ser.map(function (x) { return Math.max.apply(null, x.v); }).concat([1]));
+        return '<div class="table-wrap"><table class="heat"><thead><tr><th>Grupo</th>' + meses.map(function (mm) { return '<th class="num">' + mm + "</th>"; }).join("") + '</tr></thead><tbody>' + ser.map(function (x) { return "<tr><td><i class=\"sw\" style=\"background:" + x.c + '"></i>' + esc(x.n) + "</td>" + x.v.map(function (v, i) { var a = v > 0 ? 0.08 + 0.85 * v / mx : 0; return '<td class="num hc" style="background:rgba(163,23,63,' + a.toFixed(2) + ");color:" + (a > 0.5 ? "#fff" : "#1c1c26") + '" data-tip="' + at(x.n + " · " + S.M.nombres[i] + ": " + eur(v, 2)) + '">' + (v > 0 ? k(v) : "·") + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+      }
+      return vbar(meses, ser, { stack: true, aria: "Gasto por grupo y mes" }) + legend(ser.map(function (x) { return [x.n, x.c]; }));
+    });
+
+    mount(host, "Mapa de calor por partida", [{ k: "m", def: "fila", opts: [["fila", "Escala por fila"], ["glob", "Escala global"]] }], function (s) { return heat(S, -1, s.m); }, "Cada celda es lo gastado en esa partida y mes. Pasa el cursor para ver el importe exacto.");
+
+    // Patrimonio a fin de cada mes
+    var el = mount(host, "Patrimonio al cierre de cada mes", [], function () {
+      var P = patStore(), vals = S.M.meses.map(function (mm, i) { var v = P["2026-" + (i + 1)]; return v == null ? null : +v; }), has = vals.some(function (v) { return v != null; });
+      return '<p class="muted small" style="margin-top:0">Anota tu patrimonio total a final de cada mes (se guarda solo en este navegador) para ver su evolución.</p><div class="patgrid">' + S.M.meses.map(function (mm, i) { return '<label>' + mm + '<input data-pm="' + (i + 1) + '" inputmode="decimal" value="' + esc(vals[i] == null ? "" : vals[i]) + '" placeholder="€"></label>'; }).join("") + "</div>" +
+        (has ? lines(S.M.meses, [{ n: "Patrimonio", c: C_ING, v: vals }], { names: S.M.nombres, aria: "Evolución del patrimonio" }) : '<p class="muted">Cuando anotes algún mes, aquí verás la curva.</p>');
+    });
+    el.addEventListener("change", function (e) {
+      var t = e.target, mm = t.getAttribute && t.getAttribute("data-pm"); if (!mm) return;
+      var P = patStore(), v = String(t.value).trim(); if (v === "") delete P["2026-" + mm]; else P["2026-" + mm] = parseFloat(v.replace(",", ".")) || 0; save("plan_patmes", P);
+      var body = el.querySelector(".cb"), z = body.querySelector(".patgrid"), keep = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-pm");
+      var vals = S.M.meses.map(function (x, i) { var q = P["2026-" + (i + 1)]; return q == null ? null : +q; });
+      var old = body.querySelector("svg.ch, p.muted:not(.small)"); if (old) old.remove();
+      if (vals.some(function (q) { return q != null; })) z.insertAdjacentHTML("afterend", lines(S.M.meses, [{ n: "Patrimonio", c: C_ING, v: vals }], { names: S.M.nombres, aria: "Evolución del patrimonio" }));
+      if (keep) { var again = body.querySelector('[data-pm="' + keep + '"]'); if (again) again.focus(); }
+    });
+  }
+
+  // ---------- panel de un mes ----------
+  function mes(host, S, m) {
+    ensureTip();
+    var M = S.M, nom = M.nombres[m], hasData = m < S.ult, inc = m >= S.cer && m < S.ult, prev = m > 0 && m - 1 < S.ult ? m - 1 : null;
+    var head = document.createElement("div");
+    head.innerHTML = "<h1>" + nom + " de 2026</h1>";
+    host.appendChild(head);
+
+    if (!hasData) {
+      host.insertAdjacentHTML("beforeend", '<p class="sub">Todavía no hay movimientos de este mes en la hoja.</p><div class="card"><p style="margin:0">Cuando añadas los movimientos de ' + nom.toLowerCase() + " en tu hoja y se actualicen los datos de la web, aquí aparecerán los KPI, el reparto de gastos, la cascada, la comparación con la media y todo el detalle por partida.</p></div>");
+      patCard(host, S, m);
+      return;
+    }
+    head.insertAdjacentHTML("beforeend", '<p class="sub">' + (inc ? "Mes incompleto en la hoja (faltan movimientos, sobre todo ingresos): las cifras son parciales y no entran en las medias. " : "Mes cerrado. ") + "Las medias son de ene a " + M.meses[S.cer - 1].toLowerCase() + " (" + S.cer + " meses cerrados).</p>");
+
+    var ing = S.ing[m], gas = S.gas[m], ah = S.ah[m], tasa = ing ? ah / ing * 100 : 0, aI = S.avg(S.ing), aG = S.avg(S.gas), aA = S.avg(S.ah), aT = aI ? aA / aI * 100 : 0, pn = prev != null ? M.meses[prev] : null;
+    host.insertAdjacentHTML("beforeend", '<div class="kpis">' +
+      kp("Ingresos", eur(ing), "", delta(ing, prev != null ? S.ing[prev] : null, pn, true) + (prev != null ? '<br>' : "") + delta(ing, aI, "la media", true)) +
+      kp("Gastos", eur(gas), "", delta(gas, prev != null ? S.gas[prev] : null, pn, false) + (prev != null ? '<br>' : "") + delta(gas, aG, "la media", false)) +
+      kp("Ahorro", eur(ah), ah >= 0 ? "pos" : "neg", "Media: " + eur(aA)) +
+      kp("Tasa de ahorro", ing ? pc(tasa) : "-", tasa >= 0 ? "pos" : "neg", "Media: " + pc(aT)) + "</div>");
+
+    // 1. Este mes frente al anterior y a la media
+    mount(host, "Frente al mes anterior y a la media", [{ k: "v", def: "barras", opts: [["barras", "Barras"], ["tabla", "Tabla"]] }], function (s) {
+      var rows = [["Ingresos", ing, prev != null ? S.ing[prev] : null, aI], ["Gastos", gas, prev != null ? S.gas[prev] : null, aG], ["Ahorro", ah, prev != null ? S.ah[prev] : null, aA]];
+      if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th></th><th class="num">' + nom + '</th><th class="num">' + (pn || "Mes anterior") + '</th><th class="num">Media</th></tr></thead><tbody>' + rows.map(function (r) { return "<tr><td>" + r[0] + '</td><td class="num">' + eur(r[1]) + '</td><td class="num">' + (r[2] == null ? "-" : eur(r[2])) + '</td><td class="num">' + eur(r[3]) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+      var ser = [{ n: nom, c: C_GAS, v: rows.map(function (r) { return r[1]; }) }];
+      if (prev != null) ser.push({ n: M.nombres[prev], c: C_PREV, v: rows.map(function (r) { return r[2]; }) });
+      ser.push({ n: "Media mensual", c: C_MEDIA, v: rows.map(function (r) { return r[3]; }) });
+      return vbar(["Ingresos", "Gastos", "Ahorro"], ser, { labels: true, aria: "Comparación del mes" }) + legend(ser.map(function (x) { return [x.n, x.c]; }));
+    });
+
+    // 2. Reparto de gastos
+    mount(host, "Reparto de gastos", [
+      { k: "n", def: "grupos", opts: [["grupos", "Por grupo"], ["partidas", "Por partida"]] },
+      { k: "v", def: "donut", opts: [["donut", "Circular"], ["barras", "Barras"], ["mapa", "Mapa"], ["tabla", "Tabla"]] }
+    ], function (s) {
+      var items = s.n === "grupos" ? S.grupos.map(function (g, gi) { return { n: g, v: S.gt[gi][m], c: CAT[gi % 8] }; }) : S.partidas.map(function (p) { return { n: p.n, v: p.v[m], c: CAT[p.gi % 8], g: p.gi }; });
+      items = items.filter(function (i) { return i.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+      if (!items.length) return '<p class="muted">Sin gastos este mes.</p>';
+      var note = s.n === "partidas" ? legend(S.grupos.map(function (g, gi) { return [g, CAT[gi % 8]]; })) : "";
+      if (s.v === "barras") return hbars(items) + note;
+      if (s.v === "mapa") return treemap(items) + note;
+      if (s.v === "tabla") return tabla(items, gas);
+      return donut(items, "Gasto del mes");
+    });
+
+    // 3. Cascada
+    mount(host, "De ingresos a ahorro", [], function () { return waterfall(S, m) + '<p class="muted small">Cada barra resta lo gastado en un grupo a los ingresos hasta llegar al ahorro (o déficit) del mes.</p>'; });
+
+    // 4. Ingresos por fuente
+    var fu = S.fuentes.map(function (f, i) { return { n: f, v: M.ingresos[f][m], c: CAT[i % 8] }; }).filter(function (i) { return i.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+    if (fu.length) mount(host, "Ingresos por fuente", [{ k: "v", def: "donut", opts: [["donut", "Circular"], ["barras", "Barras"], ["tabla", "Tabla"]] }], function (s) {
+      return s.v === "barras" ? hbars(fu) : s.v === "tabla" ? tabla(fu, ing) : donut(fu, "Ingresos");
+    });
+
+    // 5. Diferencia con la media por partida
+    mount(host, "Por encima o por debajo de tu media", [{ k: "v", def: "barras", opts: [["barras", "Barras"], ["tabla", "Tabla"]] }], function (s) {
+      var its = S.partidas.map(function (p) { var a = S.avg(p.v); return { n: p.n, v: p.v[m], avg: a, d: r2(p.v[m] - a) }; }).filter(function (i) { return Math.abs(i.d) >= 1; }).sort(function (a, b) { return b.d - a.d; });
+      if (!its.length) return '<p class="muted">Sin diferencias relevantes.</p>';
+      if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Partida</th><th class="num">' + nom + '</th><th class="num">Media</th><th class="num">Diferencia</th></tr></thead><tbody>' + its.map(function (i) { return "<tr><td>" + esc(i.n) + '</td><td class="num">' + eur(i.v, 2) + '</td><td class="num">' + eur(i.avg, 2) + '</td><td class="num ' + (i.d > 0 ? "neg" : "pos") + '">' + (i.d > 0 ? "+" : "") + eur(i.d, 2) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+      return legend([["Más que la media", C_NEG], ["Menos que la media", "#257de0"]]) + diverging(its);
+    }, "Compara cada partida con su media mensual de los meses cerrados. Solo salen diferencias de 1 € o más.");
+
+    // 6. Evolución con el mes marcado
+    mount(host, "Evolución del año con este mes marcado", [{ k: "s", def: "todo", opts: [["todo", "Todo"], ["ing", "Ingresos"], ["gas", "Gastos"], ["ah", "Ahorro"], ["acu", "Acumulado"]] }], function (s) {
+      var n = S.ult, lab = M.meses.slice(0, n), all = { ing: { n: "Ingresos", c: C_ING, v: S.ing.slice(0, n) }, gas: { n: "Gastos", c: C_GAS, v: S.gas.slice(0, n) }, ah: { n: "Ahorro", c: C_POS, v: S.ah.slice(0, n) } }, acc = 0;
+      var ser = s.s === "todo" ? [all.ing, all.gas, all.ah] : s.s === "acu" ? [{ n: "Ahorro acumulado", c: C_POS, v: S.ah.slice(0, n).map(function (a) { acc += a; return r2(acc); }) }] : [all[s.s]];
+      return lines(lab, ser, { hi: m, names: M.nombres, aria: "Evolución del año" }) + legend(ser.map(function (x) { return [x.n, x.c]; }));
+    });
+
+    // 7. Detalle por partida (ordenable)
+    mount(host, "Detalle por partida", [{ k: "o", def: "imp", opts: [["imp", "Por importe"], ["dif", "Por diferencia con la media"], ["var", "Por cambio vs mes anterior"], ["grp", "Por grupo"]] }], function (s) {
+      var tot = gas, rows = S.partidas.map(function (p) { var a = S.avg(p.v), pv = prev != null ? p.v[prev] : null; return { p: p, v: p.v[m], a: a, d: p.v[m] - a, pv: pv, dv: pv == null ? 0 : p.v[m] - pv }; }).filter(function (r) { return r.v > 0 || r.pv > 0; });
+      rows.sort(s.o === "dif" ? function (x, y) { return y.d - x.d; } : s.o === "var" ? function (x, y) { return y.dv - x.dv; } : s.o === "grp" ? function (x, y) { return x.p.gi - y.p.gi || y.v - x.v; } : function (x, y) { return y.v - x.v; });
+      function dc(v) { return Math.abs(v) < 0.5 ? "-" : '<span class="' + (v > 0 ? "neg" : "pos") + '">' + (v > 0 ? "▲ +" : "▼ ") + eur(v) + "</span>"; }
+      return '<div class="table-wrap"><table><thead><tr><th>Partida</th><th>Grupo</th><th class="num">' + nom + '</th><th class="num">Peso</th><th class="num">Media</th><th class="num">vs media</th><th class="num">vs ' + (pn || "anterior") + "</th></tr></thead><tbody>" +
+        rows.map(function (r) { return '<tr><td><i class="sw" style="background:' + CAT[r.p.gi % 8] + '"></i>' + esc(r.p.n) + "</td><td>" + esc(SHORT[r.p.g] || r.p.g) + '</td><td class="num">' + eur(r.v, 2) + '</td><td class="num">' + (tot ? pc(r.v / tot * 100) : "-") + '</td><td class="num">' + eur(r.a, 2) + '</td><td class="num">' + dc(r.d) + '</td><td class="num">' + (prev == null ? "-" : dc(r.dv)) + "</td></tr>"; }).join("") +
+        '</tbody><tfoot><tr><th colspan="2">Total</th><th class="num">' + eur(gas, 2) + '</th><th class="num">100%</th><th class="num">' + eur(aG, 2) + '</th><th class="num">' + (function () { var d = gas - aG; return Math.abs(d) < 0.5 ? "-" : (d > 0 ? "+" : "") + eur(d); })() + '</th><th class="num">' + (prev == null ? "-" : (function () { var d = gas - S.gas[prev]; return (d > 0 ? "+" : "") + eur(d); })()) + "</th></tr></tfoot></table></div>";
+    });
+
+    // 8. Mapa de calor del año con la columna del mes
+    mount(host, "Este mes dentro del año", [{ k: "m", def: "fila", opts: [["fila", "Escala por fila"], ["glob", "Escala global"]] }], function (s) { return heat(S, m, s.m); }, "La columna del mes está marcada.");
+
+    // 9. Lectura rápida
+    var top = S.partidas.map(function (p) { return { n: p.n, v: p.v[m], a: S.avg(p.v) }; }).sort(function (a, b) { return b.v - a.v; }), ins = [];
+    if (top[0] && top[0].v > 0) ins.push("Lo que más pesa es <b>" + esc(top[0].n) + "</b>: " + eur(top[0].v) + " (" + pc(top[0].v / gas * 100) + " del gasto).");
+    var up = S.partidas.map(function (p) { return { n: p.n, d: p.v[m] - S.avg(p.v), v: p.v[m], a: S.avg(p.v) }; }).filter(function (x) { return x.d >= 100 && (x.a === 0 || x.v >= 1.8 * x.a); }).sort(function (a, b) { return b.d - a.d; }).slice(0, 3);
+    if (up.length) ins.push("Fuera de lo habitual este mes: " + up.map(function (x) { return "<b>" + esc(x.n) + "</b> (+" + eur(x.d) + " sobre su media)"; }).join(", ") + ".");
+    if (prev != null) { var dg = gas - S.gas[prev]; ins.push("Gastas " + eur(Math.abs(dg)) + (dg > 0 ? " más" : " menos") + " que en " + M.nombres[prev].toLowerCase() + "."); }
+    if (!inc && ing) ins.push("Tasa de ahorro del mes: <b>" + pc(tasa) + "</b>, frente a " + pc(aT) + " de media.");
+    if (inc) ins.push("Como el mes está incompleto, no saques conclusiones de ingresos ni de ahorro todavía.");
+    var ic = document.createElement("div"); ic.className = "card"; ic.innerHTML = "<h2>Lectura rápida</h2><ul class=\"ins\">" + ins.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; host.appendChild(ic);
+
+    patCard(host, S, m);
+  }
+
+  function patCard(host, S, m) {
+    var key = "2026-" + (m + 1), el = document.createElement("div"); el.className = "card";
+    function draw() {
+      var P = patStore(), v = P[key], pv = m > 0 ? P["2026-" + m] : null, tot = patTotalActual();
+      el.innerHTML = "<h2>Patrimonio a final de " + S.M.nombres[m].toLowerCase() + '</h2><p class="muted small" style="margin-top:0">Se guarda solo en este navegador.</p><div class="rowx"><input id="pm1" inputmode="decimal" value="' + esc(v == null ? "" : v) + '" placeholder="Importe en €" aria-label="Patrimonio a final de mes" style="max-width:200px;text-align:right">' + (tot ? '<button class="btn ghost" id="pm2" type="button">Usar el total anotado (' + eur(tot) + ")</button>" : "") + "</div>" +
+        (v != null && pv != null ? '<p style="margin:10px 0 0">Cambio frente a ' + S.M.nombres[m - 1].toLowerCase() + ": <b class=\"" + (v - pv >= 0 ? "pos" : "neg") + '">' + (v - pv >= 0 ? "▲ +" : "▼ ") + eur(v - pv) + "</b></p>" : "");
+      el.querySelector("#pm1").addEventListener("change", function (e) { var P2 = patStore(), t = String(e.target.value).trim(); if (t === "") delete P2[key]; else P2[key] = parseFloat(t.replace(",", ".")) || 0; save("plan_patmes", P2); draw(); });
+      var b = el.querySelector("#pm2"); if (b) b.addEventListener("click", function () { var P2 = patStore(); P2[key] = tot; save("plan_patmes", P2); draw(); });
+    }
+    draw(); host.appendChild(el);
+  }
+
+  return { derive: derive, tabs: tabs, general: general, mes: mes };
+};

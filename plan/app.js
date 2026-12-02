@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var app = document.getElementById("app"), D = null;
+  var app = document.getElementById("app"), D = null, PM = null, SM = null;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function eur(v, d) { return (v < 0 ? "-" : "") + Math.abs(v).toLocaleString("es-ES", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0 }) + " €"; }
   function pc(v, d) { return v.toLocaleString("es-ES", { minimumFractionDigits: d == null ? 1 : d, maximumFractionDigits: d == null ? 1 : d }) + "%"; }
@@ -9,26 +9,6 @@
   function kpi(l, v, c) { return '<div class="kpi"><small>' + l + '</small><b class="' + (c || "") + '">' + v + "</b></div>"; }
   function store(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function b64(s) { var b = atob(s), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); return a; }
-
-  // ---------- acceso con contraseña ----------
-  function decrypt(pw) {
-    var E = window.PLAN_ENC, enc = new TextEncoder();
-    return crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveKey"]).then(function (k) {
-      return crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(E.salt), iterations: E.it, hash: "SHA-256" }, k, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
-    }).then(function (key) { return crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(E.iv) }, key, b64(E.ct)); })
-      .then(function (buf) { return JSON.parse(new TextDecoder().decode(buf)); });
-  }
-  function gate(msg) {
-    document.getElementById("nav").style.display = "none";
-    app.innerHTML = '<div class="gate"><div class="card"><h1>Planificación económica</h1><p class="muted">Introduce la contraseña para ver tus datos.</p><form id="gf"><input type="password" id="gp" autocomplete="current-password" placeholder="Contraseña" aria-label="Contraseña"><div class="err" id="ge">' + esc(msg || "") + '</div><button class="btn" type="submit" style="width:100%;margin-top:6px">Entrar</button></form></div></div>';
-    document.getElementById("gp").focus();
-    document.getElementById("gf").addEventListener("submit", function (e) {
-      e.preventDefault();
-      var pw = document.getElementById("gp").value;
-      decrypt(pw).then(function (d) { try { sessionStorage.setItem("plan_pw", pw); } catch (x) {} D = d; start(); }, function () { document.getElementById("ge").textContent = "Contraseña incorrecta."; });
-    });
-  }
 
   // ---------- inicio ----------
   function tile(h, ic, c, k, t, s) { return '<a class="tile" href="' + h + '" style="--c:' + c + '"><i aria-hidden="true">' + ic + '</i><span><small>' + k + "</small><b>" + t + "</b><span>" + s + "</span></span></a>"; }
@@ -49,12 +29,26 @@
 
   // ---------- resumen y patrimonio ----------
   function defPat() { return [{ n: "Efectivo para la compra del piso", v: D.piso.efectivo }, { n: "Fondo de emergencia", v: 0 }, { n: "Inversiones", v: 0 }, { n: "Otros", v: 0 }]; }
-  function resumen() {
+  function pmInit() {
+    if (!PM && window.PlanMeses) PM = window.PlanMeses({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save });
+    SM = PM && D.mes ? PM.derive(D.mes) : null;
+  }
+  function resumenMes(idx) {
+    pmInit();
+    app.innerHTML = '<p class="crumb"><a href="#/resumen">Resumen y patrimonio</a></p>' + (PM ? PM.tabs(SM, idx) : "") + '<div id="mhost"></div>';
+    var host = document.getElementById("mhost");
+    if (!SM) { host.innerHTML = '<div class="card"><p style="margin:0">Faltan los datos mensuales (<code>datos.mes.js</code>).</p></div>'; return; }
+    PM.mes(host, SM, idx);
+  }
+  function resumen(sub) {
+    var mm = /^m(\d{1,2})$/.exec(sub || "");
+    if (mm && +mm[1] >= 1 && +mm[1] <= 12) { resumenMes(+mm[1] - 1); return; }
+    pmInit();
     var c = D.cerrados, r = resumenCalc(), mx = Math.max.apply(null, D.ingresos.concat(D.gastos)), gmax = D.grupos[0][1];
     var bars = D.meses.map(function (m, i) { return '<div class="m"><div class="pair"><div class="b i" style="height:' + (D.ingresos[i] / mx * 100) + '%" title="Ingresos ' + eur(D.ingresos[i]) + '"></div><div class="b g" style="height:' + (D.gastos[i] / mx * 100) + '%" title="Gastos ' + eur(D.gastos[i]) + '"></div></div><small>' + m + "</small></div>"; }).join("");
     var hb = D.grupos.map(function (g) { return '<div class="hb"><span>' + esc(g[0]) + '</span><div class="t"><span style="width:' + (g[1] / gmax * 100) + '%"></span></div><em>' + eur(g[1]) + "</em></div>"; }).join("");
     var det = D.detalle.map(function (d) { return "<tr><td>" + esc(d[0]) + '</td><td class="num">' + eur(d[1]) + '</td><td class="num">' + eur(d[1] / c) + "</td></tr>"; }).join("");
-    app.innerHTML = "<h1>Resumen y patrimonio</h1><p class=\"sub\">Meses cerrados: " + c + " de 2026. " + esc(D.fuente) + "</p>" +
+    app.innerHTML = "<h1>Resumen y patrimonio</h1><p class=\"sub\">Meses cerrados: " + c + " de 2026. " + esc(D.fuente) + "</p>" + (PM ? PM.tabs(SM, -1) : "") +
       '<div class="kpis">' + kpi("Ingresos medios al mes", eur(r.ing)) + kpi("Gastos medios al mes", eur(r.gas)) + kpi("Ahorro medio al mes", eur(r.ah), r.ah >= 0 ? "pos" : "neg") + kpi("Tasa de ahorro", pc(r.tasa), r.tasa >= 0 ? "pos" : "neg") + "</div>" +
       '<div class="card"><h2>Ingresos y gastos por mes</h2><div class="bars">' + bars + '</div><div class="leg"><span><i style="background:var(--azul)"></i>Ingresos</span><span><i style="background:var(--gran)"></i>Gastos</span></div><p class="muted small">El último mes de la serie está incompleto y no entra en las medias.</p></div>' +
       '<div class="grid2"><div class="card"><h2>En qué gastas</h2>' + hb + '</div><div class="card"><h2>Partidas principales</h2><div class="table-wrap"><table><thead><tr><th>Partida</th><th class="num">Total</th><th class="num">Al mes</th></tr></thead><tbody>' + det + "</tbody></table></div></div></div>" +
@@ -69,6 +63,7 @@
     box.addEventListener("change", function (e) { var t = e.target; if (t.hasAttribute("data-n")) P[t.getAttribute("data-n")].n = t.value; if (t.hasAttribute("data-v")) P[t.getAttribute("data-v")].v = parseFloat(String(t.value).replace(",", ".")) || 0; save("plan_pat", P); draw(); });
     box.addEventListener("click", function (e) { var d = e.target.getAttribute && e.target.getAttribute("data-d"); if (d != null) { P.splice(d, 1); save("plan_pat", P); draw(); } });
     document.getElementById("patadd").addEventListener("click", function () { P.push({ n: "Nueva partida", v: 0 }); save("plan_pat", P); draw(); });
+    if (SM) PM.general(app, SM);
   }
 
   // ---------- jubilación ----------
@@ -146,14 +141,13 @@
   // ---------- router ----------
   function route() {
     if (!D) return;
-    var h = (location.hash || "#/").replace(/^#\/?/, "").split("/")[0], on = h || "";
+    var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "";
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
-    ({ resumen: resumen, jubilacion: jubilacion, vivienda: vivienda, cartera: cartera }[h] || home)();
+    ({ resumen: resumen, jubilacion: jubilacion, vivienda: vivienda, cartera: cartera }[h] || home)(parts[1]);
     window.scrollTo(0, 0);
   }
-  function start() { document.getElementById("nav").style.display = ""; route(); }
+  function start() { route(); }
   window.addEventListener("hashchange", route);
-  var saved = null; try { saved = sessionStorage.getItem("plan_pw"); } catch (e) {}
-  if (!window.crypto || !crypto.subtle) { app.innerHTML = '<p class="err">Este navegador no permite el cifrado necesario. Abre la página con https.</p>'; return; }
-  if (saved) decrypt(saved).then(function (d) { D = d; start(); }, function () { gate(); }); else gate();
+  if (!window.FIN) { app.innerHTML = '<p class="err">No se han podido cargar los datos.</p>'; return; }
+  D = window.FIN; D.mes = window.PLAN_MES || null; start();
 })();
