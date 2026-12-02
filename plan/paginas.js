@@ -21,6 +21,7 @@ window.PlanPaginas = function (U) {
   }
   function prog(l, v, mx, col, right) { var p = mx ? Math.max(0, Math.min(100, v / mx * 100)) : 0; return '<div class="prg"><div class="pt"><span>' + l + "</span><em>" + right + '</em></div><div class="t"><span style="width:' + p.toFixed(1) + "%;background:" + col + '"></span></div></div>'; }
 
+  function hasPx() { return !!(S && S.hasP); }
   /* ------------------------------------------------------------------ JUBILACIÓN */
   function jubilacion(host) {
     var J = D.jubilacion, n0 = J.edadActual, hasP = !!(S && S.hasP), c = S ? S.cer : 1;
@@ -38,7 +39,7 @@ window.PlanPaginas = function (U) {
       field("jo", "Gasto mensual objetivo al jubilarte (€ de hoy)", P.obj, "Por defecto, tu gasto medio sin vivienda") + "</div>" +
       '<label for="je" style="display:block;margin-top:8px">Edad de retiro: <b id="jev"></b> años</label><input id="je" type="range" min="' + (n0 + 5) + '" max="75" value="' + P.edad + '" style="width:100%">' +
       '<p class="muted small cn" style="margin:8px 0 0">Valores de partida: capital = lo que has aportado a cartera este año' + (hasP ? " (" + eur(cartReal) + ")" : "") + ", aportación = tu media mensual real a cartera" + (hasP ? " (" + eur(cartMes) + ")" : "") + ", gasto objetivo = tu gasto medio sin vivienda" + (S ? " (" + eur(sinViv) + ")" : "") + ".</p></div>" +
-      '<div class="kpis" id="jk"></div>' + card("jobj", "Objetivo de renta", "") +
+      '<div class="kpis" id="jk"></div>' + card("jobj", "Objetivo de renta", "") + card("jfi", "Independencia financiera", "", "Capital con el que el mercado paga tu gasto sin que tengas que trabajar: gasto anual dividido entre la retirada sostenible.") +
       card("jevo", "Evolución del capital", seg("v", [["esc", "Escenarios"], ["base", "Base y aportado"], ["tabla", "Tabla"]], "esc"), "Los escenarios pesimista y optimista suman y restan 2 puntos a la rentabilidad real. La línea punteada es el capital necesario para tu objetivo.") +
       card("jret", "Después de retirarte", "", "Se retira cada mes el gasto objetivo y el resto sigue invertido a la rentabilidad real.") +
       card("jsens", "Sensibilidad: renta mensual según aportación y edad de retiro", "", "Verde: cubre tu objetivo. Naranja: cubre más de la mitad. Rojo: menos de la mitad.") +
@@ -63,6 +64,9 @@ window.PlanPaginas = function (U) {
         '<div class="ins"><small>Edad en la que lo alcanzas</small><b>' + (ageOk == null ? "después de los 90" : ageOk + " años") + "</b><span>" + (ageOk != null && ageOk <= ed ? "Antes de tu edad de retiro." : "Con este ritmo de aportación.") + "</span></div></div>" +
         prog("Capital reunido a los " + ed, cap, Math.max(cap, cneed), cob >= 100 ? VD : AZ, eur(cap) + " de " + eur(cneed)) +
         (falta ? '<p class="muted small" style="margin:6px 0 0">Faltan ' + eur(falta) + " de capital para cubrir tu objetivo a los " + ed + " años.</p>" : '<p class="small pos" style="margin:6px 0 0">Tu capital supera lo necesario en ' + eur(cap - cneed) + ".</p>");
+      var gA = hasPx() ? sum(S.gas.slice(0, S.cer)) / S.cer : 0, fiA = q ? gA * 12 / q : 0, fiO = cneed, ageFi = null, a2;
+      for (a2 = n0; a2 <= 90; a2++) { if (fv(a2, r, A, K) >= fiA) { ageFi = a2; break; } }
+      document.getElementById("jfi-b").innerHTML = '<div class="kpis" style="margin-top:0">' + kp("Tu gasto actual", gA ? eur(gA) : "-", "", "media mensual real, vivienda incluida") + kp("Capital para vivir de rentas hoy", gA ? eur(fiA) : "-", "", "con tu gasto actual") + kp("Con tu gasto objetivo", eur(fiO), "", eur(ob) + " al mes") + kp("Lo alcanzas con tu gasto actual", gA ? (ageFi == null ? "después de los 90" : "a los " + ageFi + " años") : "-", ageFi != null && ageFi <= ed ? "pos" : "", "con tu aportación y rentabilidad") + "</div>";
       drawEvo(K, A, r, ed, cneed);
       // retiro
       var rm = Math.pow(1 + r, 1 / 12) - 1, bal = cap, pts = [], lab = [], yr, dur = null;

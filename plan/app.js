@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null, PN = null;
+  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null, PN = null, PH = null;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function grp(t) { return t.replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function eur(v, d) { var t = Math.abs(v).toFixed(d || 0).split("."); return (v < 0 && +Math.abs(v).toFixed(d || 0) ? "-" : "") + grp(t[0]) + (t[1] ? "," + t[1] : "") + " €"; }
@@ -51,7 +51,8 @@
       tile("#/resumen", "€", "#a3173f", "Hoy", "Resumen y patrimonio", "12 pestañas mensuales, presupuesto y ahorro") +
       tile("#/jubilacion", "⌛", "#2a5ca8", "Objetivo", "Jubilación en " + esc(D.jubilacion.destino), "retiro a los " + D.jubilacion.edadRetiro + " años") +
       tile("#/vivienda", "⌂", "#14a38b", "Compra", "Vivienda 17G e hipoteca", "entrega " + esc(D.piso.entrega) + ", hipoteca en estudio " + eur(D.piso.hipoteca)) +
-      tile("#/cartera", "▤", "#8a5cc7", "Inversión", "Cartera y proyección", "fondos y escenarios a largo plazo") + "</div>";
+      tile("#/cartera", "▤", "#8a5cc7", "Inversión", "Cartera y proyección", "fondos y escenarios a largo plazo") +
+      tile("#/herramientas", "✓", "#d98a1a", "Planifica", "Herramientas", "objetivos, previsión del año, qué pasa si, hitos") + "</div>";
     if (S) h += '<h2 class="sec">Ir a un mes</h2>' + PM.tabs(S, -2);
     h += '<p class="foot">Datos de tu Drive (' + esc(D.fuente) + "). Orientativo, no es asesoramiento personalizado.</p>";
     app.innerHTML = h;
@@ -71,6 +72,7 @@
     if (!PM && window.PlanMeses) PM = window.PlanMeses({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save });
     SM = PM && D.mes ? PM.derive(D.mes) : null;
     if (!PN && PM && window.PlanPaginas) PN = window.PlanPaginas({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM });
+    if (!PH && PM && window.PlanHerramientas) PH = window.PlanHerramientas({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM });
     if (!PP && PM && window.PlanPlanificacion) PP = window.PlanPlanificacion({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM });
   }
   function viviendaPage(sub) { pmInit(); if (PP) PP.vivienda(app, sub, viviendaSim); else viviendaSim(app); }
@@ -109,6 +111,7 @@
 
   // ---------- jubilación ----------
   function line(pts, W, H, col, fx, fy) { return '<polyline fill="none" stroke="' + col + '" stroke-width="2.5" stroke-linejoin="round" points="' + pts.map(function (p) { return fx(p[0]).toFixed(1) + "," + fy(p[1]).toFixed(1); }).join(" ") + '"/>'; }
+  function herramientasPage(sub) { pmInit(); if (PH) PH.page(app, sub); else app.innerHTML = '<div class="card"><p>No se han podido cargar las herramientas.</p></div>'; }
   function jubilacion() { pmInit(); if (PN) { PN.jubilacion(app); return; } jubilacionBasica(); }
   function jubilacionBasica() {
     var J = D.jubilacion, S = store("plan_jub", { cap: 0, mes: 300, rent: 5, edad: J.edadRetiro, ret: 4 });
@@ -187,7 +190,7 @@
     if (!D) return;
     var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "";
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
-    ({ resumen: resumen, jubilacion: jubilacion, vivienda: viviendaPage, cartera: carteraPage }[h] || home)(parts[1]);
+    ({ resumen: resumen, jubilacion: jubilacion, vivienda: viviendaPage, cartera: carteraPage, herramientas: herramientasPage }[h] || home)(parts[1]);
     window.scrollTo(0, 0);
   }
   function start() {
