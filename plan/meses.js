@@ -105,7 +105,7 @@ window.PlanMeses = function (U) {
           if (o.labels && bw > 20) lbl += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (v >= 0 ? yy - 4 : yy + h + 12).toFixed(1) + '" font-size="10.5" fill="' + DIM + '" text-anchor="middle">' + k(v) + "</text>";
         });
       }
-      lbl += '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="' + DIM + '" text-anchor="middle">' + esc(c) + "</text>";
+      if (!o.step || ci % o.step === 0 || ci === cats.length - 1 && cats.length % o.step === 1) lbl += '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="' + DIM + '" text-anchor="middle">' + esc(c) + "</text>";
     });
     return '<svg class="ch" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria || "Gráfico de barras") + '">' + g + bars + lbl + "</svg>";
   }

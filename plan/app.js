@@ -71,7 +71,7 @@
     if (!PM && window.PlanMeses) PM = window.PlanMeses({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save });
     SM = PM && D.mes ? PM.derive(D.mes) : null;
     if (!PN && PM && window.PlanPaginas) PN = window.PlanPaginas({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM });
-    if (!PP && PM && window.PlanPlanificacion) PP = window.PlanPlanificacion({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts });
+    if (!PP && PM && window.PlanPlanificacion) PP = window.PlanPlanificacion({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM });
   }
   function viviendaPage(sub) { pmInit(); if (PP) PP.vivienda(app, sub, viviendaSim); else viviendaSim(app); }
   function carteraPage(sub) { pmInit(); if (PP) PP.cartera(app, sub, carteraSim); else carteraSim(app); }
