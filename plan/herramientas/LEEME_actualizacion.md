@@ -1,0 +1,34 @@
+# Actualizar los datos de la web desde la hoja de Drive
+
+La web no lee la hoja: usa una copia (`plan/datos.mes.js`). Se regenera con `actualizar_datos.py`,
+que recibe un JSON temporal con los valores de la hoja y se niega a escribir si algo no cuadra con
+los totales de la propia hoja. **No guardes ese JSON en el repositorio** (la web es pública).
+
+## Hoja
+Drive, "Finanzas mensuales", id `1uJc_pWrvfgeXQAuxXDgI6f1AZYdspzrghqLhU4YRavE`.
+
+| Qué | Pestaña y rango | Notas |
+|---|---|---|
+| Ingresos y gastos reales | `Cash Flow Summary`, filas desde la 23 hasta donde acaben las partidas, columnas B a Q | Fila 23: meses (D a O = ene a dic). Col. B = partida. Las filas sin nombre son subtotales de grupo. Orden de grupos: Vivienda y hogar, Supermercado, Transporte, Salud y deporte, Personal, Ocio viajes y suscripciones, Formación, Otros. Fila "Income" y fila "Expenses" = totales de la hoja. |
+| Ahorro e inversión real | `Cash Flow Summary`, filas "Fondo de emergencia" y "Cartera a largo plazo" (bloque de ahorro e inversión) | Dos filas de 12 meses |
+| Saldo | `Cash Flow Summary`, fila "Left Over" | Sirve para comprobar que ingresos, gastos y ahorro cuadran |
+| Presupuesto | `Input: Monthly Budget`, columnas D en adelante (un mes por columna) | Ingresos, gastos por partida, ahorro e inversión; filas de totales "Income" y "Expenses" |
+| Necesidades o caprichos | `Set Up: Categories` | Partidas marcadas como Needs (las demás son Wants) |
+
+## Nombres de partida (hoja a web)
+`Basuras/Tasa municipal` a `Basuras y tasa municipal`, `Otras` (en Vivienda) a `Otras del hogar`,
+`Mantenimiento - Taller` a `Mantenimiento taller`, `Peluqueria` a `Peluquería`, `Laser` a `Láser`.
+El resto se llama igual. Si aparece una partida nueva, se añade tal cual (la web la recoge sola;
+la clasificación necesidad o capricho sale de `necesidades`).
+
+## Formato del JSON
+Está documentado al principio de `actualizar_datos.py`. Los dos sueldos van por separado
+(`Sueldo neto 1` y `Sueldo neto 2`); el script los publica sumados como `Sueldos netos`.
+
+## Pasos
+1. Leer los rangos con el conector de Google Sheets y construir `/tmp/entrada.json`.
+2. `python3 plan/herramientas/actualizar_datos.py /tmp/entrada.json --dry` (debe decir OK).
+3. Lanzarlo sin `--dry`, abrir la web con Playwright (file://) y comprobar que no hay errores.
+4. Subir `?v=` de `datos.mes.js` en `plan/index.html`, commit y push a `main`.
+El último mes se marca como cerrado solo si ya pasó y tiene al menos la mitad del ingreso mediano
+de los meses anteriores; se puede forzar con `--cerrado N`.
