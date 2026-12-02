@@ -132,8 +132,24 @@ window.PlanPaginas = function (U) {
     host.innerHTML = head("Inversión", "Mi cartera", "Tu cartera real a 1 de diciembre de 2026 a precio de coste (sin plusvalías ni minusvalías), cómo se reparte y lo que has aportado este año.") +
       '<div class="kpis" id="ck"></div>' + card("cdon", "Dónde está tu patrimonio", seg("v", [["don", "Circular"], ["tabla", "Tabla"]], "don"), "Reparto de tu cartera por tipo de producto, a precio de coste.") +
       (hasP ? card("caps", "Aportaciones del año", seg("v", [["mes", "Por mes"], ["acu", "Acumulado"], ["tabla", "Tabla"]], "mes"), "Cartera a largo plazo y fondo de emergencia. Junio incluye una aportación extra. Octubre está incompleto.") : "") +
+      card("cplan", "Plan de aportaciones", "", "Las aportaciones semanales se pasan a mes multiplicando por 52 y dividiendo entre 12. Ordenes periódicas con cargo a cuenta desde el 07/12/2026.") +
       '<div class="card" id="cpos"><div class="chead"><h2>Posiciones</h2><div class="ctl"><button class="btn ghost" id="cadd" type="button">Añadir posición</button></div></div><div id="cl"></div></div>' +
       '<p class="foot">Las posiciones se muestran a precio de coste (valor menos plusvalía, sin contar ganancias). Cardumen son los importes que has indicado. Los cambios que hagas aquí se guardan solo en este navegador.</p>';
+    var PLAN = [
+      { n: "Fondo de emergencia", d: "Ahorro", v: 300, f: "Mensual" },
+      { n: "Renta fija a 6 meses (fondo monetario)", d: "Renta fija", v: 1000, f: "Mensual" },
+      { n: "Amundi MSCI EMU ESG Selection", d: "Renta variable", v: 50, f: "Semanal" },
+      { n: "Fidelity MSCI World Index", d: "Renta variable", v: 125, f: "Semanal" },
+      { n: "Fidelity S&P 500 Index", d: "Renta variable", v: 75, f: "Semanal" },
+      { n: "Vanguard Emerging Markets Stock Index", d: "Renta variable", v: 50, f: "Mensual" }
+    ];
+    function mens(x) { return x.f === "Semanal" ? x.v * 52 / 12 : x.v; }
+    (function () {
+      var tm = sum(PLAN.map(mens)), rv = sum(PLAN.filter(function (x) { return x.d === "Renta variable"; }).map(mens)), rf = 1000, em = 300;
+      document.getElementById("cplan-b").innerHTML = '<div class="kpis" style="margin-top:0">' + kp("Total al mes", eur(tm), "", eur(tm * 12) + " al año") + kp("Renta variable", eur(rv), "", pc(rv / tm * 100, 0) + " del total") + kp("Renta fija a 6 meses", eur(rf), "", pc(rf / tm * 100, 0) + " del total") + kp("Fondo de emergencia", eur(em), "", pc(em / tm * 100, 0) + " del total") + "</div>" +
+        table(["Destino", "Tipo", "Importe", "Frecuencia", "Equivale al mes"], PLAN.map(function (x) { return [esc(x.n), x.d, eur(x.v), x.f, eur(mens(x))]; }), "<tfoot><tr><th colspan=\"4\">Total</th><th class=\"num\">" + eur(tm) + "</th></tr></tfoot>") +
+        CH.donut([{ n: "Renta variable", v: rv, c: CAT[0] }, { n: "Renta fija a 6 meses", v: rf, c: CAT[2] }, { n: "Fondo de emergencia", v: em, c: CAT[1] }], "Al mes");
+    })();
     var vd = "don", va = "mes";
     function tot() { return sum(pos.map(function (x) { return +x.v || 0; })); }
     function draw() {
