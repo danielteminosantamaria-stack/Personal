@@ -21,7 +21,6 @@ window.PlanPaginas = function (U) {
   }
   function prog(l, v, mx, col, right) { var p = mx ? Math.max(0, Math.min(100, v / mx * 100)) : 0; return '<div class="prg"><div class="pt"><span>' + l + "</span><em>" + right + '</em></div><div class="t"><span style="width:' + p.toFixed(1) + "%;background:" + col + '"></span></div></div>'; }
 
-  function hasPx() { return !!(S && S.hasP); }
   /* ------------------------------------------------------------------ JUBILACIÓN */
   function jubilacion(host) {
     var J = D.jubilacion, n0 = J.edadActual, hasP = !!(S && S.hasP), c = S ? S.cer : 1;

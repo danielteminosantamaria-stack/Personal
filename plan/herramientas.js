@@ -20,11 +20,6 @@ window.PlanHerramientas = function (U) {
   function fdate(d) { return MES[d.getMonth()] + " " + d.getFullYear(); }
   function dur(meses) { meses = Math.round(meses); if (meses <= 0) return "ya"; var y = Math.floor(meses / 12), m = meses % 12; return (y ? y + (y === 1 ? " año" : " años") : "") + (y && m ? " y " : "") + (m ? m + (m === 1 ? " mes" : " meses") : ""); }
   function sinVivienda() { var t = 0; if (S) S.grupos.forEach(function (g, gi) { if (g !== "Vivienda y hogar") t += sum(S.gt[gi].slice(0, c)) / c; }); return t; }
-  function realAhorro() {
-    if (!hasP) return { emer: 0, cart: 0, mEmer: 0, mCart: 0 };
-    var nm = Object.keys(S.M.ahorro), e = S.M.ahorro[nm[0]], k = S.M.ahorro[nm[nm.length - 1]];
-    return { emer: sum(e.slice(0, S.ult)), cart: sum(k.slice(0, S.ult)), mEmer: sum(e.slice(0, c)) / c, mCart: sum(k.slice(0, c)) / c };
-  }
 
   /* ---------------------------------------------------------------- OBJETIVOS */
   function carteraK() {
@@ -50,8 +45,7 @@ window.PlanHerramientas = function (U) {
   }
   function objetivos(host) {
     var metas = metasList(), hoy = new Date();
-    host.innerHTML = '<div class="card"><div class="chead"><h2>Tus objetivos</h2><div class="ctl"><button class="btn ghost" id="oadd" type="button">Añadir objetivo</button><button class="btn ghost" id="oreset" type="button">Volver a datos reales</button></div></div><p class="muted small" style="margin:0">Cada objetivo calcula cuándo lo alcanzas con tu aportación mensual. Los valores de partida salen de tu patrimonio real, tu plan de aportaciones y tu gasto medio sin vivienda. Cambia cualquier cifra y se recalcula al salir de la casilla.</p></div><div id="olist"></div>' +
-      '<div class="card" id="oresumen"><div class="chead"><h2>Cuándo llegas a cada uno</h2></div><div class="cb" id="oresumen-b"></div></div>';
+    host.innerHTML = '<div class="card"><div class="chead"><h2>Tus objetivos</h2><div class="ctl"><button class="btn ghost" id="oadd" type="button">Añadir objetivo</button><button class="btn ghost" id="oreset" type="button">Volver a datos reales</button></div></div><p class="muted small" style="margin:0">Cada objetivo calcula cuándo lo alcanzas con tu aportación mensual. Los valores de partida salen de tu patrimonio real, tu plan de aportaciones y tu gasto medio sin vivienda. Cambia cualquier cifra y se recalcula al salir de la casilla.</p></div><div id="olist"></div>';
     function draw() {
       var list = document.getElementById("olist"), h = "";
       metas.forEach(function (g, i) {
@@ -70,7 +64,6 @@ window.PlanHerramientas = function (U) {
         el.innerHTML = CH.lines(lab, [{ n: "Ahorrado", c: AZ, v: pts, nodots: pts.length > 14 }, { n: "Meta", c: "#1c1c26", v: pts.map(function () { return r0(g.meta); }), dash: true, nodots: true, w: 1.5 }], { aria: "Trayectoria hacia el objetivo " + g.n }) + CH.legend([["Ahorrado", AZ], ["Meta", "#1c1c26"]]);
       });
       var rows = metas.map(function (g) { var n = monthsTo(g); return [esc(g.n), eur(g.meta), eur(g.actual), n == null ? "no llegas" : dur(n), n == null ? "-" : fdate(addMonths(hoy, n))]; });
-      document.getElementById("oresumen-b").innerHTML = rows.length ? table(["Objetivo", "Meta", "Hoy", "Llegas en", "Fecha"], rows) : '<p class="muted">Sin objetivos.</p>';
     }
     var list = document.getElementById("olist");
     list.addEventListener("change", function (e) {
@@ -115,7 +108,7 @@ window.PlanHerramientas = function (U) {
   /* ---------------------------------------------------------------- ¿Y SI...? */
   function quesi(host) {
     if (!hasP) { host.innerHTML = '<div class="card"><p class="muted">Faltan los datos mensuales de la hoja.</p></div>'; return; }
-    var J = store("plan_jub2", { rent: 5, edad: D.jubilacion.edadRetiro }), n0 = D.jubilacion.edadActual, anos = Math.max(1, (J.edad || D.jubilacion.edadRetiro) - n0), r = (J.rent || 5) / 100, rm = Math.pow(1 + r, 1 / 12) - 1;
+    var J = { edad: D.jubilacion.edadRetiro }, rr = store("plan_rent", 0), n0 = D.jubilacion.edadActual, anos = Math.max(1, J.edad - n0), r = (typeof rr === "number" ? rr : 0) / 100, rm = Math.pow(1 + r, 1 / 12) - 1;
     var gr = [], pct = {}, extra = 0, total = 0;
     S.grupos.forEach(function (g, gi) { if (g === "Vivienda y hogar") return; var av = sum(S.gt[gi].slice(0, c)) / c; if (av >= 10) { gr.push({ g: g, av: av }); pct[g] = 0; total += av; } });
     host.innerHTML = '<div class="card"><div class="chead"><h2>Mueve tus gastos y mira el efecto</h2><div class="ctl"><button class="btn ghost" data-p="rec" type="button">Recortar un 10 % lo no esencial</button><button class="btn ghost" data-p="cero" type="button">Dejar como está</button></div></div><p class="muted small" style="margin:0 0 8px">Cada barra es el gasto medio mensual de ese grupo (enero a ' + S.M.meses[c - 1].toLowerCase() + '). Arrastra para subirlo o bajarlo. La vivienda no se toca: son compromisos fijos. Lo que ahorras se supone invertido.</p><div id="qs"></div>' +
@@ -128,7 +121,7 @@ window.PlanHerramientas = function (U) {
       gr.forEach(function (x, i) { var p = +document.getElementById("q" + i).value; pct[x.g] = p; var d = -x.av * p / 100; ahorro += d; document.getElementById("qv" + i).textContent = (p > 0 ? "+" : "") + p + " %"; rows.push({ n: x.g, d: d, p: p, av: x.av }); });
       var inv = ahorro + extra, ing = sum(S.ing.slice(0, c)) / c, base = sum(S.si.slice(0, c)) / c, tasa0 = ing ? base / ing * 100 : 0, tasa1 = ing ? (base + inv) / ing * 100 : 0;
       var g = Math.pow(1 + rm, anos * 12), cap = rm ? inv * (g - 1) / rm : inv * anos * 12;
-      document.getElementById("qk").innerHTML = CH.kp("Ahorro extra al mes", eur(inv), inv >= 0 ? "pos" : "neg", eur(inv * 12) + " al año") + CH.kp("Tasa de ahorro", pc(tasa1), "", "antes " + pc(tasa0)) + CH.kp("Capital extra a los " + (J.edad || 65), eur(cap), cap >= 0 ? "pos" : "neg", "al " + pc(r * 100, 1) + " anual real") + CH.kp("Renta mensual extra", eur(cap * 0.04 / 12), "", "con el 4 % de retirada");
+      document.getElementById("qk").innerHTML = CH.kp("Ahorro extra al mes", eur(inv), inv >= 0 ? "pos" : "neg", eur(inv * 12) + " al año") + CH.kp("Tasa de ahorro", pc(tasa1), "", "antes " + pc(tasa0)) + CH.kp("Capital extra a los " + (J.edad || 65), eur(cap), cap >= 0 ? "pos" : "neg", (r ? "supuesto: " + pc(r * 100, 1) + " anual real" : "solo lo ahorrado, sin rentabilidad")) + CH.kp("Renta mensual extra", eur(cap * 0.04 / 12), "", "con el 4 % de retirada");
       document.getElementById("qtb-b").innerHTML = table(["Grupo", "Gasto medio", "Cambio", "Efecto al mes"], rows.map(function (x) { return [esc(x.n), eur(x.av), (x.p > 0 ? "+" : "") + x.p + " %", '<span class="' + (x.d > 0.5 ? "pos" : x.d < -0.5 ? "neg" : "") + '">' + (x.d > 0 ? "+" : "") + eur(x.d) + "</span>"]; }).concat(extra ? [["Inversión extra", "", "", '<span class="pos">+' + eur(extra) + "</span>"]] : []).concat([["<b>Total</b>", "<b>" + eur(total) + "</b>", "", "<b>" + (inv > 0 ? "+" : "") + eur(inv) + "</b>"]]));
       var metas = metasList(), hoy = new Date();
       document.getElementById("qob-b").innerHTML = metas.length ? table(["Objetivo", "Antes", "Con el cambio", "Adelantas"], metas.map(function (m) { var a = monthsTo(m), m2 = { n: m.n, meta: m.meta, actual: m.actual, mes: Math.max(0, m.mes + inv), rent: m.rent }, b = monthsTo(m2); return [esc(m.n), a == null ? "no llegas" : fdate(addMonths(hoy, a)), b == null ? "no llegas" : fdate(addMonths(hoy, b)), a != null && b != null ? '<span class="' + (a - b > 0 ? "pos" : "") + '">' + (a - b > 0 ? dur(a - b) : "nada") + "</span>" : (b != null ? "pasa a llegar" : "-")]; })) : '<p class="muted">No hay objetivos definidos.</p>';
@@ -157,14 +150,18 @@ window.PlanHerramientas = function (U) {
   }
 
   /* ---------------------------------------------------------------- PÁGINA */
-  var TABS = [["objetivos", "Objetivos"], ["jubilacion", "Jubilación"], ["hitos", "Calendario"], ["prevision", "Previsión del año"], ["quesi", "¿Y si...?"]];
+  var TABS = [["objetivos", "Objetivos y fechas"], ["jubilacion", "Jubilación"], ["prevision", "Año y gastos"]], ALIAS = { hitos: "objetivos", quesi: "prevision" };
   function page(app, sub, ext) {
+    sub = ALIAS[sub] || sub;
     var key = TABS.some(function (t) { return t[0] === sub; }) ? sub : "objetivos";
-    app.innerHTML = head("Futuro", "Objetivos, jubilación y decisiones", "Cuándo llegas a cada meta, la jubilación, las fechas que vienen, cómo cerrarás el año y qué pasa si cambias tus gastos. Parte de tus datos reales y no supone rentabilidades: puedes poner una tú si quieres probar.") +
+    app.innerHTML = head("Futuro", "Objetivos, jubilación y año", "Cuándo llegas a cada meta, la jubilación y cómo cerrarás el año. Parte de tus datos reales y no supone rentabilidades: puedes poner una tú si quieres probar.") +
       '<div class="mtabs" role="tablist">' + TABS.map(function (t) { return '<a role="tab" href="#/futuro/' + t[0] + '" class="' + (t[0] === key ? "on" : "") + '" aria-selected="' + (t[0] === key) + '">' + t[1] + "</a>"; }).join("") + '</div><div id="htab"></div>' +
       '<p class="foot">Cálculos orientativos con tus datos y supuestos editables. No es asesoramiento personalizado.</p>';
     var h = document.getElementById("htab");
-    ({ objetivos: objetivos, jubilacion: ext && ext.jubilacion ? ext.jubilacion : objetivos, prevision: prevision, quesi: quesi, hitos: hitos })[key](h);
+    if (key === "jubilacion") { (ext && ext.jubilacion ? ext.jubilacion : objetivos)(h); return; }
+    h.innerHTML = '<div id="hA"></div><div id="hB" style="margin-top:14px"></div>';
+    var A = document.getElementById("hA"), B = document.getElementById("hB");
+    if (key === "objetivos") { objetivos(A); hitos(B); } else { prevision(A); quesi(B); }
   }
   return { page: page, metasList: metasList, monthsTo: monthsTo };
 };

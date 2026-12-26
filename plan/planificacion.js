@@ -38,7 +38,7 @@ window.PlanPlanificacion = function (U) {
   ];
   CATS.forEach(function (c) { c.r0 = c.real; });
   var MAPC = { rest: ["Restaurantes"], viaj: ["Viajes"], supe: ["Supermercado"], gaso: ["Gasolina"], salu: ["Farmacia", "Fisio", "Podólogo", "Otras salud"], ropa: ["Ropa", "Peluquería", "Cosmética"], spor: ["Gimnasio", "Yoga"], susc: ["Suscripciones"], util: ["Agua", "Luz", "Gas", "Internet", "Basuras y tasa municipal"], otro: ["Otras del hogar", "Hogar y mantenimiento", "Transporte público", "Impuesto de circulación", "ITV", "Cursos", "Libros", "Regalos y celebraciones", "Mantenimiento taller", "Láser", "Tatuajes"] };
-  var BASE = store("plan_base", "hoja");
+  var BASE = "hoja";
   function hojaOk() { return !!(Sx && Sx.hasP); }
   function applyBase() {
     if (BASE === "hoja" && hojaOk()) {
@@ -52,12 +52,12 @@ window.PlanPlanificacion = function (U) {
       INGR = 7340; SUELDOS = 7000; ACT_ALQ = 791; ACT_OBRA = 2337; ACT_GAR = 65; ACT_VIV = 3193; ACT_INV = 2000; ACT_EMERG = 300; ACT_AHO = 2300; BASEN = "ene a may";
       CATS.forEach(function (k) { k.real = k.r0; });
     }
+    var C = window.CARTERA;
+    if (C) { var rv = 0, ef = 0; C.plan.forEach(function (x) { if (x.k === "ef") ef += x.v; else rv += x.v; }); ACT_INV = Math.round(rv); ACT_EMERG = Math.round(ef); ACT_AHO = ACT_INV + ACT_EMERG; }
   }
   applyBase();
   var BUD = store("plan_budget", {});
   CATS.forEach(function (c) { if (BUD[c.id] == null) BUD[c.id] = c.real; });
-  function setBase(b) { BASE = b; save("plan_base", b); applyBase(); CATS.forEach(function (c) { BUD[c.id] = c.real; }); save("plan_budget", BUD); }
-  var PR = (function () { var p = store("plan_proy", {}); return { aport: p.aport || 3200, rent: p.rent || 7, anos: p.anos || 20, ini: p.ini || 0 }; })();
   // =====================================================================
   //  VIVIENDA
   // =====================================================================
@@ -65,13 +65,8 @@ window.PlanPlanificacion = function (U) {
     CH.tipOn();
     var key = ["flujo", "split", "finanzas"].indexOf(sub) >= 0 ? sub : "flujo";
     host.innerHTML = '<div class="hdr2"><div><div class="hdr2t">Torres Dúo Bulevar · Burgos</div><div class="hdr2s">Piso 17G · Garaje 218 · Trastero 232 · Entrega ' + esc(Dx && Dx.piso ? Dx.piso.entrega : "~2027") + '</div></div><div class="hdr2st"><div><small>Precio total</small><b>374.000 €</b></div><div><small>Financiación</small><b>250.000 €</b></div><div><small>Ingresos hogar</small><b>' + fmt(INGR) + '/mes</b></div></div></div>' +
-      tabsHtml("vivienda", [["flujo", "Flujo de pagos"], ["split", "Hipoteca split"], ["finanzas", "Impacto en finanzas"]], key) + '<div id="pbase"></div><div id="ptab"></div>';
+      tabsHtml("vivienda", [["flujo", "Flujo de pagos"], ["split", "Hipoteca split"], ["finanzas", "Impacto en finanzas"]], key) + '<div id="ptab"></div>';
     var t = host.querySelector("#ptab");
-    if (hojaOk()) {
-      var bb = host.querySelector("#pbase");
-      bb.className = "basebar"; bb.innerHTML = '<span>Datos base de ingresos y gastos</span><div class="seg" role="group"><button type="button" data-b="hoja" class="' + (BASE === "hoja" ? "on" : "") + '">Tu hoja (' + esc("ene a " + Sx.M.meses[Sx.cer - 1].toLowerCase()) + ')</button><button type="button" data-b="excel" class="' + (BASE === "excel" ? "on" : "") + '">Artefacto (ene a may)</button></div>';
-      bb.addEventListener("click", function (e) { var b = e.target.closest("[data-b]"); if (b && b.getAttribute("data-b") !== BASE) { setBase(b.getAttribute("data-b")); vivienda(host, sub, legacy); } });
-    }
     if (key === "flujo") tabFlujo(t); else if (key === "split") tabSplit(t); else tabFinanzas(t);
   }
 
@@ -188,7 +183,6 @@ window.PlanPlanificacion = function (U) {
     function summary() {
       var L = lib(), tb = CATS.reduce(function (s, c) { return s + BUD[c.id]; }, 0), tr = CATS.reduce(function (s, c) { return s + c.real; }, 0), asig = Math.max(0, tb - tr), inv = Math.max(0, ACT_AHO + L - asig), pg = L > 0 ? Math.round(asig / L * 100) : 0;
       set(t, "lib-total", fmt(L) + "/mes"); set(t, "asig-gastos", fmt(asig)); set(t, "inv-result", fmt(inv) + "/mes"); set(t, "tasa-result", fmtP(inv / INGR * 100)); set(t, "pct-gastos", pg + " %"); set(t, "pct-inv", (L > 0 ? Math.max(0, 100 - pg) : 0) + " %");
-      PR.aport = Math.min(5000, Math.max(500, Math.round(inv / 50) * 50)); save("plan_proy", PR);
       extraFinanzas(t);
       var pi = L > 0 ? (inv - ACT_AHO) / L * 100 : 0, tasa = inv / INGR * 100;
       html(t, "plan-result", '<div class="darkp" style="display:block"><div class="darkp" style="padding:0;background:none;margin:0 0 14px"><div><small>Extra a gastos frente a hoy</small><b style="color:#FAC775">+' + fmt(asig) + '</b></div><div><small>Inversión mensual</small><b style="color:#9FE1CB">' + fmt(inv) + '</b></div><div><small>Tasa de ahorro</small><b style="color:#9FE1CB">' + fmtP(tasa) + '</b></div><div><small>Del dinero liberado a inversión</small><b style="color:#9FE1CB">' + (L > 0 ? Math.round(Math.max(0, pi)) + " %" : "-") + '</b></div></div><a class="btn" style="background:#9FE1CB;color:#1a2a4a;border-color:#9FE1CB;display:inline-block;text-decoration:none" href="#/cartera/proyeccion">Usar ' + fmt(inv) + " en la proyección de cartera →</a></div>");

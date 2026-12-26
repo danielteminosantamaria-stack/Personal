@@ -39,11 +39,9 @@
     var emer = PH ? PH.metasList()[0] : null;
     h += '<div class="hero"><h1>Planificación económica</h1><p>Tu situación real en un solo sitio: lo que ganas y gastas cada mes, lo que tienes, la vivienda y lo que viene.</p><div class="herokpi">' +
       (T ? "<div><small>Patrimonio</small><b>" + eur(T) + "</b></div>" : "") + (hasP ? "<div><small>Ahorro medio al mes</small><b>" + eur(ah) + "</b></div><div><small>Tasa de ahorro</small><b>" + pc(tasa) + "</b></div>" : "") +
-      (byK && PT.gasto() ? "<div><small>Liquidez sobre tu gasto sin vivienda</small><b>" + ((byK.rf + byK.ef) / PT.gasto()).toFixed(0) + " meses</b></div>" : "") + "</div></div>";
+      (emer && PT.gasto() ? "<div><small>Fondo de emergencia</small><b>" + (emer.actual / PT.gasto()).toFixed(1).replace(".", ",") + " meses</b></div>" : "") + "</div></div>";
     if (hasP) {
       h += '<h2 class="sec">Lo que destaca</h2><div class="insg">' +
-        ins("Saldo tras ahorrar (ene a " + M.meses[c - 1].toLowerCase() + ")", eur(left), left >= 0 ? "pos" : "neg", left >= 0 ? "Sobra después de gastar e invertir." : "Gastas e inviertes más de lo que ingresas.") +
-        ins("Tasa de ahorro e inversión", ic ? pc(sc / ic * 100) : "-", "", "Presupuesto: " + pc(sip / Math.max(1, sum(S.pi.slice(0, c))) * 100) + ". Aportado: " + eur(sc) + ".") +
         ins("Necesidades frente a caprichos", pc(nec / Math.max(1, nec + cap) * 100, 0), "", "del gasto son necesidades (vivienda, súper, transporte, deporte).") +
         (over ? ins("Mayor desvío del presupuesto", esc(over.n), "neg", "+" + eur(over.d) + " sobre lo presupuestado (" + eur(over.v) + " frente a " + eur(over.b) + ").") : "") + "</div>";
       h += '<div class="grid2"><div class="card"><h2>Ingresos, gastos y ahorro</h2><div id="hch"></div></div><div class="card"><h2>Cómo va el año</h2>' +
@@ -55,7 +53,7 @@
       tile("#/resumen", "€", "#a3173f", "Cada mes", "Mes a mes", "ingresos, gastos, presupuesto y ahorro") +
       tile("#/patrimonio", "◎", "#1f7a4d", "Lo que tienes", "Patrimonio", "tus tres cuentas, posiciones y aportaciones") +
       tile("#/vivienda", "⌂", "#14a38b", "Compra", "Vivienda 17G", "entrega " + esc(D.piso.entrega) + ", pagos e hipoteca") +
-      tile("#/futuro", "✓", "#d98a1a", "Lo que viene", "Futuro", "objetivos, jubilación en " + esc(D.jubilacion.destino) + ", calendario y qué pasa si") + "</div>";
+      tile("#/futuro", "✓", "#d98a1a", "Lo que viene", "Futuro", "objetivos y fechas, jubilación en " + esc(D.jubilacion.destino) + " y cómo cerrarás el año") + "</div>";
     if (S) h += '<h2 class="sec">Ir a un mes</h2>' + PM.tabs(S, -2);
     h += '<p class="foot">Datos reales de tu hoja de Drive (' + esc(D.fuente) + ") y del portal de Renta 4 (" + (window.CARTERA ? esc(window.CARTERA.fecha) : "") + "). Orientativo, no es asesoramiento personalizado.</p>";
     app.innerHTML = h;
@@ -88,7 +86,6 @@
   function viviendaPage(sub) { pmInit(); if (PP) PP.vivienda(app, sub, function () {}); else sinDatos("No se ha podido cargar la página de vivienda."); }
   function patrimonioPage(sub) { pmInit(); if (PT) PT.page(app, sub); else sinDatos("No se ha podido cargar la página de patrimonio."); }
   function futuroPage(sub) { pmInit(); if (PH) PH.page(app, sub, { jubilacion: function (host) { if (PN) { PN.jubilacion(host); var ph = host.querySelector(".phead"); if (ph) ph.parentNode.removeChild(ph); } } }); else sinDatos("No se ha podido cargar la página de futuro."); }
-  function redirige(a) { return function (sub) { location.replace("#/" + a + (sub ? "/" + sub : "")); }; }
 
   function route() {
     if (!D) return;
