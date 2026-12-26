@@ -105,6 +105,7 @@ window.PlanPaginas = function (U) {
     var old = root.querySelector(".toc"); if (old) old.remove();
     var cards = root.querySelectorAll(".card > .chead > h2, .card > h2, h2.sec"), items = [], first = null;
     Array.prototype.forEach.call(cards, function (h, i) {
+      if (h.closest("details")) return;
       var tgt = h.classList.contains("sec") ? h : h.closest(".card"); if (!tgt) return; if (!first) first = tgt;
       tgt.id = tgt.id || "s" + i; tgt.style.scrollMarginTop = "130px"; items.push([tgt.id, h.textContent]);
     });

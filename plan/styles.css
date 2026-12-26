@@ -145,3 +145,5 @@ input.ti{font:inherit;font-weight:700;font-size:18px;border:1px solid transparen
 @media(max-width:560px){.sl{grid-template-columns:1fr 54px}.sl label{grid-column:1/-1}}
 
 .chead h2:has(input.ti){flex:1;min-width:0}
+
+.more{margin:14px 0}.more>summary{cursor:pointer;list-style:none;padding:12px 16px;background:#fff;border:1px solid var(--line);border-radius:12px;font-weight:600;font-size:14px;color:var(--gran)}.more>summary::-webkit-details-marker{display:none}.more>summary:hover{border-color:var(--gran)}.more[open]>summary{margin-bottom:14px}

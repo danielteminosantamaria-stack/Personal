@@ -250,8 +250,6 @@ window.PlanMeses = function (U) {
   }
 
   // ---------- patrimonio por mes (se guarda solo en este navegador) ----------
-  function patStore() { return store("plan_patmes", {}); }
-  function patTotalActual() { var P = store("plan_pat", null); return P ? sum(P.map(function (x) { return +x.v || 0; })) : 0; }
 
   // ---------- pestañas ----------
   function tabs(S, active) {
@@ -277,7 +275,8 @@ window.PlanMeses = function (U) {
       return vbar(meses, [{ n: "Ingresos", c: C_ING, v: S.ing.slice(0, n) }, { n: "Gastos", c: C_GAS, v: S.gas.slice(0, n) }, { n: "Ahorro", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: ahv }], { labels: false, aria: "Ingresos, gastos y ahorro por mes" }) + legend([["Ingresos", C_ING], ["Gastos", C_GAS], ["Ahorro (naranja si es negativo)", C_POS]]);
     }, "Octubre está incompleto en la hoja (faltan los sueldos), por eso sale con ahorro negativo.");
 
-    mount(host, "Ahorro acumulado del año", [], function () {
+    var more = document.createElement("div");
+    mount(more, "Ahorro acumulado del año", [], function () {
       var acc = 0, v = ahv.map(function (a) { acc += a; return r2(acc); });
       return lines(meses, [{ n: "Ahorro acumulado", c: C_POS, v: v, hollow: function (i) { return i >= S.cer; } }], { names: S.M.nombres, aria: "Ahorro acumulado" }) + '<p class="muted small">Círculo hueco: mes incompleto.</p>';
     });
@@ -292,25 +291,10 @@ window.PlanMeses = function (U) {
       return vbar(meses, ser, { stack: true, aria: "Gasto por grupo y mes" }) + legend(ser.map(function (x) { return [x.n, x.c]; }));
     });
 
-    mount(host, "Mapa de calor por partida", [{ k: "m", def: "fila", opts: [["fila", "Escala por fila"], ["glob", "Escala global"]] }], function (s) { return heat(S, -1, s.m); }, "Cada celda es lo gastado en esa partida y mes. Pasa el cursor para ver el importe exacto.");
+    mount(more, "Mapa de calor por partida", [{ k: "m", def: "fila", opts: [["fila", "Escala por fila"], ["glob", "Escala global"]] }], function (s) { return heat(S, -1, s.m); }, "Cada celda es lo gastado en esa partida y mes. Pasa el cursor para ver el importe exacto.");
 
-    if (S.hasP) generalExtra(host, S);
-
-    // Patrimonio a fin de cada mes
-    var el = mount(host, "Patrimonio al cierre de cada mes", [], function () {
-      var P = patStore(), vals = S.M.meses.map(function (mm, i) { var v = P["2026-" + (i + 1)]; return v == null ? null : +v; }), has = vals.some(function (v) { return v != null; });
-      return '<p class="muted small" style="margin-top:0">Anota tu patrimonio total a final de cada mes (se guarda solo en este navegador) para ver su evolución.</p><div class="patgrid">' + S.M.meses.map(function (mm, i) { return '<label>' + mm + '<input data-pm="' + (i + 1) + '" inputmode="decimal" value="' + esc(vals[i] == null ? "" : vals[i]) + '" placeholder="€"></label>'; }).join("") + "</div>" +
-        (has ? lines(S.M.meses, [{ n: "Patrimonio", c: C_ING, v: vals }], { names: S.M.nombres, aria: "Evolución del patrimonio" }) : '<p class="muted">Cuando anotes algún mes, aquí verás la curva.</p>');
-    });
-    el.addEventListener("change", function (e) {
-      var t = e.target, mm = t.getAttribute && t.getAttribute("data-pm"); if (!mm) return;
-      var P = patStore(), v = String(t.value).trim(); if (v === "") delete P["2026-" + mm]; else P["2026-" + mm] = parseFloat(v.replace(",", ".")) || 0; save("plan_patmes", P);
-      var body = el.querySelector(".cb"), z = body.querySelector(".patgrid"), keep = document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-pm");
-      var vals = S.M.meses.map(function (x, i) { var q = P["2026-" + (i + 1)]; return q == null ? null : +q; });
-      var old = body.querySelector("svg.ch, p.muted:not(.small)"); if (old) old.remove();
-      if (vals.some(function (q) { return q != null; })) z.insertAdjacentHTML("afterend", lines(S.M.meses, [{ n: "Patrimonio", c: C_ING, v: vals }], { names: S.M.nombres, aria: "Evolución del patrimonio" }));
-      if (keep) { var again = body.querySelector('[data-pm="' + keep + '"]'); if (again) again.focus(); }
-    });
+    if (S.hasP) generalExtra(host, S, more);
+    var det = document.createElement("details"); det.className = "more"; det.innerHTML = "<summary>Más detalle: " + more.children.length + " gráficos más</summary>"; det.appendChild(more); host.appendChild(det);
   }
 
 
@@ -386,7 +370,7 @@ window.PlanMeses = function (U) {
     });
   }
 
-  function generalExtra(host, S) {
+  function generalExtra(host, S, more) {
     var M = S.M, n = S.ult, nb = S.hasta, cer = S.cer, meses = M.meses.slice(0, n), mb = M.meses.slice(0, nb);
     var h = document.createElement("h2"); h.className = "sec"; h.textContent = "Presupuesto, ahorro y reparto"; host.appendChild(h);
 
@@ -401,7 +385,7 @@ window.PlanMeses = function (U) {
     }, "Octubre está incompleto en la hoja. Los totales de la tabla cuentan solo los meses cerrados.");
 
     var names = Object.keys(M.ahorro), cart = names[names.length - 1], emer = names[0];
-    mount(host, "Ahorro e inversión", [{ k: "v", def: "apilado", opts: [["apilado", "Por mes"], ["acu", "Acumulado"], ["tabla", "Tabla"]] }], function (s) {
+    mount(more, "Ahorro e inversión", [{ k: "v", def: "apilado", opts: [["apilado", "Por mes"], ["acu", "Acumulado"], ["tabla", "Tabla"]] }], function (s) {
       var tc = sum(M.ahorro[cart].slice(0, n)), te = sum(M.ahorro[emer].slice(0, n)), ic = sum(S.ing.slice(0, cer)), sc = sum(S.si.slice(0, cer));
       var kps = '<div class="kpis">' + kp("Aportado a cartera", eur(tc), "", "en lo que va de año") + kp("Fondo de emergencia", eur(te), "", "en lo que va de año") + kp("Media mensual", eur(sc / cer), "", "ahorro e inversión, meses cerrados") + kp("Tasa de ahorro e inversión", ic ? pc(sc / ic * 100) : "-", "", "sobre ingresos, meses cerrados") + "</div>";
       if (s.v === "tabla") return kps + '<div class="table-wrap"><table><thead><tr><th>Mes</th><th class="num">Cartera</th><th class="num">Emergencia</th><th class="num">Total</th><th class="num">Presupuesto</th><th class="num">Tasa</th></tr></thead><tbody>' + meses.map(function (mm, i) { return "<tr><td>" + M.nombres[i] + '</td><td class="num">' + eur(M.ahorro[cart][i]) + '</td><td class="num">' + eur(M.ahorro[emer][i]) + '</td><td class="num"><b>' + eur(S.si[i]) + '</b></td><td class="num">' + eur(S.siP[i]) + '</td><td class="num">' + (S.ing[i] && i < cer ? pc(S.si[i] / S.ing[i] * 100) : "-") + "</td></tr>"; }).join("") + "</tbody></table></div>";
@@ -410,14 +394,14 @@ window.PlanMeses = function (U) {
       return kps + vbar(meses, [{ n: "Cartera a largo plazo", c: CAT[2], v: M.ahorro[cart].slice(0, n) }, { n: "Fondo de emergencia", c: CAT[0], v: M.ahorro[emer].slice(0, n) }], { stack: true, aria: "Ahorro e inversión por mes" }) + legend([["Cartera a largo plazo", CAT[2]], ["Fondo de emergencia", CAT[0]]]);
     }, "Junio incluye una aportación extra a cartera. Octubre está incompleto.");
 
-    mount(host, "Saldo tras ahorrar e invertir", [{ k: "v", def: "barras", opts: [["barras", "Por mes"], ["acu", "Acumulado"]] }], function (s) {
+    mount(more, "Saldo tras ahorrar e invertir", [{ k: "v", def: "barras", opts: [["barras", "Por mes"], ["acu", "Acumulado"]] }], function (s) {
       var lf = S.left.slice(0, n), cl = sum(S.left.slice(0, cer)), a = 0, ac = lf.map(function (x) { a += x; return r2(a); });
       var txt = '<p class="muted small" style="margin:0 0 6px">Ingresos menos gastos, ahorro e inversión. En los meses cerrados (ene a ' + M.meses[cer - 1].toLowerCase() + ') suma <b class="' + (cl >= 0 ? "pos" : "neg") + '">' + eur(cl) + "</b>" + (cl < 0 ? ": has gastado e invertido más de lo que has ingresado." : ".") + "</p>";
       if (s.v === "acu") return txt + lines(meses, [{ n: "Saldo acumulado", c: C_GAS, v: ac }], { names: M.nombres, aria: "Saldo acumulado" });
       return txt + vbar(meses, [{ n: "Saldo", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: lf }], { labels: true, aria: "Saldo tras ahorrar por mes" }) + legend([["Positivo", C_POS], ["Negativo", C_NEG]]);
     });
 
-    mount(host, "Necesidades y caprichos por mes", [{ k: "v", def: "apilado", opts: [["apilado", "Por mes"], ["donut", "Año"], ["tabla", "Tabla"]] }], function (s) {
+    mount(more, "Necesidades y caprichos por mes", [{ k: "v", def: "apilado", opts: [["apilado", "Por mes"], ["donut", "Año"], ["tabla", "Tabla"]] }], function (s) {
       var nn = S.nec.slice(0, n), cc = S.cap.slice(0, n);
       if (s.v === "donut") return donut([{ n: "Necesidades", v: sum(S.nec.slice(0, cer)), c: C_NEC }, { n: "Caprichos", v: sum(S.cap.slice(0, cer)), c: C_CAP }], "Ene a " + M.meses[cer - 1].toLowerCase());
       if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Mes</th><th class="num">Necesidades</th><th class="num">Caprichos</th><th class="num">% necesidades</th></tr></thead><tbody>' + meses.map(function (mm, i) { return "<tr><td>" + M.nombres[i] + '</td><td class="num">' + eur(nn[i]) + '</td><td class="num">' + eur(cc[i]) + '</td><td class="num">' + pc(nn[i] / (nn[i] + cc[i]) * 100) + "</td></tr>"; }).join("") + "</tbody></table></div>";
@@ -442,7 +426,6 @@ window.PlanMeses = function (U) {
 
     if (!hasData) {
       host.insertAdjacentHTML("beforeend", '<p class="sub">Todavía no hay movimientos de este mes en la hoja.</p><div class="card"><p style="margin:0">Cuando añadas los movimientos de ' + nom.toLowerCase() + " en tu hoja y se actualicen los datos de la web, aquí aparecerán los KPI, el reparto de gastos, la cascada, la comparación con la media y todo el detalle por partida.</p></div>");
-      patCard(host, S, m);
       return;
     }
     head.insertAdjacentHTML("beforeend", '<p class="sub">' + (inc ? "Mes incompleto en la hoja (faltan movimientos, sobre todo ingresos): las cifras son parciales y no entran en las medias. " : "Mes cerrado. ") + "Las medias son de ene a " + M.meses[S.cer - 1].toLowerCase() + " (" + S.cer + " meses cerrados).</p>");
@@ -533,20 +516,8 @@ window.PlanMeses = function (U) {
     if (inc) ins.push("Como el mes está incompleto, no saques conclusiones de ingresos ni de ahorro todavía.");
     var ic = document.createElement("div"); ic.className = "card"; ic.innerHTML = "<h2>Lectura rápida</h2><ul class=\"ins\">" + ins.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; host.appendChild(ic);
 
-    patCard(host, S, m);
   }
 
-  function patCard(host, S, m) {
-    var key = "2026-" + (m + 1), el = document.createElement("div"); el.className = "card";
-    function draw() {
-      var P = patStore(), v = P[key], pv = m > 0 ? P["2026-" + m] : null, tot = patTotalActual();
-      el.innerHTML = "<h2>Patrimonio a final de " + S.M.nombres[m].toLowerCase() + '</h2><p class="muted small" style="margin-top:0">Se guarda solo en este navegador.</p><div class="rowx"><input id="pm1" inputmode="decimal" value="' + esc(v == null ? "" : v) + '" placeholder="Importe en €" aria-label="Patrimonio a final de mes" style="max-width:200px;text-align:right">' + (tot ? '<button class="btn ghost" id="pm2" type="button">Usar el total anotado (' + eur(tot) + ")</button>" : "") + "</div>" +
-        (v != null && pv != null ? '<p style="margin:10px 0 0">Cambio frente a ' + S.M.nombres[m - 1].toLowerCase() + ": <b class=\"" + (v - pv >= 0 ? "pos" : "neg") + '">' + (v - pv >= 0 ? "▲ +" : "▼ ") + eur(v - pv) + "</b></p>" : "");
-      el.querySelector("#pm1").addEventListener("change", function (e) { var P2 = patStore(), t = String(e.target.value).trim(); if (t === "") delete P2[key]; else P2[key] = parseFloat(t.replace(",", ".")) || 0; save("plan_patmes", P2); draw(); });
-      var b = el.querySelector("#pm2"); if (b) b.addEventListener("click", function () { var P2 = patStore(); P2[key] = tot; save("plan_patmes", P2); draw(); });
-    }
-    draw(); host.appendChild(el);
-  }
 
   return { derive: derive, tabs: tabs, general: general, mes: mes, charts: { lines: lines, vbar: vbar, legend: legend, tipOn: ensureTip, donut: donut, kp: kp } };
 };
