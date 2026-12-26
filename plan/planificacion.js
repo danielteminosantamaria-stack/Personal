@@ -58,35 +58,21 @@ window.PlanPlanificacion = function (U) {
   CATS.forEach(function (c) { if (BUD[c.id] == null) BUD[c.id] = c.real; });
   function setBase(b) { BASE = b; save("plan_base", b); applyBase(); CATS.forEach(function (c) { BUD[c.id] = c.real; }); save("plan_budget", BUD); }
   var PR = (function () { var p = store("plan_proy", {}); return { aport: p.aport || 3200, rent: p.rent || 7, anos: p.anos || 20, ini: p.ini || 0 }; })();
-  var FUNDS = [
-    { id: "iwda", name: "iShares Core MSCI World UCITS ETF", ticker: "IWDA", isin: "IE00B4L5Y983", ter: 0.20, rent: 11.5, region: "Mundial desarrollado", color: "#185FA5" },
-    { id: "cspx", name: "iShares Core S&P 500 UCITS ETF", ticker: "CSPX", isin: "IE00B5BMR087", ter: 0.07, rent: 13.2, region: "EE. UU. S&P 500", color: "#D85A30" },
-    { id: "iema", name: "iShares Core MSCI EM IMI UCITS ETF", ticker: "IEMA", isin: "IE00BKM4GZ66", ter: 0.18, rent: 7.8, region: "Emergentes", color: "#1D9E75" },
-    { id: "iqqq", name: "iShares Nasdaq 100 UCITS ETF", ticker: "CNDX", isin: "IE00B53SZB19", ter: 0.33, rent: 16.4, region: "EE. UU. tecnología", color: "#534AB7" },
-    { id: "ieur", name: "iShares Core MSCI Europe UCITS ETF", ticker: "IMEU", isin: "IE00B4K48X80", ter: 0.12, rent: 8.3, region: "Europa", color: "#BA7517" },
-    { id: "ijpa", name: "iShares Core MSCI Japan IMI UCITS ETF", ticker: "IJPA", isin: "IE00B4L5YX21", ter: 0.15, rent: 7.1, region: "Japón", color: "#D4537E" },
-    { id: "iusv", name: "iShares S&P 500 Value UCITS ETF", ticker: "IUVL", isin: "IE00B4JNQZ49", ter: 0.20, rent: 10.8, region: "EE. UU. value", color: "#3B6D11" },
-    { id: "iqqh", name: "iShares Edge MSCI World Momentum Factor UCITS ETF", ticker: "IWMO", isin: "IE00BP3QZ825", ter: 0.25, rent: 13.8, region: "Mundial momentum", color: "#8a9a00" },
-    { id: "iwfq", name: "iShares MSCI World Quality Factor UCITS ETF", ticker: "IWFQ", isin: "IE00BD45HR39", ter: 0.30, rent: 12.1, region: "Mundial quality", color: "#0C447C" }
-  ];
-  var FP = store("plan_funds", {});
-  FUNDS.forEach(function (f) { if (FP[f.id] == null) FP[f.id] = 0; });
-
   // =====================================================================
   //  VIVIENDA
   // =====================================================================
   function vivienda(host, sub, legacy) {
     CH.tipOn();
-    var key = ["flujo", "split", "finanzas", "simulador"].indexOf(sub) >= 0 ? sub : "flujo";
+    var key = ["flujo", "split", "finanzas"].indexOf(sub) >= 0 ? sub : "flujo";
     host.innerHTML = '<div class="hdr2"><div><div class="hdr2t">Torres Dúo Bulevar · Burgos</div><div class="hdr2s">Piso 17G · Garaje 218 · Trastero 232 · Entrega ' + esc(Dx && Dx.piso ? Dx.piso.entrega : "~2027") + '</div></div><div class="hdr2st"><div><small>Precio total</small><b>374.000 €</b></div><div><small>Financiación</small><b>250.000 €</b></div><div><small>Ingresos hogar</small><b>' + fmt(INGR) + '/mes</b></div></div></div>' +
-      tabsHtml("vivienda", [["flujo", "Flujo de pagos"], ["split", "Hipoteca split"], ["finanzas", "Impacto en finanzas"], ["simulador", "Simulador de hipoteca"]], key) + '<div id="pbase"></div><div id="ptab"></div>';
+      tabsHtml("vivienda", [["flujo", "Flujo de pagos"], ["split", "Hipoteca split"], ["finanzas", "Impacto en finanzas"]], key) + '<div id="pbase"></div><div id="ptab"></div>';
     var t = host.querySelector("#ptab");
-    if (key !== "simulador" && hojaOk()) {
+    if (hojaOk()) {
       var bb = host.querySelector("#pbase");
       bb.className = "basebar"; bb.innerHTML = '<span>Datos base de ingresos y gastos</span><div class="seg" role="group"><button type="button" data-b="hoja" class="' + (BASE === "hoja" ? "on" : "") + '">Tu hoja (' + esc("ene a " + Sx.M.meses[Sx.cer - 1].toLowerCase()) + ')</button><button type="button" data-b="excel" class="' + (BASE === "excel" ? "on" : "") + '">Artefacto (ene a may)</button></div>';
       bb.addEventListener("click", function (e) { var b = e.target.closest("[data-b]"); if (b && b.getAttribute("data-b") !== BASE) { setBase(b.getAttribute("data-b")); vivienda(host, sub, legacy); } });
     }
-    if (key === "flujo") tabFlujo(t); else if (key === "split") tabSplit(t); else if (key === "finanzas") tabFinanzas(t); else legacy(t);
+    if (key === "flujo") tabFlujo(t); else if (key === "split") tabSplit(t); else tabFinanzas(t);
   }
 
   // ---------- flujo de pagos ----------
@@ -303,69 +289,5 @@ window.PlanPlanificacion = function (U) {
   }
   var FXV = "barras";
 
-  // =====================================================================
-  //  CARTERA · PROYECCIÓN
-  // =====================================================================
-  function fE(n) { return n >= 1e6 ? (n / 1e6).toFixed(2).replace(".", ",") + " M€" : fmt(n); }
-  function calcC(ap, r, a, ini) { var rm = r / 100 / 12, v = ini, d = [], m; for (m = 1; m <= a * 12; m++) { v = v * (1 + rm) + ap; if (m % 12 === 0) d.push(Math.round(v)); } return d; }
-
-  function cartera(host, sub, legacy, planFn) {
-    CH.tipOn();
-    var key = sub === "proyeccion" ? "proyeccion" : sub === "plan" && planFn ? "plan" : "mi";
-    host.innerHTML = tabsHtml("cartera", [["mi", "Mi cartera"]].concat(planFn ? [["plan", "Proyección del plan"]] : [], [["proyeccion", "Proyección y fondos"]]), key) + '<div id="ptab"></div>';
-    var t = host.querySelector("#ptab");
-    if (key === "mi") legacy(t); else if (key === "plan") planFn(t); else tabProyeccion(t);
-  }
-  function tabProyeccion(t) {
-    t.innerHTML = "<h1>Proyección de la cartera</h1><p class=\"sub\">Cuánto podrías acumular con tu aportación mensual. Se guarda solo en este navegador. La aportación se sincroniza con el plan de inversión de Vivienda, Impacto en finanzas.</p>" +
-      '<div class="card">' + rng("pr-aport", "Aportación al mes", 500, 5000, 50, PR.aport, "pr-aport-o") + rng("pr-rent", "Rentabilidad anual", 3, 12, 0.5, PR.rent, "pr-rent-o") + rng("pr-anos", "Horizonte", 5, 35, 1, PR.anos, "pr-anos-o") + rng("pr-ini", "Capital inicial", 0, 150000, 5000, PR.ini, "pr-ini-o") + "</div>" +
-      '<p class="sec2">Resultado</p><div class="kpis"><div class="kpi"><small>Valor final de la cartera</small><b class="pos" id="vf">-</b><em class="ks" id="vf-s"></em></div><div class="kpi"><small>Total aportado</small><b id="ta">-</b></div><div class="kpi"><small>Interés compuesto</small><b style="color:var(--azul)" id="ti">-</b></div><div class="kpi"><small>Multiplicador</small><b class="pos" id="mx">-</b><em class="ks">€ final por € aportado</em></div></div>' +
-      '<div class="card"><h2>Crecimiento patrimonial</h2><div id="ch-main"></div></div><p class="sec2">Hitos patrimoniales</p><div class="kpis" id="hitos"></div>' +
-      '<div class="card"><h2>Comparativa de escenarios de aportación</h2><div id="ch-comp"></div></div><p class="sec2">Comparativa de rentabilidades</p><div class="grid3" id="comp-rent"></div>' +
-      '<p class="sec2">Distribución en fondos indexados iShares UCITS</p><p class="muted small" style="margin:0 0 10px">Ajusta el porcentaje de cada fondo. El total debe sumar 100 %. Después puedes usar la rentabilidad ponderada en la proyección.</p>' +
-      '<div class="card"><div class="frow fh"><div>Fondo iShares UCITS</div><div>Asignación</div><div class="r">Rent. hist.</div></div><div id="fund-rows"></div></div>' +
-      '<div class="darkp"><div><small>Total asignado</small><b id="fund-total-pct">0 %</b></div><div><small>Rentabilidad media ponderada</small><b id="fund-rent-pond" style="color:#9FE1CB">-</b></div><div><small>TER medio ponderado</small><b id="fund-ter-pond" style="color:#FAC775">-</b></div><div><button class="btn" id="fund-apply" type="button" style="background:#9FE1CB;color:#1a2a4a;border-color:#9FE1CB">Usar rent. ponderada en la proyección ↑</button></div></div><p class="err" id="fund-msg"></p>' +
-      '<p class="foot">Las rentabilidades históricas de los fondos son orientativas y proceden del artefacto original. Rentabilidades pasadas no garantizan resultados futuros. No es asesoramiento personalizado.</p>';
-    html(t, "fund-rows", FUNDS.map(function (f) {
-      return '<div class="frow"><div><b>' + esc(f.name) + '</b><div class="muted small">' + f.ticker + " · " + f.isin + " · TER " + String(f.ter).replace(".", ",") + " % · " + esc(f.region) + '</div></div><div class="fsl"><input type="range" min="0" max="100" step="5" value="' + FP[f.id] + '" data-f="' + f.id + '" aria-label="' + esc(f.ticker) + '"><span id="fp-' + f.id + '" style="color:' + f.color + '">' + FP[f.id] + ' %</span></div><div class="r" style="font-weight:600;color:' + (f.rent > 10 ? "var(--gnd)" : f.rent > 7 ? "var(--azul)" : "var(--mut)") + '">' + String(f.rent).replace(".", ",") + " %</div></div>";
-    }).join(""));
-    function legend(items) { return CH.legend(items); }
-    function render() {
-      var ap = PR.aport, r = PR.rent, a = PR.anos, ini = PR.ini;
-      set(t, "pr-aport-o", fmt(ap)); set(t, "pr-rent-o", r.toFixed(1).replace(".", ",") + " %"); set(t, "pr-anos-o", a + " años"); set(t, "pr-ini-o", fmt(ini));
-      var s = calcC(ap, r, a, ini), lb = s.map(function (_, i) { return "Año " + (i + 1); }), tA = s.map(function (_, i) { return ini + ap * 12 * (i + 1); }), vf = s[s.length - 1], ta = ini + ap * 12 * a, ti = vf - ta;
-      set(t, "vf", fE(vf)); set(t, "vf-s", "aportados " + fE(ta)); set(t, "ta", fE(ta)); set(t, "ti", fE(ti)); set(t, "mx", (vf / Math.max(ta, 1)).toFixed(2).replace(".", ",") + " x");
-      html(t, "hitos", [5, 10, 15, 20, 25, 30].filter(function (x) { return x <= a; }).concat(a).filter(function (v, i, arr) { return arr.indexOf(v) === i; }).sort(function (x, y) { return x - y; }).map(function (x) {
-        var v = s[x - 1], apx = ini + ap * 12 * x; return '<div class="kpi"><small>Año ' + x + '</small><b style="color:var(--azul)">' + fE(v) + '</b><em class="ks">' + ((v - apx) / v * 100).toFixed(0) + " % interés</em></div>";
-      }).join(""));
-      html(t, "ch-main", CH.lines(lb, [{ n: "Capital aportado", c: "#85B7EB", v: tA, dash: true, nodots: true, w: 2 }, { n: "Valor de la cartera", c: "#185FA5", v: s, nodots: true }], { aria: "Crecimiento patrimonial" }) + legend([["Valor de la cartera", "#185FA5"], ["Capital aportado", "#85B7EB"]]));
-      var ops = [1700, 2000, 2500, 3200, 4000], cols = ["#888780", "#85B7EB", "#5DCAA5", "#185FA5", "#27500A"];
-      html(t, "ch-comp", CH.lines(lb, ops.map(function (op, i) { var on = op === Math.round(ap); return { n: fmt(op) + "/mes", c: cols[i], v: calcC(op, r, a, ini), nodots: true, dash: !on, w: on ? 3 : 1.8 }; }), { aria: "Comparativa por aportación" }) + legend(ops.map(function (op, i) { return [fmt(op) + "/mes", cols[i]]; })));
-      html(t, "comp-rent", [{ r: 4, l: "4 % pesimista", b: "b-gr", c: "#888780" }, { r: 7, l: "7 % base", b: "b-bl", c: "#185FA5" }, { r: 10, l: "10 % optimista", b: "b-gn", c: "#27500A" }].map(function (x) {
-        var sv = calcC(ap, x.r, a, ini), vv = sv[sv.length - 1], tv = ini + ap * 12 * a;
-        return '<div class="card' + (x.r === 7 ? " card-ok" : "") + '"><h3>' + badge(x.b, x.l) + '</h3><div style="font-size:20px;font-weight:700;color:' + x.c + ';margin:5px 0">' + fE(vv) + '</div><div class="muted small">Multiplicador ' + (vv / Math.max(tv, 1)).toFixed(2).replace(".", ",") + "x</div></div>";
-      }).join(""));
-    }
-    function fsum() {
-      var tot = sum(FUNDS.map(function (f) { return FP[f.id]; }));
-      var te = $(t, "fund-total-pct"); te.textContent = tot + " %"; te.style.color = tot === 100 ? "#9FE1CB" : tot > 100 ? "#ff8f8f" : "#FAC775";
-      if (!tot) { set(t, "fund-rent-pond", "-"); set(t, "fund-ter-pond", "-"); return; }
-      set(t, "fund-rent-pond", sum(FUNDS.map(function (f) { return f.rent * FP[f.id] / 100; })).toFixed(2).replace(".", ",") + " %");
-      set(t, "fund-ter-pond", sum(FUNDS.map(function (f) { return f.ter * FP[f.id] / 100; })).toFixed(2).replace(".", ",") + " %");
-    }
-    t.addEventListener("input", function (e) {
-      var id = e.target.id, f = e.target.getAttribute && e.target.getAttribute("data-f");
-      if (f) { FP[f] = +e.target.value; save("plan_funds", FP); set(t, "fp-" + f, FP[f] + " %"); set(t, "fund-msg", ""); fsum(); return; }
-      if (/^pr-/.test(id)) { PR.aport = +$(t, "pr-aport").value; PR.rent = +$(t, "pr-rent").value; PR.anos = +$(t, "pr-anos").value; PR.ini = +$(t, "pr-ini").value; save("plan_proy", PR); render(); }
-    });
-    $(t, "fund-apply").addEventListener("click", function () {
-      var tot = sum(FUNDS.map(function (f) { return FP[f.id]; }));
-      if (tot !== 100) { set(t, "fund-msg", "Asigna el 100 % entre los fondos para usar la rentabilidad ponderada (ahora suma " + tot + " %)."); return; }
-      set(t, "fund-msg", ""); var rp = sum(FUNDS.map(function (f) { return f.rent * FP[f.id] / 100; }));
-      PR.rent = Math.min(12, Math.max(3, Math.round(rp * 2) / 2)); save("plan_proy", PR); $(t, "pr-rent").value = PR.rent; render(); $(t, "pr-rent").scrollIntoView({ behavior: "smooth", block: "center" });
-    });
-    render(); fsum();
-  }
-
-  return { vivienda: vivienda, cartera: cartera };
+  return { vivienda: vivienda };
 };

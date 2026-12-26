@@ -27,14 +27,20 @@ window.PlanHerramientas = function (U) {
   }
 
   /* ---------------------------------------------------------------- OBJETIVOS */
+  function carteraK() {
+    var o = { rv: 0, rf: 0, cr: 0, ef: 0, mon: 0, plan: 0, planRf: 0, planEf: 0 }, C = window.CARTERA;
+    if (C) { C.pos.forEach(function (p) { o[p.k] += p.v; if (p.g === "Monetario") o.mon += p.v; }); C.plan.forEach(function (x) { o.plan += x.v; if (x.k === "rf") o.planRf += x.v; if (x.k === "ef") o.planEf += x.v; }); }
+    o.tot = o.rv + o.rf + o.cr + o.ef; return o;
+  }
   function metasDef() {
-    var a = realAhorro(), sv = sinVivienda();
+    var k = carteraK(), sv = sinVivienda() || 2500;
     return [
-      { n: "Fondo de emergencia (6 meses de gasto sin vivienda)", meta: Math.max(1000, Math.round(sv * 6 / 100) * 100), actual: r0(a.emer), mes: Math.round(a.mEmer / 10) * 10, rent: 0 },
-      { n: "Cartera de inversión", meta: 100000, actual: r0(a.cart), mes: Math.round(a.mCart / 10) * 10, rent: 5 }
+      { n: "Fondo de emergencia (6 meses de gasto sin vivienda)", meta: Math.max(1000, Math.round(sv * 6 / 100) * 100), actual: r0(k.ef + k.mon), mes: r0(k.planEf + k.planRf), rent: 0 },
+      { n: "Patrimonio de 200.000 €", meta: 200000, actual: r0(k.tot), mes: r0(k.plan), rent: 0 },
+      { n: "Independencia financiera (gasto sin vivienda por 25 años)", meta: Math.round(sv * 12 * 25 / 1000) * 1000, actual: r0(k.tot), mes: r0(k.plan), rent: 0 }
     ];
   }
-  function metasList() { return store("plan_metas", metasDef()); }
+  function metasList() { return store("plan_metas2", metasDef()); }
   function monthsTo(g) {
     var rm = Math.pow(1 + (g.rent || 0) / 100, 1 / 12) - 1, b = g.actual, n = 0;
     if (b >= g.meta) return 0;
@@ -44,7 +50,7 @@ window.PlanHerramientas = function (U) {
   }
   function objetivos(host) {
     var metas = metasList(), hoy = new Date();
-    host.innerHTML = '<div class="card"><div class="chead"><h2>Tus objetivos</h2><div class="ctl"><button class="btn ghost" id="oadd" type="button">Añadir objetivo</button><button class="btn ghost" id="oreset" type="button">Volver a datos reales</button></div></div><p class="muted small" style="margin:0">Cada objetivo calcula cuándo lo alcanzas con tu aportación mensual. Los valores de partida salen de tu hoja (lo aportado en 2026 y tu media mensual). Cambia cualquier cifra y se recalcula al salir de la casilla.</p></div><div id="olist"></div>' +
+    host.innerHTML = '<div class="card"><div class="chead"><h2>Tus objetivos</h2><div class="ctl"><button class="btn ghost" id="oadd" type="button">Añadir objetivo</button><button class="btn ghost" id="oreset" type="button">Volver a datos reales</button></div></div><p class="muted small" style="margin:0">Cada objetivo calcula cuándo lo alcanzas con tu aportación mensual. Los valores de partida salen de tu patrimonio real, tu plan de aportaciones y tu gasto medio sin vivienda. Cambia cualquier cifra y se recalcula al salir de la casilla.</p></div><div id="olist"></div>' +
       '<div class="card" id="oresumen"><div class="chead"><h2>Cuándo llegas a cada uno</h2></div><div class="cb" id="oresumen-b"></div></div>';
     function draw() {
       var list = document.getElementById("olist"), h = "";
@@ -58,7 +64,7 @@ window.PlanHerramientas = function (U) {
       });
       list.innerHTML = h || '<div class="card"><p class="muted" style="margin:0">Todavía no hay objetivos. Añade el primero.</p></div>';
       metas.forEach(function (g, i) {
-        var n = monthsTo(g), el = document.getElementById("otr" + i); if (!el) return;
+        var n = monthsTo(g), el = document.getElementById("otr" + i); if (!el || n === 0) return;
         var span = Math.min(n == null ? 120 : n, 480), step = span > 60 ? 12 : span > 24 ? 3 : 1, rm = Math.pow(1 + (g.rent || 0) / 100, 1 / 12) - 1, b = g.actual, pts = [], lab = [], k;
         for (k = 0; k <= span; k++) { if (k % step === 0 || k === span) { pts.push(r0(b)); var dd = addMonths(hoy, k); lab.push(MES[dd.getMonth()] + "-" + String(dd.getFullYear()).slice(2)); } b = b * (1 + rm) + g.mes; }
         el.innerHTML = CH.lines(lab, [{ n: "Ahorrado", c: AZ, v: pts, nodots: pts.length > 14 }, { n: "Meta", c: "#1c1c26", v: pts.map(function () { return r0(g.meta); }), dash: true, nodots: true, w: 1.5 }], { aria: "Trayectoria hacia el objetivo " + g.n }) + CH.legend([["Ahorrado", AZ], ["Meta", "#1c1c26"]]);
@@ -69,11 +75,11 @@ window.PlanHerramientas = function (U) {
     var list = document.getElementById("olist");
     list.addEventListener("change", function (e) {
       var t = e.target, box = t.closest("[data-i]"), f = t.getAttribute("data-f"); if (!box || !f) return;
-      var g = metas[+box.getAttribute("data-i")]; g[f] = f === "n" ? t.value : num(t); save("plan_metas", metas); draw();
+      var g = metas[+box.getAttribute("data-i")]; g[f] = f === "n" ? t.value : num(t); save("plan_metas2", metas); draw();
     });
-    list.addEventListener("click", function (e) { var d = e.target.getAttribute && e.target.getAttribute("data-del"); if (d != null) { metas.splice(+d, 1); save("plan_metas", metas); draw(); } });
-    document.getElementById("oadd").addEventListener("click", function () { metas.push({ n: "Nuevo objetivo", meta: 10000, actual: 0, mes: 200, rent: 0 }); save("plan_metas", metas); draw(); });
-    document.getElementById("oreset").addEventListener("click", function () { metas = metasDef(); save("plan_metas", metas); draw(); });
+    list.addEventListener("click", function (e) { var d = e.target.getAttribute && e.target.getAttribute("data-del"); if (d != null) { metas.splice(+d, 1); save("plan_metas2", metas); draw(); } });
+    document.getElementById("oadd").addEventListener("click", function () { metas.push({ n: "Nuevo objetivo", meta: 10000, actual: 0, mes: 200, rent: 0 }); save("plan_metas2", metas); draw(); });
+    document.getElementById("oreset").addEventListener("click", function () { metas = metasDef(); save("plan_metas2", metas); draw(); });
     CH.tipOn(); draw();
   }
 
@@ -151,14 +157,14 @@ window.PlanHerramientas = function (U) {
   }
 
   /* ---------------------------------------------------------------- PÁGINA */
-  var TABS = [["objetivos", "Objetivos"], ["prevision", "Previsión del año"], ["quesi", "¿Y si...?"], ["hitos", "Hitos"]];
-  function page(app, sub) {
+  var TABS = [["objetivos", "Objetivos"], ["jubilacion", "Jubilación"], ["hitos", "Calendario"], ["prevision", "Previsión del año"], ["quesi", "¿Y si...?"]];
+  function page(app, sub, ext) {
     var key = TABS.some(function (t) { return t[0] === sub; }) ? sub : "objetivos";
-    app.innerHTML = head("Herramientas", "Planifica y decide", "Objetivos con fecha, cómo cerrarás el año, qué pasa si cambias tus gastos y los hitos que vienen. Todo con tus datos reales.") +
-      '<div class="mtabs" role="tablist">' + TABS.map(function (t) { return '<a role="tab" href="#/herramientas/' + t[0] + '" class="' + (t[0] === key ? "on" : "") + '" aria-selected="' + (t[0] === key) + '">' + t[1] + "</a>"; }).join("") + '</div><div id="htab"></div>' +
+    app.innerHTML = head("Futuro", "Objetivos, jubilación y decisiones", "Cuándo llegas a cada meta, la jubilación, las fechas que vienen, cómo cerrarás el año y qué pasa si cambias tus gastos. Parte de tus datos reales y no supone rentabilidades: puedes poner una tú si quieres probar.") +
+      '<div class="mtabs" role="tablist">' + TABS.map(function (t) { return '<a role="tab" href="#/futuro/' + t[0] + '" class="' + (t[0] === key ? "on" : "") + '" aria-selected="' + (t[0] === key) + '">' + t[1] + "</a>"; }).join("") + '</div><div id="htab"></div>' +
       '<p class="foot">Cálculos orientativos con tus datos y supuestos editables. No es asesoramiento personalizado.</p>';
     var h = document.getElementById("htab");
-    ({ objetivos: objetivos, prevision: prevision, quesi: quesi, hitos: hitos })[key](h);
+    ({ objetivos: objetivos, jubilacion: ext && ext.jubilacion ? ext.jubilacion : objetivos, prevision: prevision, quesi: quesi, hitos: hitos })[key](h);
   }
   return { page: page, metasList: metasList, monthsTo: monthsTo };
 };

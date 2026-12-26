@@ -32,3 +32,7 @@ Está documentado al principio de `actualizar_datos.py`. Los dos sueldos van por
 4. Subir `?v=` de `datos.mes.js` en `plan/index.html`, commit y push a `main`.
 El último mes se marca como cerrado solo si ya pasó y tiene al menos la mitad del ingreso mediano
 de los meses anteriores; se puede forzar con `--cerrado N`.
+
+## Cartera real (Patrimonio)
+
+Los importes de las tres cuentas de Renta 4 están en `plan/datos.cartera.js` (fecha, posiciones y plan de aportaciones). No se actualizan solos: para refrescarlos, abre el informe completo del portal y cambia la fecha y el valor `v` de cada posición. Todas las páginas (Hoy, Patrimonio, Futuro) leen de ese archivo, así que no hay que tocar nada más.
