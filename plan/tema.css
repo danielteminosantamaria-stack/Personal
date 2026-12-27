@@ -67,3 +67,37 @@ table.esc thead tr,table.esc th{background:#fff;color:var(--mut)}
 main#app b,main#app strong,main#app em,main#app .rv,main#app .rv-r,main#app .rv-g,main#app .rv-b,main#app .cv,main#app .prg em,main#app .bvr em,main#app .ins b,main#app .blkt,main#app .brow.bh,main#app .frow.fh,main#app .fsl span,main#app .av{font-weight:400}
 main#app .tile b{font-weight:500}
 main#app td b,main#app td strong{font-weight:400}
+/* ---- ajuste fino para que sea idéntico a gestiondecarteras.com ---- */
+:root{--pos:#178a52;--neg:#d4163c}
+.brand{position:relative;border-bottom:0;padding-bottom:26px;margin-bottom:0}
+.brand::after{content:"";position:absolute;left:-2px;right:0;bottom:4px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 248 14' preserveAspectRatio='none'%3E%3Cpath d='M0 12C60 10 120 6 248 1' fill='none' stroke='%23851a2e' stroke-opacity='.35' stroke-width='1'/%3E%3C/svg%3E") no-repeat;background-size:100% 100%}
+.hero h1 em,h1 em{font-style:normal;color:var(--brand);font-weight:400}
+.hero{border-bottom:0;padding-bottom:6px}.hero p{font-size:13.5px;margin-top:4px}
+.herokpi{margin-top:22px}
+.phead small{display:none}.phead p{font-size:13.5px;color:var(--mut)}
+/* títulos de sección como en la web de carteras */
+.sec,h2.sec,.sec2{font-size:17px;font-weight:600;color:var(--ink);text-transform:none;letter-spacing:0;margin:34px 0 12px;display:block}
+.sec::after,.sec2::after{display:none}
+.card h2,.card .chead h2{font-size:16px;font-weight:600}
+.card{padding:20px 22px}
+/* botones: el activo con borde negro, el resto texto */
+.seg button{border-color:transparent;background:none;color:var(--ink)}
+.seg button:last-child{border-color:transparent}
+.seg button:hover{border-color:rgba(10,10,10,.3);color:var(--ink)}
+.seg button.on{background:#fff;border-color:var(--ink);color:var(--ink)}
+.toc a,.chip,.btn.ghost{border-radius:999px;border:1px solid rgba(10,10,10,.28);color:var(--ink);font-size:13px;padding:6px 14px}
+.toc a:hover,.chip:hover{border-color:var(--brand);color:var(--brand)}
+.btn{background:#fff;color:var(--ink);border:1px solid var(--ink)}
+/* tarjetas de sección: icono sencillo y sin color de relleno */
+.tile{border-radius:12px;padding:16px 18px}.tile i{background:#fff;color:var(--brand);border:1px solid var(--line);border-radius:50%;width:40px;height:40px}
+.tile small{text-transform:none;letter-spacing:0;font-size:12px}.tile b{font-size:15px;font-weight:500}
+.ins small,.kpi small{text-transform:none;letter-spacing:0}
+.kpi,.herokpi div{background:#fff;border:1px solid var(--line);border-radius:12px}
+.kpi b{font-size:22px}
+.tag{background:#fff}.badge{border-radius:999px}
+.prg .t,.hb .t,.bb,.bvr .t{background:#ececf0}
+th{border-bottom:1px solid rgba(10,10,10,.85)}
+tr:hover td{background:rgba(10,10,10,.03)}
+.crumb{font-size:13px}
+nav a{font-weight:500}nav a.on{font-weight:500}
+.brand{font-size:14.5px;gap:9px;white-space:nowrap}.brand b{white-space:nowrap}.brand em{display:inline}

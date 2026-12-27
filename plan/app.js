@@ -37,7 +37,7 @@
       S.pp.forEach(function (p) { var d = sum(p.v.slice(0, c)) - sum(p.b.slice(0, c)); if (!over || d > over.d) over = { n: p.n, d: d, v: sum(p.v.slice(0, c)), b: sum(p.b.slice(0, c)) }; });
     }
     var emer = PH ? PH.metasList()[0] : null;
-    h += '<div class="hero"><h1>Planificación económica</h1><p>Tu situación real en un solo sitio: lo que ganas y gastas cada mes, lo que tienes, la vivienda y lo que viene.</p><div class="herokpi">' +
+    h += '<div class="hero"><h1>Planificación <em>económica</em></h1><p>Tu situación real en un solo sitio: lo que ganas y gastas cada mes, lo que tienes, la vivienda y lo que viene.</p><div class="herokpi">' +
       (T ? "<div><small>Patrimonio</small><b>" + eur(T) + "</b></div>" : "") + (hasP ? "<div><small>Ahorro medio al mes</small><b>" + eur(ah) + "</b></div><div><small>Tasa de ahorro</small><b>" + pc(tasa) + "</b></div>" : "") +
       (emer && PT.gasto() ? "<div><small>Fondo de emergencia</small><b>" + (emer.actual / PT.gasto()).toFixed(1).replace(".", ",") + " meses</b></div>" : "") + "</div></div>";
     if (hasP) {
