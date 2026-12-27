@@ -80,21 +80,21 @@ window.PlanPlanificacion = function (U) {
       '<p class="sec2">Calendario de pagos hasta la escritura</p><div class="card">' +
       tl("Nov 2025", "#185FA5", "Reserva + 10 % firma de contrato", badge("b-bl", "Pagado"), "5.500 € de reserva + 31.900 € a la firma = 37.400 € · 18.700 € por persona") +
       tl("Dic 25 → Nov 27", "#BA7517", "15 % en 24 cuotas", badge("b-am", "En curso"), fmt(ACT_OBRA) + "/mes · Total " + fmt(ACT_OBRA * 24) + " · " + fmt(ACT_OBRA / 2) + " por persona al mes") +
-      tl(esc(Dx && Dx.piso ? Dx.piso.entrega : "~2027"), "#888", "IVA 75 % + gastos de escritura", badge("b-gr", "Pendiente"), "27.854 € · IVA 25.500 € + gastos 2.354 €") +
+      tl(esc(Dx && Dx.piso ? Dx.piso.entrega : "~2027"), "#888", "Escritura y entrega de llaves", badge("b-gr", "Pendiente"), "280.500 € con IVA (255.000 € + 25.500 €) · más gastos estimados de ~7.454 € · plazo máximo según contrato: 1.er trimestre de 2028") +
       tl("~2027 → 2057", "#1D9E75", "Financiación 250.000 € split", badge("b-tl", "Pendiente"), "100k a tipo 0 % + 150k de hipoteca bancaria · Año 1", true) +
       '</div><p class="sec2" id="fl-title"></p><div class="grid2"><div class="card"><h3>Desglose</h3><div id="fl-des"></div></div><div class="card"><h3>Distribución</h3><div id="fl-dis"></div></div></div>';
     renderFlujo(t);
     extraFlujo(t);
   }
   function renderFlujo(t) {
-    var capB = ST.capB, plazoB = ST.plazoB, tae = ST.tae, intB = qH(capB, tae, plazoB) * plazoB * 12 - capB, gastos = 40879, capT = ST.capA + capB, total = 374000 + gastos + intB;
-    var pCap = Math.round(capT / total * 100), pIG = Math.round((intB + gastos) / total * 100), cuota = cuotaA() + qH(capB, tae, plazoB), ratio = cuota / INGR * 100;
+    var capB = ST.capB, plazoB = ST.plazoB, tae = ST.tae, intB = qH(capB, tae, plazoB) * plazoB * 12 - capB, gastos = 7454, capT = ST.capA + capB, total = 374000 + gastos + intB, efectivo = Math.max(0, 280500 + gastos - capT), prev = 93500;
+    var pPrev = Math.round(prev / total * 100), pEf = Math.round(efectivo / total * 100), pCap = Math.round(capT / total * 100), pIG = Math.round((intB + gastos) / total * 100), cuota = cuotaA() + qH(capB, tae, plazoB), ratio = cuota / INGR * 100;
     set(t, "fl-title", "Coste total de la operación (TAE " + String(tae).replace(".", ",") + " % · " + plazoB + " años · " + String(capB).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €)");
-    html(t, "fl-des", row("Precio de la vivienda + IVA", "374.000 €") + row("Gastos de escritura e hipoteca", "~40.879 €") + row("Intereses hipoteca " + (capB / 1000).toFixed(0) + "k / " + plazoB + " años TAE " + String(tae).replace(".", ",") + " %", "~" + fmt(intB), "rv-r") +
+    html(t, "fl-des", row("Precio de la vivienda + IVA", "374.000 €") + row("Gastos de escritura (estimados: AJD 1,5 % y notaría)", "~" + fmt(gastos)) + row("Pagado antes de la escritura (reserva, firma y 24 cuotas)", fmt(prev)) + row("Tu efectivo al escriturar (280.500 € + gastos - financiación)", fmt(efectivo)) + row("Intereses hipoteca " + (capB / 1000).toFixed(0) + "k / " + plazoB + " años TAE " + String(tae).replace(".", ",") + " %", "~" + fmt(intB), "rv-r") +
       '<div class="row" style="padding-top:6px"><span class="rl"><b>Total estimado</b></span><span style="font-size:17px;font-weight:700;color:var(--azul)">~' + fmt(total) + '</span></div>' +
       '<div class="row"><span class="rl"><b>Cuota total / ingreso mensual</b></span><span><b style="color:' + pctCol(ratio, 40, 30) + '">' + fmtP(ratio) + '</b> <span class="muted small">' + fmt(cuota) + " / " + fmt(INGR) + "</span></span></div>");
     function bar(l, v, p, c) { return '<div style="margin-bottom:11px"><div class="bl"><span>' + l + "</span><span>" + v + '</span></div><div class="bb"><div class="b" style="width:' + p + "%;background:" + c + '"></div></div></div>'; }
-    html(t, "fl-dis", bar("Entrada + pagos previos (32 %)", "121.354 €", 32, "#185FA5") + bar("Capital split (" + pCap + " %)", fmt(capT), Math.min(pCap, 90), "#1D9E75") + bar("Intereses + gastos (" + pIG + " %)", "~" + fmt(intB + gastos), Math.min(pIG, 90), "#A32D2D"));
+    html(t, "fl-dis", bar("Pagado antes de la escritura (" + pPrev + " %)", fmt(prev), pPrev, "#185FA5") + bar("Tu efectivo al escriturar (" + pEf + " %)", fmt(efectivo), Math.min(pEf, 90), "#7fb0e8") + bar("Capital split (" + pCap + " %)", fmt(capT), Math.min(pCap, 90), "#1D9E75") + bar("Intereses + gastos (" + pIG + " %)", "~" + fmt(intB + gastos), Math.min(pIG, 90), "#A32D2D"));
   }
 
   // ---------- hipoteca split ----------
