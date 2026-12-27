@@ -174,8 +174,51 @@ window.PlanProyeccion = function (U) {
     var CAPS = [100000, 125000, 150000, 175000, 200000, 250000], TAES = [2, 2.5, 3, 3.5, 4, 4.5];
     var inp = '<div class="form">' + field("h-cap", "Hipoteca del banco (€)", H.cap) + field("h-tae", "TAE (%)", H.tae) + field("h-pl", "Plazo (años)", H.plazo) + field("h-ca", "Préstamo familiar, tramo sin interés (€)", H.capA, "0 si no hay") + field("h-pa", "Devolución familiar (años)", H.plazoA) +
       field("h-cost", "Comunidad, IBI y seguro del hogar (€ al mes)", H.cost, "Supuesto: ajústalo con los recibos reales") + selMes("h-ent", "Entrega y firma de hipoteca", H.ent, 0, 24) + selMes("h-fin", "Último mes de alquiler", H.fin, 0, 24) + "</div>";
-    host.insertAdjacentHTML("beforeend", card("Supuestos de la hipoteca", inp + '<p class="muted small cn">Ingresos y gasto de vida salen de la proyección de 2027: ' + eur(ingM) + " de ingresos al mes y " + eur(vida) + " al mes de vida sin piso ni alquiler. Cámbialos en la pestaña de gastos. La cuota se calcula con cuota constante y el TAE como tipo anual.</p>", "") + '<div id="h-out"></div>');
+    host.insertAdjacentHTML("beforeend", card("Supuestos de la hipoteca", inp + '<p class="muted small cn">Ingresos y gasto de vida salen de la proyección de 2027: ' + eur(ingM) + " de ingresos al mes y " + eur(vida) + " al mes de vida sin piso ni alquiler. Cámbialos en la pestaña de gastos. La cuota se calcula con cuota constante y el TAE como tipo anual.</p>", "") + '<div class="card" id="e-card"><div class="chead"><h2>Comparar escenarios de financiación</h2><div class="ctl"><button class="btn ghost" id="e-add" type="button">Añadir escenario</button></div></div><div id="e-box"></div><div id="e-res"></div></div><div id="h-out"></div>');
     var out = document.getElementById("h-out");
+    var ESC = store("plan_esc27", null);
+    if (!ESC || !ESC.length) ESC = [{ n: "Split familiar", cb: 150000, tae: 3, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3, pl: 30, cf: 0, pf: 5 }, { n: "Banco y familiar a 10 años", cb: 200000, tae: 3, pl: 25, cf: 50000, pf: 10 }];
+    var GE = 7454, PE = 280500;
+    function eHtml() {
+      var cols = ESC.map(function (e, i) {
+        function f(k, lab, v) { return '<div><label for="e-' + i + "-" + k + '">' + lab + '</label><input id="e-' + i + "-" + k + '" inputmode="decimal" value="' + esc(v) + '"></div>'; }
+        return '<div class="ecol">' + f("n", "Nombre", e.n) + f("cb", "Hipoteca del banco (€)", e.cb) + f("tae", "TAE (%)", e.tae) + f("pl", "Plazo (años)", e.pl) + f("cf", "Préstamo familiar (€)", e.cf) + f("pf", "Devolución familiar (años)", e.pf) +
+          '<div class="rowx"><button class="btn ghost" type="button" data-use="' + i + '">Usar arriba</button>' + (ESC.length > 1 ? '<button class="btn ghost" type="button" data-del="' + i + '">Quitar</button>' : "") + "</div></div>";
+      }).join("");
+      document.getElementById("e-box").innerHTML = '<div class="ecols">' + cols + "</div>";
+    }
+    function eRead() {
+      ESC.forEach(function (e, i) { function g(k) { return document.getElementById("e-" + i + "-" + k); } e.n = g("n").value; e.cb = num("e-" + i + "-cb"); e.tae = num("e-" + i + "-tae"); e.pl = Math.max(1, num("e-" + i + "-pl")); e.cf = num("e-" + i + "-cf"); e.pf = Math.max(1, num("e-" + i + "-pf")); });
+      save("plan_esc27", ESC);
+    }
+    function eCalc() {
+      var cost = num("h-cost"), sAct = P.cart + P.eme;
+      return ESC.map(function (e) {
+        var qB = qH(e.cb, e.tae, e.pl), qA = e.cf > 0 ? Math.ceil(e.cf / (e.pf * 12)) : 0, it = qB * e.pl * 12 - e.cb;
+        return { n: e.n || "Escenario", e: e, qB: qB, qA: qA, it: it, tot: 374000 + GE + it, ef: Math.max(0, PE + GE - e.cb - e.cf), a1: ingM - vida - qB - qA - cost, a2: ingM - vida - qB - cost, sAct: sAct, fin: e.cb + e.cf };
+      });
+    }
+    function eRes() {
+      var R = eCalc(), cl = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"];
+      function best(k, min) { var v = R.map(function (r) { return r[k]; }), b = min ? Math.min.apply(null, v) : Math.max.apply(null, v); return function (r) { return r[k] === b && R.length > 1 ? " best" : ""; }; }
+      var rows = [["Financiación total", function (r) { return eur(r.fin); }, null], ["Cuota del banco", function (r) { return eur(r.qB); }, best("qB", true)], ["Devolución familiar", function (r) { return r.qA ? eur(r.qA) + " (" + r.e.pf + " años)" : "sin tramo"; }, null],
+        ["Tu efectivo al escriturar", function (r) { return eur(r.ef); }, best("ef", true)], ["Intereses totales", function (r) { return eur(r.it); }, best("it", true)], ["Coste total de la operación", function (r) { return eur(r.tot); }, best("tot", true)],
+        ["Ahorro posible al mes mientras devuelves el tramo familiar", function (r) { return eur(r.a1); }, best("a1", false)], ["Ahorro posible al mes después", function (r) { return eur(r.a2); }, best("a2", false)], ["% de ingresos que ahorras después", function (r) { return pc(ingM ? r.a2 / ingM * 100 : 0, 0); }, null]];
+      var tb = '<div class="table-wrap"><table class="etab"><thead><tr><th></th>' + R.map(function (r, i) { return '<th class="num"><i class="sw" style="background:' + cl[i % 5] + '"></i>' + esc(r.n) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+        rows.map(function (rw) { return "<tr><td>" + rw[0] + "</td>" + R.map(function (r) { return '<td class="num' + (rw[2] ? rw[2](r) : "") + '">' + rw[1](r) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
+      var ch = CH.vbar(R.map(function (r) { return r.n; }), [{ n: "Ahorro al mes con tramo familiar", c: "#f2a600", cf: function (v) { return v < 0 ? C_NEG : "#f2a600"; }, v: R.map(function (r) { return r.a1; }) }, { n: "Ahorro al mes después", c: C_POS, cf: function (v) { return v < 0 ? C_NEG : C_POS; }, v: R.map(function (r) { return r.a2; }) }], { labels: true, aria: "Ahorro por escenario" }) + CH.legend([["Con tramo familiar", "#f2a600"], ["Después de devolverlo", C_POS]]);
+      document.getElementById("e-res").innerHTML = tb + ch + '<p class="muted small cn">Sombreado gris: el mejor valor de cada fila. Ahorro posible: ingresos menos vida diaria, cuotas y gastos de la casa. Efectivo al escriturar: 280.500 € más ~7.454 € de gastos menos lo financiado. Hoy ahorras ' + eur(P.cart + P.eme) + " al mes.</p>";
+      if (CH.tipOn) CH.tipOn();
+    }
+    eHtml(); eRes();
+    var ec = document.getElementById("e-card");
+    ec.addEventListener("input", function (e) { if (/^e-\d/.test(e.target.id)) { eRead(); eRes(); } });
+    ec.addEventListener("click", function (e) {
+      var u = e.target.closest && e.target.closest("[data-use]"), d = e.target.closest && e.target.closest("[data-del]");
+      if (e.target.id === "e-add") { if (ESC.length < 5) { eRead(); ESC.push({ n: "Escenario " + (ESC.length + 1), cb: 150000, tae: 3.5, pl: 25, cf: 0, pf: 5 }); save("plan_esc27", ESC); eHtml(); eRes(); } return; }
+      if (d) { eRead(); ESC.splice(+d.getAttribute("data-del"), 1); save("plan_esc27", ESC); eHtml(); eRes(); return; }
+      if (u) { eRead(); var s = ESC[+u.getAttribute("data-use")]; document.getElementById("h-cap").value = s.cb; document.getElementById("h-tae").value = s.tae; document.getElementById("h-pl").value = s.pl; document.getElementById("h-ca").value = s.cf; document.getElementById("h-pa").value = s.pf; run(); window.scrollTo({ top: document.getElementById("h-out").offsetTop - 20, behavior: "smooth" }); }
+    });
     function run() {
       H.cap = num("h-cap"); H.tae = num("h-tae"); H.plazo = Math.max(1, num("h-pl")); H.capA = num("h-ca"); H.plazoA = Math.max(1, num("h-pa")); H.cost = num("h-cost"); H.ent = +document.getElementById("h-ent").value; H.fin = +document.getElementById("h-fin").value;
       save("plan_hip27", H);
@@ -213,7 +256,7 @@ window.PlanProyeccion = function (U) {
         "<li>Si además devuelves " + eur(qA) + " al mes a la familia durante " + H.plazoA + " años, tu ahorro posible es " + eur(s1) + " al mes; al terminar la devolución sube a " + eur(s2) + ".</li>" +
         "<li>Intereses totales con esta hipoteca: " + eur(int) + " en " + H.plazo + " años. Cada 0,5 puntos de TAE cambian la cuota en unos " + eur(qH(H.cap, H.tae + 0.5, H.plazo) - qB) + " al mes.</li>" +
         "<li>El mes más apretado de este periodo deja " + eur(Math.min.apply(null, ahor)) + ": es cuando se solapan alquiler e hipoteca.</li></ul></div>";
-      out.innerHTML = h; if (CH.tipOn) CH.tipOn();
+      out.innerHTML = h; if (CH.tipOn) CH.tipOn(); if (typeof eRes === "function") eRes();
     }
     host.addEventListener("input", function (e) { if (/^h-/.test(e.target.id)) run(); });
     host.addEventListener("change", function (e) { if (/^h-/.test(e.target.id)) run(); });
