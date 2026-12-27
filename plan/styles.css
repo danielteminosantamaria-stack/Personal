@@ -147,3 +147,10 @@ input.ti{font:inherit;font-weight:700;font-size:18px;border:1px solid transparen
 .chead h2:has(input.ti){flex:1;min-width:0}
 
 .more{margin:14px 0}.more>summary{cursor:pointer;list-style:none;padding:12px 16px;background:#fff;border:1px solid var(--line);border-radius:12px;font-weight:600;font-size:14px;color:var(--gran)}.more>summary::-webkit-details-marker{display:none}.more>summary:hover{border-color:var(--gran)}.more[open]>summary{margin-bottom:14px}
+
+/* ---- total del año y proyección ---- */
+.ybar{position:relative;display:flex;height:34px;border-radius:9px;overflow:hidden;background:#eceaee;gap:2px;margin:10px 0 14px}
+.ybar>span{display:block;height:100%}.ybar .ymark{position:absolute;top:0;bottom:0;width:0;border-left:2px dashed #1c1c26}.ybar .ymark u{position:absolute;top:-1px;right:4px;font-size:11px;text-decoration:none;color:#1c1c26;background:rgba(255,255,255,.85);padding:0 4px;border-radius:4px}
+.hb em{font-style:normal;white-space:nowrap}
+.mtx td.mc{cursor:pointer;min-width:84px}.mtx td.ok{background:#d7efe2}.mtx td.mid{background:#fbeccb}.mtx td.bad{background:#f7d4d1}.mtx td.sel{outline:2px solid #a3173f;outline-offset:-2px}
+select{font:inherit;width:100%;padding:8px 10px;border:1px solid #d9d5dc;border-radius:9px;background:#fff}

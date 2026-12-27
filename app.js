@@ -30,13 +30,13 @@
     }).join("");
     var gt = sum(FIN.grupos.map(function (g) { return g[1]; })), gmax = FIN.grupos[0][1];
     var hb = FIN.grupos.map(function (g) { return '<div class="hb"><span>' + esc(g[0]) + '</span><div class="t"><span style="width:' + (g[1] / gmax * 100) + '%"></span></div><em>' + eur(g[1]) + "</em></div>"; }).join("");
-    var det = FIN.detalle.map(function (d) { return "<tr><td>" + esc(d[0]) + '</td><td class="num">' + eur(d[1]) + '</td><td class="num">' + eur(d[1] / 11) + "</td></tr>"; }).join("");
+    var det = FIN.detalle.map(function (d) { return "<tr><td>" + esc(d[0]) + '</td><td class="num">' + eur(d[1]) + '</td><td class="num">' + eur(d[1] / 12) + "</td></tr>"; }).join("");
     var p = FIN.piso;
     app.innerHTML = '<h1>Finanzas</h1><p class="sub">' + esc(FIN.fuente) + "</p>" +
-      '<div class="kpis">' + kpi("Ingresos medios al mes", eur(ing / c)) + kpi("Gastos medios al mes", eur(gas / c)) + kpi("Diferencia media al mes", eur(dif), dif >= 0 ? "pos" : "neg") + kpi("Tasa de ahorro", Math.round(dif / (ing / c) * 100) + " %") + kpi("Gastado en 2026 (hasta nov)", eur(sum(FIN.gastos))) + "</div>" +
+      '<div class="kpis">' + kpi("Ingresos medios al mes", eur(ing / c)) + kpi("Gastos medios al mes", eur(gas / c)) + kpi("Diferencia media al mes", eur(dif), dif >= 0 ? "pos" : "neg") + kpi("Tasa de ahorro", Math.round(dif / (ing / c) * 100) + " %") + kpi("Gastado en 2026 (hasta dic)", eur(sum(FIN.gastos))) + "</div>" +
       '<div class="grid2"><section class="card"><h2>Ingresos y gastos por mes</h2><div class="bars">' + bars + '</div><div class="legend"><span><i style="background:var(--brand)"></i>Ingresos</span><span><i style="background:var(--acc)"></i>Gastos</span></div><p class="muted small">* Octubre sin cerrar: los sueldos aún no están en la hoja. Las medias usan enero a septiembre.</p></section>' +
-      '<section class="card"><h2>Gasto por grupo (ene a nov)</h2>' + hb + '<p class="muted small">Total ' + eur(gt) + ". La vivienda incluye las mensualidades de la compra y el alquiler.</p></section></div>" +
-      '<h2 style="margin-top:22px">Mayores partidas</h2><div class="table-wrap"><table><thead><tr><th>Partida</th><th class="num">Total ene a nov</th><th class="num">Media mensual</th></tr></thead><tbody>' + det + "</tbody></table></div>" +
+      '<section class="card"><h2>Gasto por grupo (ene a dic)</h2>' + hb + '<p class="muted small">Total ' + eur(gt) + ". La vivienda incluye las mensualidades de la compra y el alquiler.</p></section></div>" +
+      '<h2 style="margin-top:22px">Mayores partidas</h2><div class="table-wrap"><table><thead><tr><th>Partida</th><th class="num">Total ene a dic</th><th class="num">Media mensual</th></tr></thead><tbody>' + det + "</tbody></table></div>" +
       '<h1 style="margin-top:30px;font-size:22px">Planificación a largo plazo</h1>' +
       '<div class="grid2"><section class="card"><h2>Piso 17G: financiación</h2><p class="muted small">' + esc(p.regimen) + ". Contrato firmado el " + esc(p.firma) + ". Entrega prevista: " + esc(p.entrega) + ". Efectivo disponible: " + eur(p.efectivo) + ".</p>" +
       '<div class="form"><div><label for="hi">Importe de la hipoteca (€)</label><input id="hi" inputmode="decimal" value="' + p.hipoteca + '"></div><div><label for="hy">Plazo (años)</label><input id="hy" inputmode="decimal" value="25"></div><div><label for="hr">Tipo de interés anual (%)</label><input id="hr" inputmode="decimal" value="2,5"></div></div>' +

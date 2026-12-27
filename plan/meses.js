@@ -253,7 +253,7 @@ window.PlanMeses = function (U) {
 
   // ---------- pestañas ----------
   function tabs(S, active) {
-    var h = '<div class="mtabs" role="tablist" aria-label="Meses"><a role="tab" href="#/resumen" class="' + (active === -1 ? "on" : "") + '" aria-selected="' + (active === -1) + '">Resumen</a>';
+    var h = '<div class="mtabs" role="tablist" aria-label="Meses"><a role="tab" href="#/resumen" class="' + (active === -1 ? "on" : "") + '" aria-selected="' + (active === -1) + '">Resumen</a><a role="tab" href="#/resumen/total" class="' + (active === -2 ? "on" : "") + '" aria-selected="' + (active === -2) + '">Total año</a>';
     var names = S ? S.M.meses : ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"], i;
     for (i = 0; i < 12; i++) {
       var emp = S && i >= S.ult, inc = S && i >= S.cer && i < S.ult;
@@ -273,7 +273,7 @@ window.PlanMeses = function (U) {
       if (s.v === "lineas") return lines(meses, [{ n: "Ingresos", c: C_ING, v: S.ing.slice(0, n) }, { n: "Gastos", c: C_GAS, v: S.gas.slice(0, n) }, { n: "Ahorro", c: C_POS, v: ahv }], { names: S.M.nombres, aria: "Ingresos, gastos y ahorro por mes" }) + legend([["Ingresos", C_ING], ["Gastos", C_GAS], ["Ahorro", C_POS]]);
       if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Mes</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Ahorro</th><th class="num">Tasa</th></tr></thead><tbody>' + meses.map(function (mm, i) { return "<tr><td>" + S.M.nombres[i] + (i >= S.cer ? ' <span class="tag">incompleto</span>' : "") + '</td><td class="num">' + eur(S.ing[i]) + '</td><td class="num">' + eur(S.gas[i]) + '</td><td class="num ' + (S.ah[i] >= 0 ? "pos" : "neg") + '">' + eur(S.ah[i]) + '</td><td class="num">' + (S.ing[i] ? pc(S.ah[i] / S.ing[i] * 100) : "-") + "</td></tr>"; }).join("") + "</tbody></table></div>";
       return vbar(meses, [{ n: "Ingresos", c: C_ING, v: S.ing.slice(0, n) }, { n: "Gastos", c: C_GAS, v: S.gas.slice(0, n) }, { n: "Ahorro", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: ahv }], { labels: false, aria: "Ingresos, gastos y ahorro por mes" }) + legend([["Ingresos", C_ING], ["Gastos", C_GAS], ["Ahorro (naranja si es negativo)", C_POS]]);
-    }, "Diciembre está en curso: faltan movimientos, sobre todo ingresos, y no entra en las medias.");
+    }, "Diciembre cerrado con los movimientos hasta el 27 de diciembre.");
 
     var more = document.createElement("div");
     mount(more, "Ahorro acumulado del año", [], function () {
@@ -382,7 +382,7 @@ window.PlanMeses = function (U) {
       if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Mes</th><th class="num">Presupuesto</th><th class="num">Real</th><th class="num">Desvío</th><th class="num">%</th></tr></thead><tbody>' + mb.map(function (mm, i) { return "<tr><td>" + M.nombres[i] + (i >= cer ? ' <span class="tag">incompleto</span>' : "") + '</td><td class="num">' + eur(bud[i]) + '</td><td class="num">' + eur(real[i]) + '</td><td class="num">' + dev(real[i], bud[i], upGood) + '</td><td class="num">' + devp(real[i], bud[i], upGood) + "</td></tr>"; }).join("") +
         "</tbody><tfoot><tr><th>Ene a " + M.meses[cer - 1].toLowerCase() + '</th><th class="num">' + eur(sum(bud.slice(0, cer))) + '</th><th class="num">' + eur(sum(real.slice(0, cer))) + '</th><th class="num">' + dev(sum(real.slice(0, cer)), sum(bud.slice(0, cer)), upGood) + '</th><th class="num">' + devp(sum(real.slice(0, cer)), sum(bud.slice(0, cer)), upGood) + "</th></tr></tfoot></table></div>";
       return vbar(mb, [{ n: "Presupuesto", c: C_MEDIA, v: bud.slice(0, nb) }, { n: nom, c: s.c === "ing" ? C_ING : s.c === "si" ? CAT[2] : C_GAS, v: real.slice(0, nb) }], { aria: "Presupuesto frente a real por mes" }) + legend([["Presupuesto", C_MEDIA], [nom, s.c === "ing" ? C_ING : s.c === "si" ? CAT[2] : C_GAS]]);
-    }, "Diciembre está en curso. Los totales de la tabla cuentan solo los meses cerrados.");
+    }, "Los totales de la tabla cuentan los 12 meses.");
 
     var names = Object.keys(M.ahorro), cart = names[names.length - 1], emer = names[0];
     mount(more, "Ahorro e inversión", [{ k: "v", def: "apilado", opts: [["apilado", "Por mes"], ["acu", "Acumulado"], ["tabla", "Tabla"]] }], function (s) {
@@ -392,7 +392,7 @@ window.PlanMeses = function (U) {
       var a = 0, b = 0, ac = meses.map(function (x, i) { a += M.ahorro[cart][i]; return r2(a); }), ae = meses.map(function (x, i) { b += M.ahorro[emer][i]; return r2(b); });
       if (s.v === "acu") return kps + lines(meses, [{ n: "Cartera", c: CAT[2], v: ac }, { n: "Fondo de emergencia", c: CAT[0], v: ae }, { n: "Total", c: C_GAS, v: ac.map(function (x, i) { return r2(x + ae[i]); }) }], { names: M.nombres, aria: "Ahorro e inversión acumulados" }) + legend([["Cartera", CAT[2]], ["Fondo de emergencia", CAT[0]], ["Total", C_GAS]]);
       return kps + vbar(meses, [{ n: "Cartera a largo plazo", c: CAT[2], v: M.ahorro[cart].slice(0, n) }, { n: "Fondo de emergencia", c: CAT[0], v: M.ahorro[emer].slice(0, n) }], { stack: true, aria: "Ahorro e inversión por mes" }) + legend([["Cartera a largo plazo", CAT[2]], ["Fondo de emergencia", CAT[0]]]);
-    }, "Junio incluye una aportación extra a cartera. Diciembre está en curso.");
+    }, "Junio incluye una aportación extra a cartera.");
 
     mount(more, "Saldo tras ahorrar e invertir", [{ k: "v", def: "barras", opts: [["barras", "Por mes"], ["acu", "Acumulado"]] }], function (s) {
       var lf = S.left.slice(0, n), cl = sum(S.left.slice(0, cer)), a = 0, ac = lf.map(function (x) { a += x; return r2(a); });
@@ -519,5 +519,5 @@ window.PlanMeses = function (U) {
   }
 
 
-  return { derive: derive, tabs: tabs, general: general, mes: mes, charts: { lines: lines, vbar: vbar, legend: legend, tipOn: ensureTip, donut: donut, kp: kp } };
+  return { derive: derive, tabs: tabs, general: general, mes: mes, charts: { lines: lines, vbar: vbar, legend: legend, tipOn: ensureTip, donut: donut, kp: kp, waterfall: waterfall } };
 };

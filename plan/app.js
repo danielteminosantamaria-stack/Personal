@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null, PN = null, PH = null, PT = null;
+  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null, PN = null, PH = null, PT = null, PY = null;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function grp(t) { return t.replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function eur(v, d) { var t = Math.abs(v).toFixed(d || 0).split("."); return (v < 0 && +Math.abs(v).toFixed(d || 0) ? "-" : "") + grp(t[0]) + (t[1] ? "," + t[1] : "") + " €"; }
@@ -20,6 +20,7 @@
     if (!PT && window.PlanPatrimonio) PT = window.PlanPatrimonio(U());
     if (!PH && window.PlanHerramientas) PH = window.PlanHerramientas(U());
     if (!PP && window.PlanPlanificacion) PP = window.PlanPlanificacion(U());
+    if (!PY && window.PlanProyeccion) PY = window.PlanProyeccion(U());
   }
   function sinDatos(t) { app.innerHTML = '<div class="card"><p style="margin:0">' + t + "</p></div>"; }
 
@@ -72,6 +73,7 @@
   function resumen(sub) {
     pmInit();
     if (!SM) { sinDatos("Faltan los datos mensuales (datos.mes.js)."); return; }
+    if (sub === "total") { app.innerHTML = '<p class="crumb"><a href="#/resumen">Mes a mes</a></p>' + PM.tabs(SM, -2) + '<div id="thost"></div>'; if (PY) PY.total(document.getElementById("thost"), SM); return; }
     var mm = /^m(\d{1,2})$/.exec(sub || "");
     if (mm && +mm[1] >= 1 && +mm[1] <= 12) { resumenMes(+mm[1] - 1); return; }
     var c = SM.cer, ing = sum(SM.ing.slice(0, c)) / c, gas = sum(SM.gas.slice(0, c)) / c, ah = ing - gas, tasa = ing ? ah / ing * 100 : 0;
@@ -83,6 +85,7 @@
 
   // ---------- el resto de secciones ----------
   function viviendaPage(sub) { pmInit(); if (PP) PP.vivienda(app, sub, function () {}); else sinDatos("No se ha podido cargar la página de vivienda."); }
+  function proyeccionPage(sub) { pmInit(); if (PY && SM) PY.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección."); }
   function patrimonioPage(sub) { pmInit(); if (PT) PT.page(app, sub); else sinDatos("No se ha podido cargar la página de patrimonio."); }
   function futuroPage(sub) { pmInit(); if (PH) PH.page(app, sub, { jubilacion: function (host) { if (PN) { PN.jubilacion(host); var ph = host.querySelector(".phead"); if (ph) ph.parentNode.removeChild(ph); } } }); else sinDatos("No se ha podido cargar la página de futuro."); }
 
@@ -90,7 +93,7 @@
     if (!D) return;
     var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "";
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
-    ({ resumen: resumen, vivienda: viviendaPage, patrimonio: patrimonioPage,
+    ({ resumen: resumen, vivienda: viviendaPage, proyeccion: proyeccionPage, patrimonio: patrimonioPage,
       jubilacion: function () { location.replace("#/"); }, herramientas: function () { location.replace("#/"); }, futuro: function () { location.replace("#/"); }, cartera: function () { location.replace("#/patrimonio"); } }[h] || home)(parts[1]);
     window.scrollTo(0, 0);
   }
