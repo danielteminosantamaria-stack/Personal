@@ -267,12 +267,76 @@ window.PlanProyeccion = function (U) {
     run();
   }
 
+
+  /* ------------------------------------------------------------------ SEGUNDA VIVIENDA */
+  function loadP() { var P = store("plan_py27", null); if (!P || P.v !== 2) P = JSON.parse(JSON.stringify(DEF)); P.v = 2; if (!P.o) P.o = {}; return P; }
+  function loadH() {
+    var S0 = store("plan_split", {}), H = store("plan_hip27", null);
+    if (!H || H.v !== 1) H = { v: 1, cap: S0.capB != null ? S0.capB : 150000, tae: S0.tae || 3, plazo: S0.plazoB || 25, capA: S0.capA != null ? S0.capA : 100000, plazoA: S0.plazoA || 5, cost: 120, ent: 14, fin: 18, met: "ahorro", mp: 25 };
+    return H;
+  }
+  function tabSegunda(host, S, B) {
+    var P = loadP(), H = loadH(), R = calc(P, B, S), vida = R.vida, ingM = P.s1 + P.s2 + (P.ex + P.ot) / 12;
+    var Q = store("plan_seg27", null);
+    if (!Q || Q.v !== 1) Q = { v: 1, precio: 250000, ent: 30, gas: 11, tae: 3.5, pl: 25, ref: 0, op: 1, ini: 0, sh: 100, dti: 35, min: 500, mes: -1 };
+    var NM = 48;
+    var inp = '<div class="form">' + field("q-precio", "Precio de la segunda vivienda (€)", Q.precio) + field("q-ent", "Entrada (% del precio)", Q.ent, "Para segunda vivienda los bancos suelen financiar entre el 60 % y el 80 %") + field("q-gas", "Impuestos y gastos de compra (%)", Q.gas, "Supuesto: obra nueva con IVA del 10 % y AJD ronda el 11 %. Confírmalo con la gestoría") +
+      field("q-tae", "TAE de esta hipoteca (%)", Q.tae) + field("q-pl", "Plazo (años)", Q.pl) + field("q-ref", "Reforma o mobiliario (€)", Q.ref) + field("q-op", "Gastos anuales de la casa (% del precio)", Q.op, "IBI, comunidad y seguro") +
+      field("q-ini", "Efectivo que ya tienes para esto (€)", Q.ini, "Aparte de lo que ahorres de aquí en adelante") + field("q-sh", "Parte del ahorro que destinas a la compra (%)", Q.sh, "100 % significa que todo lo que sobra tras vivir y pagar la vivienda va a esta casa") +
+      field("q-dti", "Endeudamiento máximo del banco (% de ingresos)", Q.dti, "Los bancos suelen aceptar hasta el 35 %") + field("q-min", "Ahorro mínimo mensual tras comprar (€)", Q.min) + "</div>" + '<div id="q-mes"></div>';
+    host.insertAdjacentHTML("beforeend", card("Supuestos de la segunda vivienda", inp + '<p class="muted small cn">Se parte de la proyección de 2027 y de la hipoteca principal de la pestaña anterior (entrega, alquiler y cuotas). Ingresos al mes: ' + eur(ingM) + ". Vida diaria: " + eur(vida) + " al mes. Supuestos nuestros: cámbialos con tus cifras.</p>", "") + '<div id="q-out"></div>');
+    var out = document.getElementById("q-out");
+    function serie() {
+      var qB = qH(H.cap, H.tae, H.plazo), qA = H.capA > 0 ? Math.ceil(H.capA / (H.plazoA * 12)) : 0, ef = Math.max(0, 280500 + 7454 - H.cap - H.capA), a = [], i;
+      for (i = 0; i < NM; i++) {
+        var y = 2027 + Math.floor(i / 12), mm = i % 12, hay = i >= H.ent;
+        var viv = (y === 2027 && mm < P.mm ? P.mens : 0) + (i <= H.fin ? P.alq * (1 + P.alqpc / 100) : 0) + (hay ? qB + H.cost : 0) + (hay && i < H.ent + H.plazoA * 12 ? qA : 0);
+        a.push(ingM - vida - viv);
+      }
+      return { a: a, qB: qB, qA: qA, ef: ef };
+    }
+    function lab(i) { return MN[i % 12] + " " + (2027 + Math.floor(i / 12)); }
+    function run() {
+      Q.precio = num("q-precio"); Q.ent = num("q-ent"); Q.gas = num("q-gas"); Q.tae = num("q-tae"); Q.pl = Math.max(1, num("q-pl")); Q.ref = num("q-ref"); Q.op = num("q-op"); Q.ini = num("q-ini"); Q.sh = Math.max(0, Math.min(100, num("q-sh"))); Q.dti = num("q-dti"); Q.min = num("q-min");
+      var sel = document.getElementById("q-sel"); if (sel) Q.mes = +sel.value;
+      save("plan_seg27", Q);
+      var Sx = serie(), need = Q.precio * (Q.ent + Q.gas) / 100 + Q.ref, loan = Q.precio * (1 - Q.ent / 100), q2 = qH(loan, Q.tae, Q.pl), op = Q.precio * Q.op / 100 / 12;
+      var cum = [], run0 = Q.ini, i;
+      for (i = 0; i < NM; i++) { if (i === H.ent) run0 -= Sx.ef; cum.push(run0); run0 += Math.max(0, Sx.a[i]) * Q.sh / 100; }
+      var dtiOk = ingM ? (Sx.qB + q2) / ingM * 100 : 100;
+      function ok(k) { return k >= H.ent && cum[k] >= need && (Sx.qB + q2) / ingM * 100 <= Q.dti && Sx.a[k] - q2 - op >= Q.min; }
+      var first = -1; for (i = 0; i < NM; i++) if (ok(i)) { first = i; break; }
+      var k = Q.mes >= 0 ? Q.mes : first, h = "";
+      // fecha de compra seleccionable
+      var opts = '<option value="-1"' + (Q.mes < 0 ? " selected" : "") + ">Lo antes posible</option>"; for (i = 0; i < NM; i++) opts += '<option value="' + i + '"' + (Q.mes === i ? " selected" : "") + ">" + lab(i) + "</option>";
+      // por qué no antes
+      var motivos = []; if (first < 0 || Q.mes >= 0) { var kk = k < 0 ? NM - 1 : k; if (cum[kk] < need) motivos.push("Te faltan " + eur(need - cum[kk]) + " de efectivo en " + lab(kk)); if (dtiOk > Q.dti) motivos.push("El endeudamiento bancario sería " + pc(dtiOk, 0) + " de tus ingresos, por encima del " + pc(Q.dti, 0)); if (kk < H.ent) motivos.push("Es anterior a la entrega del piso (" + lab(H.ent) + ")"); if (Sx.a[kk] - q2 - op < Q.min) motivos.push("Después de comprar ahorrarías " + eur(Sx.a[kk] - q2 - op) + " al mes, menos del mínimo de " + eur(Q.min)); }
+      h += '<div class="kpis">' + kp("Efectivo necesario", eur(need), "", pc(Q.ent + Q.gas, 0) + " de " + eur(Q.precio) + (Q.ref ? " más reforma" : "")) + kp("Hipoteca nueva", eur(loan), "", "cuota " + eur(q2) + " al mes, TAE " + String(Q.tae).replace(".", ",") + " %") +
+        kp("Fecha de compra", first >= 0 ? lab(first) : "Después de " + lab(NM - 1), first >= 0 ? "pos" : "neg", first >= 0 ? "cumple efectivo, endeudamiento y ahorro mínimo" : "con estos supuestos") + kp("Endeudamiento con las dos hipotecas", pc(dtiOk, 0), dtiOk <= Q.dti ? "pos" : "neg", "banco: " + eur(Sx.qB + q2) + " al mes de " + eur(ingM)) + "</div>";
+      h += card("Cuándo puedes comprarla", '<div class="form" style="max-width:320px"><div><label for="q-sel">Mes de compra</label><select id="q-sel">' + opts + "</select></div></div>" +
+        CH.lines(Array.apply(null, Array(NM)).map(function (_, j) { return lab(j); }), [{ n: "Efectivo acumulado", c: C_POS, v: cum.map(function (v) { return Math.round(v); }) }, { n: "Efectivo necesario", c: C_NEG, dash: true, nodots: true, v: cum.map(function () { return Math.round(need); }) }], { aria: "Efectivo acumulado", names: Array.apply(null, Array(NM)).map(function (_, j) { return lab(j); }) }) + CH.legend([["Efectivo acumulado", C_POS], ["Efectivo necesario", C_NEG]]),
+        "El efectivo acumulado suma lo que te sobra cada mes tras vivir y pagar la vivienda (cuota " + Q.sh + " % para esta casa). En " + lab(H.ent) + " se descuentan " + eur(Sx.ef) + " de tu efectivo al escriturar la primera vivienda." + (motivos.length ? " " + motivos.join(". ") + "." : ""));
+      // tasas de ahorro por año
+      var rowsT = "", y, base = [0, 0, 0, 0], con = [0, 0, 0, 0];
+      for (y = 0; y < 4; y++) { var sb = 0, sc = 0; for (i = y * 12; i < y * 12 + 12; i++) { sb += Sx.a[i]; sc += Sx.a[i] - (k >= 0 && i >= k ? q2 + op : 0); } base[y] = sb; con[y] = sc; }
+      var ingA = ingM * 12, cs = base.map(function (v, y2) { return [2027 + y2, v, v / ingA * 100, con[y2], con[y2] / ingA * 100]; });
+      h += card("Tasa de ahorro de 2027 a 2030", '<div class="table-wrap"><table><thead><tr><th>Año</th><th class="num">Ahorro sin segunda vivienda</th><th class="num">Tasa</th><th class="num">Ahorro con segunda vivienda</th><th class="num">Tasa</th></tr></thead><tbody>' +
+        cs.map(function (r) { return "<tr><td>" + r[0] + '</td><td class="num">' + eur(r[1]) + '</td><td class="num">' + pc(r[2], 0) + '</td><td class="num">' + eur(r[3]) + '</td><td class="num"><span class="' + (r[4] >= 20 ? "pos" : r[4] >= 0 ? "" : "neg") + '">' + pc(r[4], 0) + "</span></td></tr>"; }).join("") + "</tbody></table></div>" +
+        CH.vbar(cs.map(function (r) { return String(r[0]); }), [{ n: "Tasa sin segunda vivienda", c: C_POS, v: cs.map(function (r) { return r[2]; }) }, { n: "Tasa con segunda vivienda", c: "#f2a600", v: cs.map(function (r) { return r[4]; }) }], { labels: true, aria: "Tasa de ahorro" }) + CH.legend([["Sin segunda vivienda", C_POS], ["Con segunda vivienda", "#f2a600"]]),
+        (window.CARTERA && window.CARTERA.pos ? "Tu cartera de Renta 4 vale hoy " + eur(window.CARTERA.pos.reduce(function (s, x) { return s + x.v; }, 0)) + ": si usaras una parte como entrada, apúntala en «Efectivo que ya tienes para esto» y la fecha se adelanta. " : "") + (first < 0 && Q.mes < 0 ? "Elige un mes de compra para ver su efecto en el ahorro. " : "") + "Ahorro = ingresos menos vida diaria y vivienda (alquiler, mensualidades, hipoteca principal, cuota y gastos de la segunda casa). Incluye lo que hoy mandas a cartera y fondo de emergencia, por eso supera los " + eur(P.cart + P.eme) + " actuales. 2027 sin la entrega todavía; en " + lab(H.ent) + " llega la hipoteca principal.");
+      out.innerHTML = h; if (CH.tipOn) CH.tipOn();
+    }
+    host.addEventListener("input", function (e) { if (/^q-/.test(e.target.id) && e.target.id !== "q-sel") run(); });
+    host.addEventListener("change", function (e) { if (e.target.id === "q-sel") run(); });
+    run();
+  }
+
   function page(host, sub, S) {
-    var B = base(S), act = sub === "hipoteca" ? "hipoteca" : "gastos";
+    var B = base(S), act = sub === "hipoteca" ? "hipoteca" : sub === "segunda" ? "segunda" : "gastos";
     host.innerHTML = '<div class="phead"><small>Planes</small><h1>Proyección 2027 y hipoteca</h1><p>Un presupuesto realista del próximo año con lo que ya sabes de 2026, y cuánto ahorrarás cuando solo pagues la hipoteca.</p></div>' +
-      '<div class="mtabs" role="tablist"><a role="tab" href="#/proyeccion/gastos" class="' + (act === "gastos" ? "on" : "") + '">Gastos de 2027</a><a role="tab" href="#/proyeccion/hipoteca" class="' + (act === "hipoteca" ? "on" : "") + '">Hipoteca y ahorro</a></div>';
+      '<div class="mtabs" role="tablist"><a role="tab" href="#/proyeccion/gastos" class="' + (act === "gastos" ? "on" : "") + '">Gastos de 2027</a><a role="tab" href="#/proyeccion/hipoteca" class="' + (act === "hipoteca" ? "on" : "") + '">Hipoteca y ahorro</a><a role="tab" href="#/proyeccion/segunda" class="' + (act === "segunda" ? "on" : "") + '">Segunda vivienda</a></div>';
     var box = document.createElement("div"); host.appendChild(box);
-    if (act === "gastos") tabGastos(box, S, B); else tabHipoteca(box, S, B);
+    if (act === "gastos") tabGastos(box, S, B); else if (act === "segunda") tabSegunda(box, S, B); else tabHipoteca(box, S, B);
     if (CH.tipOn) CH.tipOn();
   }
 
