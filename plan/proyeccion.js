@@ -54,8 +54,8 @@ window.PlanProyeccion = function (U) {
     segs.push({ n: "Ahorro e inversión", v: ah, c: C_POS });
     var den = Math.max(B.ing, B.gas + ah), mark = B.ing / den * 100;
     var bar = '<div class="ybar">' + segs.map(function (s) { return '<span style="width:' + (s.v / den * 100).toFixed(2) + "%;background:" + s.c + '" data-tip="' + at(s.n + ": " + eur(s.v) + " (" + pc(s.v / B.ing * 100) + " de los ingresos)") + '" tabindex="0"></span>'; }).join("") + (den > B.ing ? '<i class="ymark" style="left:' + mark.toFixed(2) + '%"><u>Ingresos</u></i>' : "") + "</div>";
-    var lst = segs.map(function (s) { return hbRow(s.n, s.v, B.ing, s.c, "<b>" + (s.v / B.ing * 100).toFixed(0) + " €</b> por cada 100 €", s.n + ": " + eur(s.v)); }).join("");
-    h += card("Por cada 100 € que entran, a dónde van", bar + lst + '<p class="muted small cn">' + (den > B.ing ? "La barra pasa de los ingresos: gastas y ahorras " + eur(den - B.ing) + " más de lo que entra (" + (-left < 0 ? "" : "descuadre ") + eur(-left) + ")." : "Te quedan " + eur(left) + " sin asignar.") + "</p>", "");
+    var lst = segs.map(function (s) { return hbRow(s.n, s.v, B.ing, s.c, pc(s.v / B.ing * 100), s.n + ": " + eur(s.v)); }).join("");
+    h += card("A dónde va cada euro que entra (% de los ingresos)", bar + lst + '<p class="muted small cn">' + (den > B.ing ? "La barra pasa de los ingresos: gastas y ahorras " + eur(den - B.ing) + " más de lo que entra (" + (-left < 0 ? "" : "descuadre ") + eur(-left) + ")." : "Te quedan " + eur(left) + " sin asignar.") + "</p>", "");
 
     // 2. cascada del año
     var S2 = { ing: [B.ing], ah: [B.ing - B.gas], grupos: S.grupos, gt: S.grupos.map(function (g, i) { return [sum(S.gt[i].slice(0, n))]; }) };
