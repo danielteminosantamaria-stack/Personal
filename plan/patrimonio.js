@@ -106,7 +106,7 @@ window.PlanPatrimonio = function (U) {
   function resumen(t) { t.innerHTML = '<div id="r1"></div><div id="r2"></div>'; dash(document.getElementById("r1")); diag(document.getElementById("r2")); }
   function posiciones(t) {
     var m = metrics(), K = m.K;
-    t.innerHTML = card("i3", "Todas las posiciones", "", "A 3 y 5 años: rentabilidad anualizada que da el portal (Morningstar) a 27/12/2026. n.d.: sin dato (los ETF no salen en ese listado y el capital riesgo aún no tiene 3 años).");
+    t.innerHTML = card("i3", "Todas las posiciones", "", "A 3 y 5 años: rentabilidad anualizada en euros que da el portal a 25/12/2026. n.d.: sin dato (el Invesco QQQ no lo da en su ficha, el iShares Ultrashort aún no tiene 5 años y el capital riesgo aún no tiene 3).");
     var rows = POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).map(function (p) { return [esc(p.n), esc(p.t), esc(NOM[p.k]), esc(p.g), p.r3 != null ? pc(p.r3) : "n.d.", p.r5 != null ? pc(p.r5) : "n.d.", eur(val(p)), pc(val(p) / m.T * 100)]; });
     rows.push(["Saldo en cuenta", "Efectivo", NOM.ef, "Efectivo", "", "", eur(K.ef), pc(K.ef / m.T * 100)]);
     document.getElementById("i3-b").innerHTML = table(["Posición", "Tipo", "Clase", "Grupo", "A 3 años", "A 5 años", "Valor", "Peso"], rows, '<tfoot><tr><th colspan="6">Total</th><th class="num">' + eur(m.T) + '</th><th class="num">100%</th></tr></tfoot>');

@@ -34,7 +34,7 @@ CLAS = [
     ("CARDUMEN DEEPTECH", "Cardumen DeepTech Fund II", "cr", "Capital riesgo"),
 ]
 # rentabilidad anualizada a 3 y 5 años (%) que da Fondotop (Morningstar) en Tus fondos y planes > Rentabilidad, leída el 27/12/2026.
-# Los ETF no aparecen ahí y los fondos de capital riesgo aún no tienen 3 años; esos quedan sin dato.
+# Los ETF se leen de la ficha de cada ETF (Tu cuenta > ETFs > pinchar el ETF > Rentabilidad). Invesco QQQ no da 3 ni 5 años en su ficha y el capital riesgo aún no tiene 3 años; quedan sin dato.
 RENT_FECHA = "27/12/2026"
 RENT = {
     "Renta 4 Renta Fija 6 Meses": [2.84, 2.24],
@@ -46,6 +46,11 @@ RENT = {
     "Vanguard Emerging Markets Stock Index": [17.49, 7.29],
     "Fidelity MSCI World Index": [17.22, 10.97],
     "Amundi MSCI EMU ESG": [15.02, 9.82],
+    # ETF: ficha del valor en el portal (pestaña Rentabilidad, a 25/12/2026), en euros
+    "Amundi Floating Rate Euro Corp": [3.17, 2.50],
+    "iShares Core S&P 500": [17.90, 11.72],
+    "Xtrackers MSCI World Momentum": [19.33, 9.83],
+    "iShares EUR Ultrashort Bond": [3.02, None],
 }
 # coste aportado de los fondos de capital riesgo (el informe no lo trae)
 COSTES = {"Cardumen Opportunity Fund I": 19600, "Cardumen DeepTech Fund II": 13000}
@@ -170,7 +175,9 @@ def main(ruta):
         if p["n"] in COSTES:
             p["c"] = COSTES[p["n"]]
         if p["n"] in RENT:
-            p["r3"], p["r5"] = RENT[p["n"]]
+            r3, r5 = RENT[p["n"]]
+            if r3 is not None: p["r3"] = r3
+            if r5 is not None: p["r5"] = r5
     total = round(sum(p["v"] for p in pos), 2)
     tt = re.search(r"PATRIMONIO TOTAL\s+(\d[\d.]*,\d+)", t[0])
     if tt and abs(num(tt.group(1)) - total) > 1:

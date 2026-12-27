@@ -27,28 +27,35 @@ window.CARTERA = {
    "t": "ETF",
    "k": "rf",
    "g": "RF corto plazo",
-   "v": 26860.34
+   "v": 26860.34,
+   "r3": 3.17,
+   "r5": 2.5
   },
   {
    "n": "iShares EUR Ultrashort Bond",
    "t": "ETF",
    "k": "rf",
    "g": "RF corto plazo",
-   "v": 15028.86
+   "v": 15028.86,
+   "r3": 3.02
   },
   {
    "n": "iShares Core S&P 500",
    "t": "ETF",
    "k": "rv",
    "g": "EEUU",
-   "v": 5198.9
+   "v": 5198.9,
+   "r3": 17.9,
+   "r5": 11.72
   },
   {
    "n": "Xtrackers MSCI World Momentum",
    "t": "ETF",
    "k": "rv",
    "g": "Global",
-   "v": 2701.3
+   "v": 2701.3,
+   "r3": 19.33,
+   "r5": 9.83
   },
   {
    "n": "Invesco QQQ (Nasdaq 100)",
