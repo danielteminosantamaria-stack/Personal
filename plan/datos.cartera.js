@@ -62,63 +62,81 @@ window.CARTERA = {
    "t": "Fondo",
    "k": "rf",
    "g": "RF corto plazo",
-   "v": 16186.99
+   "v": 16186.99,
+   "r3": 3.05,
+   "r5": 1.45
   },
   {
    "n": "Buy & Hold Luxembourg 2 (monetario)",
    "t": "Fondo",
    "k": "rf",
    "g": "Monetario",
-   "v": 5174.64
+   "v": 5174.64,
+   "r3": 2.79,
+   "r5": 2.28
   },
   {
    "n": "Fidelity S&P 500 Index (EUR)",
    "t": "Fondo",
    "k": "rv",
    "g": "EEUU",
-   "v": 1164.45
+   "v": 1164.45,
+   "r3": 18.13,
+   "r5": 11.76
   },
   {
    "n": "Renta 4 Renta Fija 6 Meses",
    "t": "Fondo",
    "k": "rf",
    "g": "Monetario",
-   "v": 1000.0
+   "v": 1000.0,
+   "r3": 2.84,
+   "r5": 2.24
   },
   {
    "n": "Fidelity S&P 500 Index (EUR cubierto)",
    "t": "Fondo",
    "k": "rv",
    "g": "EEUU",
-   "v": 648.1
+   "v": 648.1,
+   "r3": 14.67,
+   "r5": 7.85
   },
   {
    "n": "Vanguard Global Stock Index",
    "t": "Fondo",
    "k": "rv",
    "g": "Global",
-   "v": 608.19
+   "v": 608.19,
+   "r3": 17.21,
+   "r5": 10.94
   },
   {
    "n": "Vanguard Emerging Markets Stock Index",
    "t": "Fondo",
    "k": "rv",
    "g": "Emergentes",
-   "v": 586.66
+   "v": 586.66,
+   "r3": 17.49,
+   "r5": 7.29
   },
   {
    "n": "Fidelity MSCI World Index",
    "t": "Fondo",
    "k": "rv",
    "g": "Global",
-   "v": 440.82
+   "v": 440.82,
+   "r3": 17.22,
+   "r5": 10.97
   },
   {
    "n": "Amundi MSCI EMU ESG",
    "t": "Fondo",
    "k": "rv",
    "g": "Europa",
-   "v": 202.18
+   "v": 202.18,
+   "r3": 15.02,
+   "r5": 9.82
   },
   {
    "n": "Cardumen Opportunity Fund I",

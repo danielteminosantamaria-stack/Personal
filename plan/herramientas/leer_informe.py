@@ -33,6 +33,20 @@ CLAS = [
     ("CARDUMEN OPPORTUNITY", "Cardumen Opportunity Fund I", "cr", "Capital riesgo"),
     ("CARDUMEN DEEPTECH", "Cardumen DeepTech Fund II", "cr", "Capital riesgo"),
 ]
+# rentabilidad anualizada a 3 y 5 años (%) que da Fondotop (Morningstar) en Tus fondos y planes > Rentabilidad, leída el 27/12/2026.
+# Los ETF no aparecen ahí y los fondos de capital riesgo aún no tienen 3 años; esos quedan sin dato.
+RENT_FECHA = "27/12/2026"
+RENT = {
+    "Renta 4 Renta Fija 6 Meses": [2.84, 2.24],
+    "Renta 4 Renta Fija R": [3.05, 1.45],
+    "Buy & Hold Luxembourg 2 (monetario)": [2.79, 2.28],
+    "Fidelity S&P 500 Index (EUR)": [18.13, 11.76],
+    "Fidelity S&P 500 Index (EUR cubierto)": [14.67, 7.85],
+    "Vanguard Global Stock Index": [17.21, 10.94],
+    "Vanguard Emerging Markets Stock Index": [17.49, 7.29],
+    "Fidelity MSCI World Index": [17.22, 10.97],
+    "Amundi MSCI EMU ESG": [15.02, 9.82],
+}
 # coste aportado de los fondos de capital riesgo (el informe no lo trae)
 COSTES = {"Cardumen Opportunity Fund I": 19600, "Cardumen DeepTech Fund II": 13000}
 PLAN_DEFECTO = [
@@ -155,6 +169,8 @@ def main(ruta):
     for p in pos:
         if p["n"] in COSTES:
             p["c"] = COSTES[p["n"]]
+        if p["n"] in RENT:
+            p["r3"], p["r5"] = RENT[p["n"]]
     total = round(sum(p["v"] for p in pos), 2)
     tt = re.search(r"PATRIMONIO TOTAL\s+(\d[\d.]*,\d+)", t[0])
     if tt and abs(num(tt.group(1)) - total) > 1:
