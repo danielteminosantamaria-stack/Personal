@@ -20,10 +20,11 @@ window.PlanPlanificacion = function (U) {
   function pctCol(p, hi, mid) { return p > hi ? "var(--rd)" : p > mid ? "var(--am)" : "var(--gnd)"; }
 
   // ---------- estado (se guarda solo en este navegador) ----------
-  var S0 = store("plan_split", {});
+  var S0 = store("plan_split", {}), H0 = store("plan_hip27", null);
+  if (H0 && H0.v === 1) S0 = { capA: H0.capA, plazoA: H0.plazoA, capB: H0.cap, plazoB: H0.plazo, tae: H0.tae };
   var ST = { capA: S0.capA != null ? S0.capA : 100000, plazoA: S0.plazoA || 5, capB: S0.capB != null ? S0.capB : 150000, plazoB: S0.plazoB || 25, tae: S0.tae || 3 };
   function cuotaA() { return ST.capA === 0 ? 0 : Math.ceil(ST.capA / (ST.plazoA * 12)); }
-  function persistST() { save("plan_split", ST); }
+  function persistST() { save("plan_split", ST); var H = store("plan_hip27", null); if (H && H.v === 1) { H.capA = ST.capA; H.plazoA = ST.plazoA; H.cap = ST.capB; H.plazo = ST.plazoB; H.tae = ST.tae; save("plan_hip27", H); } }
   var CATS = [
     { id: "rest", icon: "🍽", name: "Restaurantes", real: 327, color: "#D85A30" },
     { id: "viaj", icon: "✈", name: "Viajes", real: 652, color: "#185FA5" },

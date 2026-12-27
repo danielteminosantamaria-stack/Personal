@@ -166,7 +166,8 @@ window.PlanPatrimonio = function (U) {
   }
 
   /* ------------------------------------------------------------------ página */
-  var TABS = [["resumen", "Resumen"], ["posiciones", "Posiciones"], ["aportaciones", "Aportaciones y proyección"]];
+  var TABS = [["resumen", "Resumen"], ["posiciones", "Posiciones"], ["aportaciones", "Aportaciones y proyección"], ["futuro", "Hasta 2031"]];
+  function futuro(t) { var an = U.an && U.an(); if (an && U.S) an.cartera(t, U.S); else t.innerHTML = '<div class="card"><p style="margin:0">Faltan los datos mensuales para proyectar.</p></div>'; }
   function page(app, sub) {
     var key = TABS.some(function (x) { return x[0] === sub; }) ? sub : "resumen";
     app.innerHTML = head("Patrimonio", "Mi patrimonio real", "Tu cartera de Renta 4 en un solo sitio, a " + FECHA + ", a valor de mercado.") +
@@ -174,7 +175,7 @@ window.PlanPatrimonio = function (U) {
       '<div class="rowx" style="margin:0 0 12px;justify-content:flex-end" id="ptog">' + tipoCr() + '</div><div id="ptab"></div>' +
       '<p class="foot">Datos del informe completo del portal de Renta 4 a ' + FECHA + ' (archivo datos.cartera.js, no se actualizan solos). Orientativo, no es asesoramiento personalizado.</p>';
     var h = document.getElementById("ptab");
-    function go() { CH.tipOn(); ({ resumen: resumen, posiciones: posiciones, aportaciones: proy })[key](h); }
+    function go() { CH.tipOn(); ({ resumen: resumen, posiciones: posiciones, aportaciones: proy, futuro: futuro })[key](h); }
     document.getElementById("ptog").addEventListener("click", function (e) { var c = e.target.getAttribute && e.target.getAttribute("data-cr"); if (!c) return; var s = sty(); s.cr = c; save("plan_dash", s); document.getElementById("ptog").innerHTML = tipoCr(); go(); });
     go();
   }

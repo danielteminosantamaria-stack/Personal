@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null, PN = null, PH = null, PT = null, PY = null;
+  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null, PN = null, PH = null, PT = null, PY = null, AN = null;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function grp(t) { return t.replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function eur(v, d) { var t = Math.abs(v).toFixed(d || 0).split("."); return (v < 0 && +Math.abs(v).toFixed(d || 0) ? "-" : "") + grp(t[0]) + (t[1] ? "," + t[1] : "") + " €"; }
@@ -12,7 +12,7 @@
   function prog(l, v, mx, col, right) { var p = mx ? Math.max(0, Math.min(100, v / mx * 100)) : 0; return '<div class="prg"><div class="pt"><span>' + l + "</span><em>" + right + '</em></div><div class="t"><span style="width:' + p.toFixed(1) + "%;background:" + col + '"></span></div></div>'; }
 
   function pmInit() {
-    var U = function () { return { esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM }; };
+    var U = function () { return { esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM, an: function () { return AN; } }; };
     if (!PM && window.PlanMeses) PM = window.PlanMeses({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save });
     SM = PM && D.mes ? PM.derive(D.mes) : null;
     if (!PM) return;
@@ -21,6 +21,7 @@
     if (!PH && window.PlanHerramientas) PH = window.PlanHerramientas(U());
     if (!PP && window.PlanPlanificacion) PP = window.PlanPlanificacion(U());
     if (!PY && window.PlanProyeccion) PY = window.PlanProyeccion(U());
+    if (!AN && PY && window.PlanAnos) AN = window.PlanAnos(U(), PY);
   }
   function sinDatos(t) { app.innerHTML = '<div class="card"><p style="margin:0">' + t + "</p></div>"; }
 
@@ -86,6 +87,7 @@
   // ---------- el resto de secciones ----------
   function viviendaPage(sub) { pmInit(); if (PP) PP.vivienda(app, sub, function () {}); else sinDatos("No se ha podido cargar la página de vivienda."); }
   function proyeccionPage(sub) { pmInit(); if (PY && SM) PY.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección."); }
+  function anosPage(sub) { pmInit(); if (AN && SM) AN.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección por años."); }
   function patrimonioPage(sub) { pmInit(); if (PT) PT.page(app, sub); else sinDatos("No se ha podido cargar la página de patrimonio."); }
   function futuroPage(sub) { pmInit(); if (PH) PH.page(app, sub, {}); else sinDatos("No se ha podido cargar la página de futuro."); }
 
@@ -93,7 +95,7 @@
     if (!D) return;
     var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "";
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
-    ({ resumen: resumen, vivienda: viviendaPage, proyeccion: proyeccionPage, patrimonio: patrimonioPage,
+    ({ resumen: resumen, vivienda: viviendaPage, proyeccion: proyeccionPage, anos: anosPage, patrimonio: patrimonioPage,
       jubilacion: function () { location.replace("#/"); }, herramientas: function () { location.replace("#/"); }, futuro: function () { location.replace("#/"); }, cartera: function () { location.replace("#/patrimonio"); } }[h] || home)(parts[1]);
     window.scrollTo(0, 0);
   }
