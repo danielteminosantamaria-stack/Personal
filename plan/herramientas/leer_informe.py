@@ -84,6 +84,13 @@ PLAN_DEFECTO = [
         "p": "Vanguard Emerging Markets Stock Index"
     },
     {
+        "n": "Vanguard Global Stock Index",
+        "k": "rv",
+        "v": 50,
+        "f": "50 € al mes",
+        "p": "Vanguard Global Stock Index"
+    },
+    {
         "n": "Renta 4 Renta Fija 6 Meses (monetario)",
         "k": "rf",
         "v": 1000,
@@ -94,7 +101,7 @@ PLAN_DEFECTO = [
         "n": "Fondo de emergencia (efectivo)",
         "k": "ef",
         "v": 300,
-        "f": "300 € al mes"
+        "f": "300 € al mes, a saldo"
     }
 ]
 
