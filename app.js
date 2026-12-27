@@ -16,7 +16,7 @@
     var ex = TR.ex, up = ex.filter(function (e) { return e.obj[4] != null && e.obj[0] != null && e.obj[4] > e.obj[0]; }).length;
     var tot = MN.desayuno.length + MN.comida.length + MN.cena.length + MN.snack.length;
     app.innerHTML = '<div class="home"><h1>Panel personal</h1><p class="sub">Finanzas a largo plazo, entrenamiento y menús, con los datos de tu Drive.</p><div class="cards">' +
-      '<a class="card" href="#/finanzas"><b>Finanzas</b><span class="big">' + eur(ing - gas) + '</span><p class="muted small">Diferencia media mensual entre ingresos y gastos (ene a sep 2026). Simuladores de hipoteca y jubilación.</p></a>' +
+      '<a class="card" href="#/finanzas"><b>Finanzas</b><span class="big">' + eur(ing - gas) + '</span><p class="muted small">Diferencia media mensual entre ingresos y gastos (ene a sep 2026). Simulador de hipoteca.</p></a>' +
       '<a class="card" href="#/entrenamiento"><b>Entrenamiento</b><span class="big">' + ex.length + ' ejercicios</span><p class="muted small">' + esc(TR.plan) + '. ' + up + ' con subida de peso programada.</p></a>' +
       '<a class="card" href="#/menus"><b>Menús</b><span class="big">' + tot + ' recetas</span><p class="muted small">Catálogo por toma con macros y compositor del día frente a tu objetivo.</p></a></div>' +
       foot("Repositorio privado. Los datos proceden de tus hojas de Drive y se actualizan cuando se vuelven a cargar.") + "</div>";
@@ -40,24 +40,13 @@
       '<h1 style="margin-top:30px;font-size:22px">Planificación a largo plazo</h1>' +
       '<div class="grid2"><section class="card"><h2>Piso 17G: financiación</h2><p class="muted small">' + esc(p.regimen) + ". Contrato firmado el " + esc(p.firma) + ". Entrega prevista: " + esc(p.entrega) + ". Efectivo disponible: " + eur(p.efectivo) + ".</p>" +
       '<div class="form"><div><label for="hi">Importe de la hipoteca (€)</label><input id="hi" inputmode="decimal" value="' + p.hipoteca + '"></div><div><label for="hy">Plazo (años)</label><input id="hy" inputmode="decimal" value="25"></div><div><label for="hr">Tipo de interés anual (%)</label><input id="hr" inputmode="decimal" value="2,5"></div></div>' +
-      '<div class="result" id="hout"></div><p class="muted small">El plazo y el tipo son supuestos editables, no datos de una oferta. El colchón parte de tu cálculo (' + eur(p.colchon) + " con " + eur(p.hipoteca) + " de hipoteca) y se mueve euro a euro con el importe.</p></section>" +
-      '<section class="card"><h2>Jubilación en ' + esc(FIN.jubilacion.destino) + '</h2><p class="muted small">Edad actual ' + FIN.jubilacion.edadActual + ", objetivo de retiro " + FIN.jubilacion.edadRetiro + ". Resultado en euros de hoy (descontada la inflación).</p>" +
-      '<div class="form"><div><label for="ja">Capital invertido hoy (€)</label><input id="ja" inputmode="decimal" value="0"></div><div><label for="jm">Aportación mensual (€)</label><input id="jm" inputmode="decimal" value="500"></div><div><label for="jr">Rentabilidad anual (%)</label><input id="jr" inputmode="decimal" value="5"></div><div><label for="jf">Inflación anual (%)</label><input id="jf" inputmode="decimal" value="2"></div><div><label for="je">Edad de retiro</label><input id="je" inputmode="decimal" value="' + FIN.jubilacion.edadRetiro + '"></div></div>' +
-      '<div class="result" id="jout"></div><p class="muted small">Capital y aportación son supuestos tuyos de partida, edítalos. Renta mensual con la regla del 4% anual. Es una proyección, no una garantía.</p></section></div>' +
-      '<div class="note">Tu objetivo para Grecia depende de cuánto puedas aportar mientras sigues pagando la vivienda. Prueba cuánto cambia el resultado con 300, 500 o 800 € al mes.</div>';
+      '<div class="result" id="hout"></div><p class="muted small">El plazo y el tipo son supuestos editables, no datos de una oferta. El colchón parte de tu cálculo (' + eur(p.colchon) + " con " + eur(p.hipoteca) + " de hipoteca) y se mueve euro a euro con el importe.</p></section></div>";
     function mort() {
       var P = val("hi"), n = val("hy") * 12, r = val("hr") / 100 / 12, cuota = r ? P * r / (1 - Math.pow(1 + r, -n)) : (n ? P / n : 0);
       document.getElementById("hout").innerHTML = "Cuota mensual: <b>" + eur(cuota, 0) + "</b> · Intereses totales: " + eur(cuota * n - P) + " · Colchón tras la escritura: " + eur(p.colchon + (P - p.hipoteca)) + " · Cuota sobre ingresos medios: " + Math.round(cuota / (ing / c) * 100) + " %";
     }
-    function jub() {
-      var K = val("ja"), A = val("jm"), nom = val("jr") / 100, inf = val("jf") / 100, ed = val("je"), rr = (1 + nom) / (1 + inf) - 1, rm = Math.pow(1 + rr, 1 / 12) - 1;
-      function fv(age) { var n = Math.max(0, (age - FIN.jubilacion.edadActual) * 12); return K * Math.pow(1 + rm, n) + (rm ? A * (Math.pow(1 + rm, n) - 1) / rm : A * n); }
-      var cap = fv(ed), rows = [40, 50, 60, ed].filter(function (a, i, x) { return a > FIN.jubilacion.edadActual && x.indexOf(a) === i; }).sort(function (a, b) { return a - b; }).map(function (a) { return "<tr><td>" + a + ' años</td><td class="num">' + eur(fv(a)) + "</td></tr>"; }).join("");
-      document.getElementById("jout").innerHTML = "Capital a los " + ed + ": <b>" + eur(cap) + "</b> · Renta mensual al 4%: <b>" + eur(cap * 0.04 / 12) + '</b><div class="table-wrap" style="margin-top:8px"><table><tbody>' + rows + "</tbody></table></div>";
-    }
     ["hi", "hy", "hr"].forEach(function (id) { document.getElementById(id).addEventListener("input", mort); });
-    ["ja", "jm", "jr", "jf", "je"].forEach(function (id) { document.getElementById(id).addEventListener("input", jub); });
-    mort(); jub();
+    mort();
   }
 
   // ---------- entrenamiento ----------

@@ -87,7 +87,7 @@
   function viviendaPage(sub) { pmInit(); if (PP) PP.vivienda(app, sub, function () {}); else sinDatos("No se ha podido cargar la página de vivienda."); }
   function proyeccionPage(sub) { pmInit(); if (PY && SM) PY.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección."); }
   function patrimonioPage(sub) { pmInit(); if (PT) PT.page(app, sub); else sinDatos("No se ha podido cargar la página de patrimonio."); }
-  function futuroPage(sub) { pmInit(); if (PH) PH.page(app, sub, { jubilacion: function (host) { if (PN) { PN.jubilacion(host); var ph = host.querySelector(".phead"); if (ph) ph.parentNode.removeChild(ph); } } }); else sinDatos("No se ha podido cargar la página de futuro."); }
+  function futuroPage(sub) { pmInit(); if (PH) PH.page(app, sub, {}); else sinDatos("No se ha podido cargar la página de futuro."); }
 
   function route() {
     if (!D) return;

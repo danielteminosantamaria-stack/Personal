@@ -108,7 +108,7 @@ window.PlanHerramientas = function (U) {
   /* ---------------------------------------------------------------- ¿Y SI...? */
   function quesi(host) {
     if (!hasP) { host.innerHTML = '<div class="card"><p class="muted">Faltan los datos mensuales de la hoja.</p></div>'; return; }
-    var J = { edad: D.jubilacion.edadRetiro }, rr = store("plan_rent", 0), n0 = D.jubilacion.edadActual, anos = Math.max(1, J.edad - n0), r = (typeof rr === "number" ? rr : 0) / 100, rm = Math.pow(1 + r, 1 / 12) - 1;
+    var rr = store("plan_rent", 0), anos = 10, r = (typeof rr === "number" ? rr : 0) / 100, rm = Math.pow(1 + r, 1 / 12) - 1;
     var gr = [], pct = {}, extra = 0, total = 0;
     S.grupos.forEach(function (g, gi) { if (g === "Vivienda y hogar") return; var av = sum(S.gt[gi].slice(0, c)) / c; if (av >= 10) { gr.push({ g: g, av: av }); pct[g] = 0; total += av; } });
     host.innerHTML = '<div class="card"><div class="chead"><h2>Mueve tus gastos y mira el efecto</h2><div class="ctl"><button class="btn ghost" data-p="rec" type="button">Recortar un 10 % lo no esencial</button><button class="btn ghost" data-p="cero" type="button">Dejar como está</button></div></div><p class="muted small" style="margin:0 0 8px">Cada barra es el gasto medio mensual de ese grupo (enero a ' + S.M.meses[c - 1].toLowerCase() + '). Arrastra para subirlo o bajarlo. La vivienda no se toca: son compromisos fijos. Lo que ahorras se supone invertido.</p><div id="qs"></div>' +
@@ -121,7 +121,7 @@ window.PlanHerramientas = function (U) {
       gr.forEach(function (x, i) { var p = +document.getElementById("q" + i).value; pct[x.g] = p; var d = -x.av * p / 100; ahorro += d; document.getElementById("qv" + i).textContent = (p > 0 ? "+" : "") + p + " %"; rows.push({ n: x.g, d: d, p: p, av: x.av }); });
       var inv = ahorro + extra, ing = sum(S.ing.slice(0, c)) / c, base = sum(S.si.slice(0, c)) / c, tasa0 = ing ? base / ing * 100 : 0, tasa1 = ing ? (base + inv) / ing * 100 : 0;
       var g = Math.pow(1 + rm, anos * 12), cap = rm ? inv * (g - 1) / rm : inv * anos * 12;
-      document.getElementById("qk").innerHTML = CH.kp("Ahorro extra al mes", eur(inv), inv >= 0 ? "pos" : "neg", eur(inv * 12) + " al año") + CH.kp("Tasa de ahorro", pc(tasa1), "", "antes " + pc(tasa0)) + CH.kp("Capital extra a los " + (J.edad || 65), eur(cap), cap >= 0 ? "pos" : "neg", (r ? "supuesto: " + pc(r * 100, 1) + " anual real" : "solo lo ahorrado, sin rentabilidad")) + CH.kp("Renta mensual extra", eur(cap * 0.04 / 12), "", "con el 4 % de retirada");
+      document.getElementById("qk").innerHTML = CH.kp("Ahorro extra al mes", eur(inv), inv >= 0 ? "pos" : "neg", eur(inv * 12) + " al año") + CH.kp("Tasa de ahorro", pc(tasa1), "", "antes " + pc(tasa0)) + CH.kp("Capital extra en " + anos + " años", eur(cap), cap >= 0 ? "pos" : "neg", (r ? "supuesto: " + pc(r * 100, 1) + " anual real" : "solo lo ahorrado, sin rentabilidad"));
       document.getElementById("qtb-b").innerHTML = table(["Grupo", "Gasto medio", "Cambio", "Efecto al mes"], rows.map(function (x) { return [esc(x.n), eur(x.av), (x.p > 0 ? "+" : "") + x.p + " %", '<span class="' + (x.d > 0.5 ? "pos" : x.d < -0.5 ? "neg" : "") + '">' + (x.d > 0 ? "+" : "") + eur(x.d) + "</span>"]; }).concat(extra ? [["Inversión extra", "", "", '<span class="pos">+' + eur(extra) + "</span>"]] : []).concat([["<b>Total</b>", "<b>" + eur(total) + "</b>", "", "<b>" + (inv > 0 ? "+" : "") + eur(inv) + "</b>"]]));
       var metas = metasList(), hoy = new Date();
       document.getElementById("qob-b").innerHTML = metas.length ? table(["Objetivo", "Antes", "Con el cambio", "Adelantas"], metas.map(function (m) { var a = monthsTo(m), m2 = { n: m.n, meta: m.meta, actual: m.actual, mes: Math.max(0, m.mes + inv), rent: m.rent }, b = monthsTo(m2); return [esc(m.n), a == null ? "no llegas" : fdate(addMonths(hoy, a)), b == null ? "no llegas" : fdate(addMonths(hoy, b)), a != null && b != null ? '<span class="' + (a - b > 0 ? "pos" : "") + '">' + (a - b > 0 ? dur(a - b) : "nada") + "</span>" : (b != null ? "pasa a llegar" : "-")]; })) : '<p class="muted">No hay objetivos definidos.</p>';
@@ -133,32 +133,30 @@ window.PlanHerramientas = function (U) {
 
   /* ---------------------------------------------------------------- HITOS */
   function hitos(host) {
-    var hoy = new Date(), P = D.piso, sp = store("plan_split", {}), pA = sp.plazoA || 5, pB = sp.plazoB || 25, J = D.jubilacion;
+    var hoy = new Date(), P = D.piso, sp = store("plan_split", {}), pA = sp.plazoA || 5, pB = sp.plazoB || 25;
     var m = /(\d)\D*trimestre de (\d{4})/i.exec(P.entrega || ""), ent = m ? new Date(+m[2], +m[1] * 3 - 1, 1) : new Date(2028, 2, 1);
     var it = [
       { d: new Date(2027, 9, 1), n: "Última mensualidad de obra", t: "24 mensualidades desde noviembre de 2025", c: CAT[1] },
       { d: ent, n: "Entrega del piso y escritura", t: esc(P.entrega) + ". IVA y gastos de escritura", c: CAT[0] },
       { d: addMonths(ent, pA * 12), n: "Fin de la devolución del tramo A", t: "Préstamo familiar a " + pA + " años, tipo 0 %", c: CAT[2] },
-      { d: addMonths(ent, pB * 12), n: "Hipoteca pagada", t: "Tramo B a " + pB + " años", c: CAT[5] },
-      { d: new Date(hoy.getFullYear() + J.edadRetiro - J.edadActual, 0, 1), n: "Retiro a los " + J.edadRetiro + " años", t: "Jubilación en " + esc(J.destino) + " (aprox.)", c: GR }
+      { d: addMonths(ent, pB * 12), n: "Hipoteca pagada", t: "Tramo B a " + pB + " años", c: CAT[5] }
     ];
     metasList().forEach(function (g) { var n = monthsTo(g); if (n != null) it.push({ d: addMonths(hoy, n), n: g.n, t: "Objetivo, a tu ritmo actual", c: CAT[6] }); });
     it.sort(function (a, b) { return a.d - b.d; });
     var fin = it[it.length - 1].d, tot = Math.max(1, (fin - hoy) / 2629800000);
-    host.innerHTML = '<div class="card"><div class="chead"><h2>Próximos hitos</h2></div><p class="muted small" style="margin:0 0 10px">Fechas calculadas con tus datos: la ficha del piso, el split de la hipoteca y tus objetivos. El retiro es aproximado (año de calendario).</p><div class="hit">' +
+    host.innerHTML = '<div class="card"><div class="chead"><h2>Próximos hitos</h2></div><p class="muted small" style="margin:0 0 10px">Fechas calculadas con tus datos: la ficha del piso, el split de la hipoteca y tus objetivos.</p><div class="hit">' +
       it.map(function (x) { var meses = (x.d - hoy) / 2629800000, past = meses <= 0; return '<div class="hi' + (past ? " pas" : "") + '"><i style="background:' + x.c + '"></i><div class="hm"><b>' + esc(x.n) + "</b><span>" + x.t + '</span></div><div class="hd"><b>' + fdate(x.d) + "</b><span>" + (past ? "ya pasó" : "dentro de " + dur(meses)) + '</span></div><div class="ht"><span style="left:' + Math.min(100, Math.max(0, meses / tot * 100)).toFixed(1) + "%;background:" + x.c + '"></span></div></div>'; }).join("") + "</div></div>";
   }
 
   /* ---------------------------------------------------------------- PÁGINA */
-  var TABS = [["objetivos", "Objetivos y fechas"], ["jubilacion", "Jubilación"], ["prevision", "Año y gastos"]], ALIAS = { hitos: "objetivos", quesi: "prevision" };
+  var TABS = [["objetivos", "Objetivos y fechas"], ["prevision", "Año y gastos"]], ALIAS = { hitos: "objetivos", quesi: "prevision" };
   function page(app, sub, ext) {
     sub = ALIAS[sub] || sub;
     var key = TABS.some(function (t) { return t[0] === sub; }) ? sub : "objetivos";
-    app.innerHTML = head("Futuro", "Objetivos, jubilación y año", "Cuándo llegas a cada meta, la jubilación y cómo cerrarás el año. Parte de tus datos reales y no supone rentabilidades: puedes poner una tú si quieres probar.") +
+    app.innerHTML = head("Futuro", "Objetivos y año", "Cuándo llegas a cada meta y cómo cerrarás el año. Parte de tus datos reales y no supone rentabilidades: puedes poner una tú si quieres probar.") +
       '<div class="mtabs" role="tablist">' + TABS.map(function (t) { return '<a role="tab" href="#/futuro/' + t[0] + '" class="' + (t[0] === key ? "on" : "") + '" aria-selected="' + (t[0] === key) + '">' + t[1] + "</a>"; }).join("") + '</div><div id="htab"></div>' +
       '<p class="foot">Cálculos orientativos con tus datos y supuestos editables. No es asesoramiento personalizado.</p>';
     var h = document.getElementById("htab");
-    if (key === "jubilacion") { (ext && ext.jubilacion ? ext.jubilacion : objetivos)(h); return; }
     h.innerHTML = '<div id="hA"></div><div id="hB" style="margin-top:14px"></div>';
     var A = document.getElementById("hA"), B = document.getElementById("hB");
     if (key === "objetivos") { objetivos(A); hitos(B); } else { prevision(A); quesi(B); }
