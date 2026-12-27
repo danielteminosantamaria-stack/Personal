@@ -115,31 +115,47 @@ window.PlanPatrimonio = function (U) {
   /* ------------------------------------------------------------------ APORTACIONES */
   function rentaComp() { var r = store("plan_rent", 0); return typeof r === "number" ? r : 0; }
   function proy(t) {
-    var K = byK(), ap = PLAN.rv + PLAN.rf + PLAN.ef, P = store("plan_dproy2", { anos: 10 }), S = U.S, hasP = !!(S && S.hasP), M = hasP ? S.M : null, nm = hasP ? Object.keys(M.ahorro) : [], aport = hasP ? sum(M.ahorro[nm[0]].slice(0, S.ult)) + sum(M.ahorro[nm[nm.length - 1]].slice(0, S.ult)) : 0;
-    t.innerHTML = card("ap1", "Tu plan de aportaciones", "", "Las aportaciones semanales se pasan a mes multiplicando por 52 y dividiendo entre 12. Órdenes periódicas con cargo a cuenta desde el 07/12/2026.") +
-      '<div class="card"><div class="chead"><h2>Cuánto tendrás si sigues así</h2></div><div class="form">' + field("dp-a", "Años", P.anos) + field("dp-r", "Rentabilidad real anual (%)", rentaComp()) + "</div>" +
-      '<p class="muted small cn" style="margin:6px 0 0">Por defecto es 0 %: solo cuenta lo que ahorras, en euros de hoy. Si pones otro porcentaje es un supuesto tuyo, no una previsión. Se aplica a renta variable, renta fija y capital riesgo. El efectivo no rinde. Cardumen no recibe aportaciones nuevas.</p></div>' +
-      '<div class="kpis" id="pk"></div>' + card("pc", "Evolución") + card("pt", "Por plazos");
-    var pl = '<div class="kpis" style="margin-top:0">' + CH.kp("Al mes", eur(ap), "", eur(ap * 12) + " al año") + CH.kp("Renta variable", eur(PLAN.rv), "", pc(PLAN.rv / ap * 100, 0) + " del total") + CH.kp("Renta fija a 6 meses", eur(PLAN.rf), "", pc(PLAN.rf / ap * 100, 0) + " del total") + CH.kp("Fondo de emergencia", eur(PLAN.ef), "", pc(PLAN.ef / ap * 100, 0) + " del total") + (hasP ? CH.kp("Ya aportado en 2026", eur(aport), "", "cartera y emergencia, según tu hoja") : "") + "</div>";
-    document.getElementById("ap1-b").innerHTML = pl + table(["Destino", "Importe al mes"], C.plan.map(function (x) { return [esc(x.n), eur(x.v)]; }), '<tfoot><tr><th>Total</th><th class="num">' + eur(ap) + "</th></tr></tfoot>");
-    function sim(a, r) {
-      var rm = Math.pow(1 + r / 100, 1 / 12) - 1, b = { rv: K.rv, rf: K.rf, cr: K.cr, ef: K.ef }, out = [tt2(b)], m, c = { rv: PLAN.rv, rf: PLAN.rf, ef: PLAN.ef };
-      for (m = 1; m <= a * 12; m++) { b.rv = b.rv * (1 + rm) + c.rv; b.rf = b.rf * (1 + rm) + c.rf; b.cr = b.cr * (1 + rm); b.ef += c.ef; out.push(tt2(b)); }
-      return out;
+    var P = store("plan_dproy3", { anos: 10, modo: "5" }), ap = PLAN.rv + PLAN.rf + PLAN.ef, S = U.S, hasP = !!(S && S.hasP), M = hasP ? S.M : null, nm = hasP ? Object.keys(M.ahorro) : [], aport = hasP ? sum(M.ahorro[nm[0]].slice(0, S.ult)) + sum(M.ahorro[nm[nm.length - 1]].slice(0, S.ult)) : 0;
+    function byName(n) { var r = null; POS.forEach(function (p) { if (p.n === n) r = p; }); return r; }
+    function tasa(p, modo) { if (!p || modo === "0") return 0; var r3 = p.r3, r5 = p.r5; if (modo === "3") return r3 != null ? r3 : 0; return r5 != null ? r5 : (r3 != null ? r3 : 0); }
+    function pots(modo) {
+      var o = [], ef = 0;
+      POS.forEach(function (p) { if (p.k === "ef") ef += val(p); else o.push({ n: p.n, b: val(p), r: p.k === "cr" ? 0 : tasa(p, modo), c: 0, ap: 0 }); });
+      o.push({ n: "Efectivo", b: ef, r: 0, c: 0, ap: 0, ef: 1 });
+      C.plan.forEach(function (x) { var q = null; o.forEach(function (z) { if (x.p ? z.n === x.p : z.ef && x.k === "ef") q = z; }); if (q) q.c += x.v; });
+      return o;
     }
-    function tt2(b) { return b.rv + b.rf + b.cr + b.ef; }
+    function sim(anos, modo) {
+      var o = pots(modo), out = [], m, tot0 = sum(o.map(function (z) { return z.b; }));
+      out.push(tot0);
+      o.forEach(function (z) { z.g = Math.pow(1 + z.r / 100, 1 / 12) - 1; });
+      for (m = 1; m <= anos * 12; m++) { o.forEach(function (z) { z.b = z.b * (1 + z.g) + z.c; z.ap += z.c; }); out.push(sum(o.map(function (z) { return z.b; }))); }
+      sim.last = o; return out;
+    }
+    var modos = [["5", "A 5 años"], ["3", "A 3 años"], ["0", "Sin rentabilidad"]];
+    t.innerHTML = card("ap1", "Tu plan de aportaciones real", "", "Los pagos semanales se pasan a mes multiplicando por 52 y dividiendo entre 12. Órdenes periódicas con cargo a cuenta desde el 07/12/2026.") +
+      '<div class="card"><div class="chead"><h2>Cuánto tendrás si sigues así</h2><div class="ctl"><div class="seg" role="group">' + modos.map(function (m) { return '<button type="button" class="' + (P.modo === m[0] ? "on" : "") + '" data-m="' + m[0] + '">' + m[1] + "</button>"; }).join("") + '</div></div></div><div class="form">' + field("dp-a", "Años", P.anos) + "</div>" +
+      '<p class="muted small cn" style="margin:6px 0 0">Cada aportación crece con la rentabilidad anualizada que ha tenido su propio producto (la de los últimos 5 años, o la de 3 si lo eliges). Lo que ya tienes también crece con la de su producto; el efectivo y Cardumen, al 0 %. Son rentabilidades pasadas en euros, sin impuestos: no se repetirán igual. Si un producto no tiene dato, rinde 0 %.</p></div>' +
+      '<div class="kpis" id="pk"></div>' + card("pc", "Evolución") + card("pt", "Por plazos") + card("pp", "Producto a producto");
+    var pl = '<div class="kpis" style="margin-top:0">' + CH.kp("Al mes", eur(ap), "", eur(ap * 12) + " al año") + CH.kp("Renta variable", eur(PLAN.rv), "", pc(PLAN.rv / ap * 100, 0) + " del total") + CH.kp("Renta fija a 6 meses", eur(PLAN.rf), "", pc(PLAN.rf / ap * 100, 0) + " del total") + CH.kp("Fondo de emergencia", eur(PLAN.ef), "", pc(PLAN.ef / ap * 100, 0) + " del total") + (hasP ? CH.kp("Ya aportado en 2026", eur(aport), "", "cartera y emergencia, según tu hoja") : "") + "</div>";
+    function rfmt(r) { return r != null ? pc(r) : "n.d."; }
+    document.getElementById("ap1-b").innerHTML = pl + table(["Producto", "Frecuencia", "Al mes", "Rent. 3 años", "Rent. 5 años"], C.plan.map(function (x) { var p = x.p ? byName(x.p) : null; return [esc(x.n), esc(x.f || ""), eur(x.v), p ? rfmt(p.r3) : "0,0%", p ? rfmt(p.r5) : "0,0%"]; }), '<tfoot><tr><th colspan="2">Total</th><th class="num">' + eur(ap) + '</th><th class="num"></th><th class="num"></th></tr></tfoot>');
     function run() {
-      P.anos = Math.max(1, Math.min(40, Math.round(num("dp-a")) || 10)); var r = num("dp-r"); save("plan_dproy2", P); save("plan_rent", r);
-      var base = sim(P.anos, 0), con = sim(P.anos, r), n = P.anos * 12, hoy = tt2(K);
-      document.getElementById("pk").innerHTML = CH.kp("Hoy", eur(hoy), "", "patrimonio real") + CH.kp("Aportarás", eur(ap * n), "", "en " + P.anos + " años") + CH.kp("Sin rentabilidad", eur(base[n]), "pos", "lo que habrá solo con lo ahorrado") + (r ? CH.kp("Con " + pc(r) + " real", eur(con[n]), "pos", "supuesto tuyo: " + eur(con[n] - base[n]) + " más") : "");
+      P.anos = Math.max(1, Math.min(40, Math.round(num("dp-a")) || 10)); save("plan_dproy3", P);
+      var base = sim(P.anos, "0"), con = sim(P.anos, P.modo), n = P.anos * 12, hoy = base[0], lbl = P.modo === "5" ? "con rentabilidad de 5 años" : "con rentabilidad de 3 años";
+      document.getElementById("pk").innerHTML = CH.kp("Hoy", eur(hoy), "", "patrimonio real") + CH.kp("Aportarás", eur(ap * n), "", "en " + P.anos + " años") + CH.kp("Sin rentabilidad", eur(base[n]), "", "solo lo ahorrado") + (P.modo !== "0" ? CH.kp("Con tus productos", eur(con[n]), "pos", eur(con[n] - base[n]) + " más, " + lbl) : "");
       var lab = [], v0 = [], v1 = [], i, st = P.anos > 15 ? 2 : 1;
       for (i = 0; i <= P.anos; i += st) { lab.push(i ? String(i) : "Hoy"); v0.push(Math.round(base[i * 12])); v1.push(Math.round(con[i * 12])); }
-      var ser = [{ n: "Solo lo ahorrado", c: "#2a5ca8", v: v0, nodots: true }]; if (r) ser.push({ n: "Con " + pc(r) + " real (supuesto)", c: "#9aa3b2", v: v1, dash: true, nodots: true });
+      var ser = [{ n: "Solo lo ahorrado", c: "#2a5ca8", v: v0, nodots: true }]; if (P.modo !== "0") ser.push({ n: "Con la rentabilidad de tus productos", c: "#a3173f", v: v1, nodots: true });
       document.getElementById("pc-b").innerHTML = CH.lines(lab, ser, { aria: "Evolución del patrimonio por años" }) + CH.legend(ser.map(function (x) { return [x.n, x.c]; })) + '<p class="muted small" style="margin:8px 0 0">El eje inferior son los años desde hoy.</p>';
-      var pts = [1, 3, 5, 10, 15, 20, 30].filter(function (a) { return a <= 40; });
-      document.getElementById("pt-b").innerHTML = table(["Plazo", "Aportado", "Solo lo ahorrado"].concat(r ? ["Con " + pc(r) + " real"] : []), pts.map(function (a) { var b0 = sim(a, 0), b1 = r ? sim(a, r) : null; return ["En " + a + (a === 1 ? " año" : " años"), eur(ap * a * 12), "<b>" + eur(b0[a * 12]) + "</b>"].concat(r ? [eur(b1[a * 12])] : []); }));
+      var pts = [1, 3, 5, 10, 15, 20, 30];
+      document.getElementById("pt-b").innerHTML = table(["Plazo", "Aportado", "Solo lo ahorrado"].concat(P.modo !== "0" ? ["Con tus productos"] : []), pts.map(function (a) { var b0 = sim(a, "0"), b1 = P.modo !== "0" ? sim(a, P.modo) : null; return ["En " + a + (a === 1 ? " año" : " años"), eur(ap * a * 12), "<b>" + eur(b0[a * 12]) + "</b>"].concat(P.modo !== "0" ? [eur(b1[a * 12])] : []); }));
+      sim(P.anos, P.modo);
+      var rows = sim.last.filter(function (z) { return z.c > 0; }).map(function (z) { var p = byName(z.n), r = z.ef ? 0 : tasa(p, P.modo); return [esc(z.n), eur(z.c), pc(r), eur(z.ap), eur(z.b)]; });
+      document.getElementById("pp-b").innerHTML = '<p class="muted small" style="margin:0 0 8px">A ' + P.anos + (P.anos === 1 ? " año" : " años") + ", solo los productos a los que aportas (incluye lo que ya tienes en cada uno).</p>" + table(["Producto", "Al mes", "Rent. usada", "Aportarás", "Valdrá"], rows);
     }
-    ["dp-a", "dp-r"].forEach(function (id) { document.getElementById(id).addEventListener("input", run); });
+    document.getElementById("dp-a").addEventListener("input", run);
+    Array.prototype.forEach.call(t.querySelectorAll(".seg button"), function (b) { b.addEventListener("click", function () { P.modo = b.getAttribute("data-m"); Array.prototype.forEach.call(t.querySelectorAll(".seg button"), function (x) { x.classList.toggle("on", x === b); }); run(); }); });
     run();
   }
 

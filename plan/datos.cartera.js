@@ -6,19 +6,45 @@ window.CARTERA = {
  "fecha": "26/12/2026",
  "plan": [
   {
-   "n": "Renta variable (250 € a la semana y 50 € al mes)",
+   "n": "Fidelity MSCI World Index",
    "k": "rv",
-   "v": 1133.33
+   "v": 541.67,
+   "f": "125 € a la semana",
+   "p": "Fidelity MSCI World Index"
   },
   {
-   "n": "Renta fija a 6 meses (fondo monetario)",
+   "n": "Fidelity S&P 500 Index (EUR)",
+   "k": "rv",
+   "v": 325,
+   "f": "75 € a la semana",
+   "p": "Fidelity S&P 500 Index (EUR)"
+  },
+  {
+   "n": "Amundi MSCI EMU ESG",
+   "k": "rv",
+   "v": 216.67,
+   "f": "50 € a la semana",
+   "p": "Amundi MSCI EMU ESG"
+  },
+  {
+   "n": "Vanguard Emerging Markets Stock Index",
+   "k": "rv",
+   "v": 50,
+   "f": "50 € al mes",
+   "p": "Vanguard Emerging Markets Stock Index"
+  },
+  {
+   "n": "Renta 4 Renta Fija 6 Meses (monetario)",
    "k": "rf",
-   "v": 1000
+   "v": 1000,
+   "f": "1.000 € al mes",
+   "p": "Renta 4 Renta Fija 6 Meses"
   },
   {
-   "n": "Fondo de emergencia",
+   "n": "Fondo de emergencia (efectivo)",
    "k": "ef",
-   "v": 300
+   "v": 300,
+   "f": "300 € al mes"
   }
  ],
  "pos": [
