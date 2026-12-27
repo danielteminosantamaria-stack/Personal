@@ -35,4 +35,8 @@ de los meses anteriores; se puede forzar con `--cerrado N`.
 
 ## Cartera real (Patrimonio)
 
-Los importes de las tres cuentas de Renta 4 están en `plan/datos.cartera.js` (fecha, posiciones y plan de aportaciones). No se actualizan solos: para refrescarlos, abre el informe completo del portal y cambia la fecha y el valor `v` de cada posición. Todas las páginas (Hoy, Patrimonio, Futuro) leen de ese archivo, así que no hay que tocar nada más.
+La cartera está en `plan/datos.cartera.js` (fecha, posiciones, plan de aportaciones, reparto geográfico y evolución del año). Se genera a partir del "Informe completo" agregado del portal de Renta 4 (PDF):
+
+    python3 plan/herramientas/leer_informe.py informePatrimonio.pdf
+
+El script comprueba que la suma de posiciones cuadra con el patrimonio total del informe, conserva el plan de aportaciones y el coste de Cardumen, y avisa si aparece una posición nueva sin clasificar (en ese caso se añade una línea en la lista CLAS del script). Después hay que subir `?v=` de `datos.cartera.js` en `plan/index.html`, probar con Playwright, commit y push. Todas las páginas (Hoy, Patrimonio, Futuro) leen de ese archivo.

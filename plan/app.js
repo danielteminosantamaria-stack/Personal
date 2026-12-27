@@ -51,7 +51,7 @@
     }
     h += '<h2 class="sec">Secciones</h2><div class="tiles">' +
       tile("#/resumen", "€", "#a3173f", "Cada mes", "Mes a mes", "ingresos, gastos, presupuesto y ahorro") +
-      tile("#/patrimonio", "◎", "#1f7a4d", "Lo que tienes", "Patrimonio", "tus tres cuentas, posiciones y aportaciones") +
+      tile("#/patrimonio", "◎", "#1f7a4d", "Lo que tienes", "Patrimonio", "tu cartera, posiciones y aportaciones") +
       tile("#/vivienda", "⌂", "#14a38b", "Compra", "Vivienda 17G", "entrega " + esc(D.piso.entrega) + ", pagos e hipoteca") +
       tile("#/futuro", "✓", "#d98a1a", "Lo que viene", "Futuro", "objetivos y fechas, jubilación en " + esc(D.jubilacion.destino) + " y cómo cerrarás el año") + "</div>";
     if (S) h += '<h2 class="sec">Ir a un mes</h2>' + PM.tabs(S, -2);

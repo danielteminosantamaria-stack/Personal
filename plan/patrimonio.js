@@ -1,5 +1,5 @@
 /* Patrimonio: dashboard de la cartera real, informe y análisis, proyección y planes de futuro.
-   Datos: informe completo del portal de Renta 4 (tres cuentas), leído el 26/12/2026. */
+   Datos: informe completo (agregado) del portal de Renta 4, leído con herramientas/leer_informe.py. */
 window.PlanPatrimonio = function (U) {
   "use strict";
   var esc = U.esc, eur = U.eur, pc = U.pc, sum = U.sum, store = U.store, save = U.save, CH = U.charts, D = U.D;
@@ -7,10 +7,8 @@ window.PlanPatrimonio = function (U) {
   var NOM = { rv: "Renta variable", rf: "Renta fija y monetario", cr: "Capital riesgo", ef: "Efectivo" };
   var ORD = ["rv", "rf", "cr", "ef"];
   var GCOL = { "EEUU": "#2a5ca8", "Global": "#00b894", "Emergentes": "#f47230", "Europa": "#8a5cc7" };
-  var CCOL = ["#2a5ca8", "#f47230", "#00b894"];
 
-  var C = window.CARTERA || { fecha: "", pos: [], plan: [] }, POS = C.pos, FECHA = C.fecha;
-  var CUENTAS = ["CONJUNTA", "CAPITALPRIVADO", "MARINA"];
+  var C = window.CARTERA || { fecha: "", pos: [], plan: [], dist: { geo: [], activo: [] }, evo: [] }, POS = C.pos, FECHA = C.fecha;
   function plk(k) { return sum(C.plan.filter(function (x) { return x.k === k; }).map(function (x) { return x.v; })); }
   var PLAN = { rv: plk("rv"), rf: plk("rf"), ef: plk("ef") };
 
@@ -25,9 +23,21 @@ window.PlanPatrimonio = function (U) {
       rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return "<td" + (i ? ' class="num"' : "") + ">" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody>" + (foot || "") + "</table></div>";
   }
   function at(s) { return esc(s).replace(/\n/g, "&#10;"); }
-  function hb(items) {
-    var mx = Math.max.apply(null, items.map(function (i) { return i.v; }).concat([1])), t = sum(items.map(function (i) { return i.v; }));
+  function hb(items, total) {
+    var mx = Math.max.apply(null, items.map(function (i) { return i.v; }).concat([1])), t = total || sum(items.map(function (i) { return i.v; }));
     return items.map(function (it) { return '<div class="hb" data-tip="' + at(it.n + ": " + eur(it.v) + " (" + pc(it.v / t * 100) + ")") + '" tabindex="0"><span>' + esc(it.n) + '</span><div class="t"><span style="width:' + (it.v / mx * 100).toFixed(1) + "%;background:" + it.c + '"></span></div><em>' + pc(it.v / t * 100) + "</em></div>"; }).join("");
+  }
+  function evoSvg(evo) {
+    var W = 700, H = 210, pl = 44, pr = 14, pt = 14, pb = 28, v = evo.map(function (e) { return e[1]; }), lo = Math.floor(Math.min.apply(null, v)), hi = Math.ceil(Math.max.apply(null, v));
+    function x(i) { return pl + i / (evo.length - 1) * (W - pl - pr); }
+    function y(q) { return pt + (hi - q) / ((hi - lo) || 1) * (H - pt - pb); }
+    var o = "", q;
+    for (q = lo; q <= hi; q++) o += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(q).toFixed(1) + '" y2="' + y(q).toFixed(1) + '" stroke="#ece9ee"/><text x="' + (pl - 6) + '" y="' + (y(q) + 4).toFixed(1) + '" font-size="11.5" fill="#6b6570" text-anchor="end">' + q + "</text>";
+    ["ene", "abr", "jul", "oct"].forEach(function (m, i) { var d = i * 91 / 359; o += '<text x="' + (pl + d * (W - pl - pr)).toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="#6b6570">' + m + "</text>"; });
+    function xd(e) { var p = e[0].split("/"), d = new Date(2026, +p[1] - 1, +p[0]), ini = new Date(2026, 0, 1); return pl + Math.round((d - ini) / 864e5) / 359 * (W - pl - pr); }
+    o += '<polyline fill="none" stroke="#a3173f" stroke-width="2.5" stroke-linejoin="round" points="' + evo.map(function (e) { return xd(e).toFixed(1) + "," + y(e[1]).toFixed(1); }).join(" ") + '"/>';
+    evo.forEach(function (e) { o += '<circle cx="' + xd(e).toFixed(1) + '" cy="' + y(e[1]).toFixed(1) + '" r="4" fill="#a3173f" data-tip="' + at(e[0] + "/2026: " + String(e[1]).replace(".", ",")) + '" tabindex="0"/>'; });
+    return '<svg class="ch" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Evolución en 2026, índice base 100">' + o + "</svg>";
   }
   function badge(c, t) { return '<span class="badge ' + c + '">' + t + "</span>"; }
   function num(id) { var e = document.getElementById(id); return e ? (parseFloat(String(e.value).replace(",", ".")) || 0) : 0; }
@@ -48,15 +58,19 @@ window.PlanPatrimonio = function (U) {
   /* ------------------------------------------------------------------ DASHBOARD */
   function dash(t) {
     var m = metrics(), K = m.K;
-    t.innerHTML = '<div class="kpis" id="dk"></div>' + '<div class="grid2">' + card("d1", "Por clase de activo") + card("d2", "Por cuenta") + "</div>" +
-      '<div class="grid2">' + card("d3", "Renta variable por zona") + card("d4", "Peso de cada posición", "", "Sin contar el efectivo. Pasa el ratón por una barra para ver el detalle.") + "</div>" +
-      card("d5", "Cuenta por clase de activo") + card("d6", "Concentración y liquidez");
-    document.getElementById("dk").innerHTML = CH.kp("Patrimonio total", eur(m.T), "", "tres cuentas, " + FECHA) + CH.kp("Renta variable", eur(K.rv), "", pc(K.rv / m.T * 100) + " del total") + CH.kp("Renta fija y monetario", eur(K.rf), "", pc(K.rf / m.T * 100) + " del total") + CH.kp("Capital riesgo", eur(K.cr), "", pc(K.cr / m.T * 100) + " del total, ilíquido") + CH.kp("Efectivo", eur(K.ef), "", pc(K.ef / m.T * 100) + " del total") + CH.kp("Liquidez accesible", eur(m.liq), "pos", "renta fija, monetario y efectivo");
+    t.innerHTML = '<div class="kpis" id="dk"></div>' + '<div class="grid2">' + card("d1", "Por clase de activo") + (C.evo && C.evo.length > 2 ? card("d2", "Evolución en 2026", "", "Índice que da el informe del portal (base 100 el 1 de enero). Pasa el ratón por un punto para ver el valor.") : card("d2", "Reparto geográfico")) + "</div>" +
+      '<div class="grid2">' + card("d3", "Renta variable por zona") + card("d4", "Peso de cada posición", "", "Sin contar el efectivo. Pasa el ratón por una barra para ver el detalle.") + "</div>" + (C.dist && C.dist.geo && C.dist.geo.length ? card("d7", "Reparto geográfico", "", "Tal como lo da el informe del portal. Incluye el capital riesgo y el efectivo en Otros, por eso Otros pesa tanto.") : "") +
+      "";
+    document.getElementById("dk").innerHTML = CH.kp("Patrimonio total", eur(m.T), "", "informe del portal, " + FECHA) + CH.kp("Renta variable", eur(K.rv), "", pc(K.rv / m.T * 100) + " del total") + CH.kp("Renta fija y monetario", eur(K.rf), "", pc(K.rf / m.T * 100) + " del total") + CH.kp("Capital riesgo", eur(K.cr), "", pc(K.cr / m.T * 100) + " del total, ilíquido") + CH.kp("Efectivo", eur(K.ef), "", pc(K.ef / m.T * 100) + " del total") + CH.kp("Liquidez accesible", eur(m.liq), "pos", "renta fija, monetario y efectivo");
     document.getElementById("d1-b").innerHTML = CH.donut(ORD.map(function (k) { return { n: NOM[k], v: K[k], c: COL[k] }; }).filter(function (i) { return i.v > 0; }), "Patrimonio");
-    document.getElementById("d2-b").innerHTML = CH.donut(CUENTAS.map(function (c, i) { return { n: c === "MARINA" ? "MARINA (autorizado)" : c, v: tot(function (p) { return p.a === c; }), c: CCOL[i] }; }), "Patrimonio");
+    if (C.evo && C.evo.length > 2) {
+      var e0 = C.evo[0][1], e1 = C.evo[C.evo.length - 1][1], rt = (e1 / e0 - 1) * 100;
+      document.getElementById("d2-b").innerHTML = '<p style="margin:0 0 6px"><b>' + (rt >= 0 ? "+" : "") + pc(rt) + "</b> en lo que va de 2026 según el informe.</p>" + evoSvg(C.evo);
+    } else document.getElementById("d2-b").innerHTML = "";
     var gs = ["EEUU", "Global", "Emergentes", "Europa"].map(function (g) { return { n: g, v: tot(function (p) { return p.k === "rv" && p.g === g; }), c: GCOL[g] }; }).filter(function (i) { return i.v > 0; });
+    if (document.getElementById("d7")) document.getElementById("d7-b").innerHTML = hb(C.dist.geo.map(function (g) { return { n: g[0], v: g[1], c: g[0] === "Otros" ? "#b9b4bd" : "#2a5ca8" }; }));
     document.getElementById("d3-b").innerHTML = CH.donut(gs, "Renta variable") + table(["Zona", "Posiciones", "Peso en renta variable"], gs.map(function (g) { return [esc(g.n), String(POS.filter(function (p) { return p.k === "rv" && p.g === g.n; }).length), pc(g.v / K.rv * 100)]; }));
-    document.getElementById("d4-b").innerHTML = hb(POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).slice(0, 12).map(function (p) { return { n: p.n, v: val(p), c: COL[p.k] }; })) + CH.legend(ORD.filter(function (k) { return k !== "ef"; }).map(function (k) { return [NOM[k], COL[k]]; }));
+    document.getElementById("d4-b").innerHTML = hb(POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).slice(0, 12).map(function (p) { return { n: p.n, v: val(p), c: COL[p.k] }; }), m.T) + CH.legend(ORD.filter(function (k) { return k !== "ef"; }).map(function (k) { return [NOM[k], COL[k]]; }));
   }
 
   /* ------------------------------------------------------------------ INFORME */
@@ -67,7 +81,7 @@ window.PlanPatrimonio = function (U) {
     c.push({ l: K.cr / m.T > 0.25 ? "am" : "gn", t: "Capital riesgo", d: "Cardumen pesa el " + pc(K.cr / m.T * 100) + " y no se puede rescatar cuando quieras. Son dos fondos del mismo gestor. Conviene tener claro el calendario de desembolsos pendientes y de devoluciones.", b: pc(K.cr / m.T * 100, 0) + " ilíquido" });
     var exceso = m.gas ? K.ef - 6 * m.gas : 0, lq = m.gas ? m.liq / m.gas : 0;
     c.push({ l: m.gas && m.cob < 6 ? "am" : "gn", t: "Fondo de emergencia", d: "Entre efectivo (" + eur(K.ef) + ") y monetario hay unos " + (m.gas ? m.cob.toFixed(1).replace(".", ",") : "-") + " meses de tu gasto medio sin vivienda (" + eur(m.gas) + "), frente al objetivo de seis. Contando toda la renta fija de corto plazo, la liquidez cubre unos " + lq.toFixed(0) + " meses. Las aportaciones de 300 € al mes y de 1.000 € a renta fija a 6 meses van cerrando la diferencia." + (exceso > 0 ? " Por encima de seis meses quedan " + eur(exceso) + " sin destino claro." : ""), b: m.gas ? m.cob.toFixed(1).replace(".", ",") + " meses" : "-" });
-    c.push({ l: m.small >= m.rvN / 2 ? "am" : "gn", t: "Renta variable fragmentada", d: "La renta variable está repartida en " + m.rvN + " posiciones y " + m.small + " valen menos de 1.000 €. El S&P 500 aparece en " + m.sp + " líneas (ETF, fondo en euros, fondo cubierto y la cuenta de MARINA).", b: m.rvN + " posiciones" });
+    c.push({ l: m.small >= m.rvN / 2 ? "am" : "gn", t: "Renta variable fragmentada", d: "La renta variable está repartida en " + m.rvN + " posiciones y " + m.small + " valen menos de 1.000 €. El S&P 500 aparece en " + m.sp + " líneas (ETF, fondo en euros y fondo cubierto).", b: m.rvN + " posiciones" });
     c.push({ l: m.usP > 60 ? "am" : "gn", t: "Exposición a EEUU", d: "El " + pc(m.usP) + " de la renta variable es de EEUU (S&P 500 y Nasdaq 100). Emergentes y Europa suman solo el " + pc(m.otras) + ".", b: pc(m.usP, 0) + " de la renta variable" });
     c.push({ l: "bl", t: "Renta fija", d: "Toda la renta fija es de corto plazo o flotante (Amundi Floating Rate, iShares Ultrashort, Renta 4 Renta Fija, monetarios). Tiene poco riesgo de tipos y una rentabilidad limitada. Cumple bien como colchón de liquidez.", b: eur(K.rf) });
     var pl = m.cr1 - m.cr0;
@@ -92,12 +106,10 @@ window.PlanPatrimonio = function (U) {
   function resumen(t) { t.innerHTML = '<div id="r1"></div><div id="r2"></div>'; dash(document.getElementById("r1")); diag(document.getElementById("r2")); }
   function posiciones(t) {
     var m = metrics(), K = m.K;
-    t.innerHTML = card("i3", "Todas las posiciones") + card("d5", "Cuenta por clase de activo");
-    var rows = POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).map(function (p) { return [esc(p.n), esc(p.a === "MARINA" ? "MARINA" : p.a), esc(p.t), esc(NOM[p.k]), esc(p.g), eur(val(p)), pc(val(p) / m.T * 100)]; });
-    rows.push(["Saldos en cuenta", "Las tres", "Efectivo", NOM.ef, "Efectivo", eur(K.ef), pc(K.ef / m.T * 100)]);
-    document.getElementById("i3-b").innerHTML = table(["Posición", "Cuenta", "Tipo", "Clase", "Grupo", "Valor", "Peso"], rows, '<tfoot><tr><th colspan="5">Total</th><th class="num">' + eur(m.T) + '</th><th class="num">100%</th></tr></tfoot>');
-    var rows = CUENTAS.map(function (c) { var f = function (k) { return tot(function (p) { return p.a === c && p.k === k; }); }, s = tot(function (p) { return p.a === c; }); return [esc(c === "MARINA" ? "MARINA (autorizado)" : c)].concat(ORD.map(function (k) { return f(k) ? eur(f(k)) : "-"; })).concat(["<b>" + eur(s) + "</b>", pc(s / m.T * 100)]); });
-    document.getElementById("d5-b").innerHTML = table(["Cuenta"].concat(ORD.map(function (k) { return NOM[k]; })).concat(["Total", "Peso"]), rows, '<tfoot><tr><th>Total</th>' + ORD.map(function (k) { return '<th class="num">' + eur(K[k]) + "</th>"; }).join("") + '<th class="num">' + eur(m.T) + '</th><th class="num">100%</th></tr></tfoot>');
+    t.innerHTML = card("i3", "Todas las posiciones");
+    var rows = POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).map(function (p) { return [esc(p.n), esc(p.t), esc(NOM[p.k]), esc(p.g), eur(val(p)), pc(val(p) / m.T * 100)]; });
+    rows.push(["Saldo en cuenta", "Efectivo", NOM.ef, "Efectivo", eur(K.ef), pc(K.ef / m.T * 100)]);
+    document.getElementById("i3-b").innerHTML = table(["Posición", "Tipo", "Clase", "Grupo", "Valor", "Peso"], rows, '<tfoot><tr><th colspan="4">Total</th><th class="num">' + eur(m.T) + '</th><th class="num">100%</th></tr></tfoot>');
       }
 
   /* ------------------------------------------------------------------ APORTACIONES */
@@ -135,10 +147,10 @@ window.PlanPatrimonio = function (U) {
   var TABS = [["resumen", "Resumen"], ["posiciones", "Posiciones"], ["aportaciones", "Aportaciones y proyección"]];
   function page(app, sub) {
     var key = TABS.some(function (x) { return x[0] === sub; }) ? sub : "resumen";
-    app.innerHTML = head("Patrimonio", "Mi patrimonio real", "Tus tres cuentas de Renta 4 en un solo sitio, a " + FECHA + ", a valor de mercado.") +
+    app.innerHTML = head("Patrimonio", "Mi patrimonio real", "Tu cartera de Renta 4 en un solo sitio, a " + FECHA + ", a valor de mercado.") +
       '<div class="mtabs" role="tablist">' + TABS.map(function (x) { return '<a role="tab" href="#/patrimonio/' + x[0] + '" class="' + (x[0] === key ? "on" : "") + '" aria-selected="' + (x[0] === key) + '">' + x[1] + "</a>"; }).join("") + "</div>" +
       '<div class="rowx" style="margin:0 0 12px;justify-content:flex-end" id="ptog">' + tipoCr() + '</div><div id="ptab"></div>' +
-      '<p class="foot">Datos del informe completo del portal de Renta 4 a ' + FECHA + ' (archivo datos.cartera.js, no se actualizan solos). La cuenta MARINA es de otra persona y tú eres autorizado. Orientativo, no es asesoramiento personalizado.</p>';
+      '<p class="foot">Datos del informe completo del portal de Renta 4 a ' + FECHA + ' (archivo datos.cartera.js, no se actualizan solos). Orientativo, no es asesoramiento personalizado.</p>';
     var h = document.getElementById("ptab");
     function go() { CH.tipOn(); ({ resumen: resumen, posiciones: posiciones, aportaciones: proy })[key](h); }
     document.getElementById("ptog").addEventListener("click", function (e) { var c = e.target.getAttribute && e.target.getAttribute("data-cr"); if (!c) return; var s = sty(); s.cr = c; save("plan_dash", s); document.getElementById("ptog").innerHTML = tipoCr(); go(); });

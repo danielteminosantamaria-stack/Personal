@@ -1,32 +1,259 @@
-/* Cartera real: informe completo del portal de Renta 4 (tres cuentas).
-   Para actualizar: cambia la fecha y los importes (v) de cada posición. Cardumen lleva también el coste (c).
-   a cuenta, n nombre, t tipo, k clase (rv renta variable, rf renta fija y monetario, cr capital riesgo, ef efectivo), g grupo, v valor de mercado. */
+/* Cartera real: informe completo (agregado) del portal de Renta 4.
+   Se genera con herramientas/leer_informe.py a partir del PDF. Para cambiar el plan de aportaciones edita "plan".
+   n nombre, t tipo, k clase (rv renta variable, rf renta fija y monetario, cr capital riesgo, ef efectivo), g grupo, v valor de mercado, c coste (solo capital riesgo).
+   dist: reparto por tipo de activo y geográfico que da el informe. evo: evolución (índice base 100 desde el 1 de enero) que da el informe. */
 window.CARTERA = {
-  fecha: "26/12/2026",
-  plan: [
-    { n: "Renta variable (250 € a la semana y 50 € al mes)", k: "rv", v: 1133.33 },
-    { n: "Renta fija a 6 meses (fondo monetario)", k: "rf", v: 1000 },
-    { n: "Fondo de emergencia", k: "ef", v: 300 }
+ "fecha": "26/12/2026",
+ "plan": [
+  {
+   "n": "Renta variable (250 € a la semana y 50 € al mes)",
+   "k": "rv",
+   "v": 1133.33
+  },
+  {
+   "n": "Renta fija a 6 meses (fondo monetario)",
+   "k": "rf",
+   "v": 1000
+  },
+  {
+   "n": "Fondo de emergencia",
+   "k": "ef",
+   "v": 300
+  }
+ ],
+ "pos": [
+  {
+   "n": "Amundi Floating Rate Euro Corp",
+   "t": "ETF",
+   "k": "rf",
+   "g": "RF corto plazo",
+   "v": 26860.34
+  },
+  {
+   "n": "iShares EUR Ultrashort Bond",
+   "t": "ETF",
+   "k": "rf",
+   "g": "RF corto plazo",
+   "v": 15028.86
+  },
+  {
+   "n": "iShares Core S&P 500",
+   "t": "ETF",
+   "k": "rv",
+   "g": "EEUU",
+   "v": 5198.9
+  },
+  {
+   "n": "Xtrackers MSCI World Momentum",
+   "t": "ETF",
+   "k": "rv",
+   "g": "Global",
+   "v": 2701.3
+  },
+  {
+   "n": "Invesco QQQ (Nasdaq 100)",
+   "t": "ETF",
+   "k": "rv",
+   "g": "EEUU",
+   "v": 1903.42
+  },
+  {
+   "n": "Renta 4 Renta Fija R",
+   "t": "Fondo",
+   "k": "rf",
+   "g": "RF corto plazo",
+   "v": 16186.99
+  },
+  {
+   "n": "Buy & Hold Luxembourg 2 (monetario)",
+   "t": "Fondo",
+   "k": "rf",
+   "g": "Monetario",
+   "v": 5174.64
+  },
+  {
+   "n": "Fidelity S&P 500 Index (EUR)",
+   "t": "Fondo",
+   "k": "rv",
+   "g": "EEUU",
+   "v": 1164.45
+  },
+  {
+   "n": "Renta 4 Renta Fija 6 Meses",
+   "t": "Fondo",
+   "k": "rf",
+   "g": "Monetario",
+   "v": 1000.0
+  },
+  {
+   "n": "Fidelity S&P 500 Index (EUR cubierto)",
+   "t": "Fondo",
+   "k": "rv",
+   "g": "EEUU",
+   "v": 648.1
+  },
+  {
+   "n": "Vanguard Global Stock Index",
+   "t": "Fondo",
+   "k": "rv",
+   "g": "Global",
+   "v": 608.19
+  },
+  {
+   "n": "Vanguard Emerging Markets Stock Index",
+   "t": "Fondo",
+   "k": "rv",
+   "g": "Emergentes",
+   "v": 586.66
+  },
+  {
+   "n": "Fidelity MSCI World Index",
+   "t": "Fondo",
+   "k": "rv",
+   "g": "Global",
+   "v": 440.82
+  },
+  {
+   "n": "Amundi MSCI EMU ESG",
+   "t": "Fondo",
+   "k": "rv",
+   "g": "Europa",
+   "v": 202.18
+  },
+  {
+   "n": "Cardumen Opportunity Fund I",
+   "t": "Capital riesgo",
+   "k": "cr",
+   "g": "Capital riesgo",
+   "v": 21944.13,
+   "c": 19600
+  },
+  {
+   "n": "Cardumen DeepTech Fund II",
+   "t": "Capital riesgo",
+   "k": "cr",
+   "g": "Capital riesgo",
+   "v": 13766.83,
+   "c": 13000
+  },
+  {
+   "n": "Saldo en cuenta",
+   "t": "Efectivo",
+   "k": "ef",
+   "g": "Efectivo",
+   "v": 12066.65
+  }
+ ],
+ "dist": {
+  "activo": [
+   [
+    "Renta Variable",
+    72.56
+   ],
+   [
+    "Renta Fija",
+    27.44
+   ]
   ],
-  pos: [
-      { a: "CONJUNTA", n: "Amundi Floating Rate Euro Corp", t: "ETF", k: "rf", g: "RF corto plazo", v: 26860.34 },
-      { a: "CONJUNTA", n: "iShares EUR Ultrashort Bond", t: "ETF", k: "rf", g: "RF corto plazo", v: 15028.86 },
-      { a: "CONJUNTA", n: "Renta 4 Renta Fija 6 Meses", t: "Fondo", k: "rf", g: "Monetario", v: 1000 },
-      { a: "CONJUNTA", n: "iShares Core S&P 500", t: "ETF", k: "rv", g: "EEUU", v: 5198.9 },
-      { a: "CONJUNTA", n: "Xtrackers MSCI World Momentum", t: "ETF", k: "rv", g: "Global", v: 2701.3 },
-      { a: "CONJUNTA", n: "Invesco QQQ (Nasdaq 100)", t: "ETF", k: "rv", g: "EEUU", v: 1903.42 },
-      { a: "CONJUNTA", n: "Fidelity S&P 500 Index (EUR)", t: "Fondo", k: "rv", g: "EEUU", v: 870.32 },
-      { a: "CONJUNTA", n: "Fidelity S&P 500 Index (EUR cubierto)", t: "Fondo", k: "rv", g: "EEUU", v: 648.1 },
-      { a: "CONJUNTA", n: "Vanguard Global Stock Index", t: "Fondo", k: "rv", g: "Global", v: 608.19 },
-      { a: "CONJUNTA", n: "Vanguard Emerging Markets Stock Index", t: "Fondo", k: "rv", g: "Emergentes", v: 586.66 },
-      { a: "CONJUNTA", n: "Fidelity MSCI World Index", t: "Fondo", k: "rv", g: "Global", v: 440.82 },
-      { a: "CONJUNTA", n: "Amundi MSCI EMU ESG", t: "Fondo", k: "rv", g: "Europa", v: 202.18 },
-      { a: "CONJUNTA", n: "Saldo en cuenta", t: "Efectivo", k: "ef", g: "Efectivo", v: 12059.65 },
-      { a: "CAPITALPRIVADO", n: "Cardumen Opportunity Fund I", t: "Capital riesgo", k: "cr", g: "Capital riesgo", v: 21944.13, c: 19600 },
-      { a: "CAPITALPRIVADO", n: "Cardumen DeepTech Fund II", t: "Capital riesgo", k: "cr", g: "Capital riesgo", v: 13766.83, c: 13000 },
-      { a: "CAPITALPRIVADO", n: "Saldo en cuenta", t: "Efectivo", k: "ef", g: "Efectivo", v: 7 },
-      { a: "MARINA", n: "Renta 4 Renta Fija R", t: "Fondo", k: "rf", g: "RF corto plazo", v: 16186.99 },
-      { a: "MARINA", n: "Buy & Hold Luxembourg 2 (monetario)", t: "Fondo", k: "rf", g: "Monetario", v: 5174.64 },
-      { a: "MARINA", n: "Fidelity S&P 500 Index (EUR)", t: "Fondo", k: "rv", g: "EEUU", v: 294.13 }
+  "geo": [
+   [
+    "Euro Zona",
+    27.29
+   ],
+   [
+    "USA / Canadá",
+    19.23
+   ],
+   [
+    "Asia",
+    0.69
+   ],
+   [
+    "Japón",
+    0.65
+   ],
+   [
+    "Latino-américa",
+    0.4
+   ],
+   [
+    "Europa no Euro",
+    4.42
+   ],
+   [
+    "UK",
+    5.04
+   ],
+   [
+    "Otros",
+    42.28
+   ]
   ]
+ },
+ "evo": [
+  [
+   "01/01",
+   100.02
+  ],
+  [
+   "31/01",
+   100.61
+  ],
+  [
+   "28/02",
+   100.84
+  ],
+  [
+   "31/03",
+   100.45
+  ],
+  [
+   "30/04",
+   100.88
+  ],
+  [
+   "09/05",
+   101.42
+  ],
+  [
+   "31/05",
+   102.76
+  ],
+  [
+   "30/06",
+   102.84
+  ],
+  [
+   "08/07",
+   103.71
+  ],
+  [
+   "31/07",
+   106.01
+  ],
+  [
+   "31/08",
+   106.39
+  ],
+  [
+   "30/09",
+   105.91
+  ],
+  [
+   "09/10",
+   105.52
+  ],
+  [
+   "31/10",
+   104.53
+  ],
+  [
+   "30/11",
+   104.51
+  ],
+  [
+   "26/12",
+   104.84
+  ]
+ ]
 };
