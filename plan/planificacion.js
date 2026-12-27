@@ -78,8 +78,8 @@ window.PlanPlanificacion = function (U) {
     t.innerHTML = '<p class="sec2">Situación actual de pagos de vivienda</p><div class="kpis">' +
       '<div class="kpi"><small>Alquiler mensual</small><b class="neg">' + fmt(ACT_ALQ) + '</b></div><div class="kpi"><small>Mensualidades obra</small><b class="neg">' + fmt(ACT_OBRA) + '</b></div><div class="kpi"><small>Garaje</small><b class="neg">' + fmt(ACT_GAR) + '</b></div><div class="kpi"><small>Total vivienda al mes</small><b class="neg">' + fmt(ACT_VIV) + '</b><em class="ks">' + fmtP(ACT_VIV / INGR * 100) + ' de los ingresos</em></div></div>' +
       '<p class="sec2">Calendario de pagos hasta la escritura</p><div class="card">' +
-      tl("Nov 2025", "#185FA5", "Reserva + 10 % firma de contrato", badge("b-bl", "Pagado"), "5.500 € + 37.400 € = 42.900 € · 21.450 € por persona") +
-      tl("Nov 25 → Nov 27", "#BA7517", "Mensualidades de obra (25 pagos)", badge("b-am", "En curso"), fmt(ACT_OBRA) + "/mes · Total " + fmt(ACT_OBRA * 25) + " · " + fmt(ACT_OBRA / 2) + " por persona al mes") +
+      tl("Nov 2025", "#185FA5", "Reserva + 10 % firma de contrato", badge("b-bl", "Pagado"), "5.500 € de reserva + 31.900 € a la firma = 37.400 € · 18.700 € por persona") +
+      tl("Dic 25 → Nov 27", "#BA7517", "15 % en 24 cuotas", badge("b-am", "En curso"), fmt(ACT_OBRA) + "/mes · Total " + fmt(ACT_OBRA * 24) + " · " + fmt(ACT_OBRA / 2) + " por persona al mes") +
       tl(esc(Dx && Dx.piso ? Dx.piso.entrega : "~2027"), "#888", "IVA 75 % + gastos de escritura", badge("b-gr", "Pendiente"), "27.854 € · IVA 25.500 € + gastos 2.354 €") +
       tl("~2027 → 2057", "#1D9E75", "Financiación 250.000 € split", badge("b-tl", "Pendiente"), "100k a tipo 0 % + 150k de hipoteca bancaria · Año 1", true) +
       '</div><p class="sec2" id="fl-title"></p><div class="grid2"><div class="card"><h3>Desglose</h3><div id="fl-des"></div></div><div class="card"><h3>Distribución</h3><div id="fl-dis"></div></div></div>';
@@ -94,7 +94,7 @@ window.PlanPlanificacion = function (U) {
       '<div class="row" style="padding-top:6px"><span class="rl"><b>Total estimado</b></span><span style="font-size:17px;font-weight:700;color:var(--azul)">~' + fmt(total) + '</span></div>' +
       '<div class="row"><span class="rl"><b>Cuota total / ingreso mensual</b></span><span><b style="color:' + pctCol(ratio, 40, 30) + '">' + fmtP(ratio) + '</b> <span class="muted small">' + fmt(cuota) + " / " + fmt(INGR) + "</span></span></div>");
     function bar(l, v, p, c) { return '<div style="margin-bottom:11px"><div class="bl"><span>' + l + "</span><span>" + v + '</span></div><div class="bb"><div class="b" style="width:' + p + "%;background:" + c + '"></div></div></div>'; }
-    html(t, "fl-dis", bar("Entrada + pagos previos (33 %)", "126.854 €", 33, "#185FA5") + bar("Capital split (" + pCap + " %)", fmt(capT), Math.min(pCap, 90), "#1D9E75") + bar("Intereses + gastos (" + pIG + " %)", "~" + fmt(intB + gastos), Math.min(pIG, 90), "#A32D2D"));
+    html(t, "fl-dis", bar("Entrada + pagos previos (32 %)", "121.354 €", 32, "#185FA5") + bar("Capital split (" + pCap + " %)", fmt(capT), Math.min(pCap, 90), "#1D9E75") + bar("Intereses + gastos (" + pIG + " %)", "~" + fmt(intB + gastos), Math.min(pIG, 90), "#A32D2D"));
   }
 
   // ---------- hipoteca split ----------
@@ -213,16 +213,16 @@ window.PlanPlanificacion = function (U) {
 
   // ---- flujo: progreso del pago a plazos y salidas de caja mensuales ----
   function extraFlujo(t) {
-    var now = new Date(), pag = Math.max(0, Math.min(25, (now.getFullYear() - 2025) * 12 + now.getMonth() - 10 + 1)), pend = 25 - pag;
+    var now = new Date(), pag = Math.max(0, Math.min(24, (now.getFullYear() - 2025) * 12 + now.getMonth() - 11 + 1)), pend = 24 - pag;
     var ex = document.createElement("div");
     ex.innerHTML = '<p class="sec2">Dónde estás en el pago a plazos</p><div class="card" id="fx-prog"></div>' + cardx("fx-cash", "Salidas de caja mensuales hasta la entrega", segx("v", [["mes", "Por mes"], ["acu", "Acumulado"], ["tabla", "Por año"]], "mes"), "Alquiler, mensualidades de obra y garaje desde la reserva hasta la entrega. El alquiler se supone hasta el final del primer trimestre indicado como entrega. Las cuotas futuras usan los importes de arriba.");
     t.appendChild(ex);
     var pagado = pag * ACT_OBRA, resto = pend * ACT_OBRA;
     function pr(l, v, mx, col, right) { var p = mx ? Math.max(0, Math.min(100, v / mx * 100)) : 0; return '<div class="prg"><div class="pt"><span>' + l + "</span><em>" + right + '</em></div><div class="t"><span style="width:' + p.toFixed(1) + "%;background:" + col + '"></span></div></div>'; }
-    $(t, "fx-prog").innerHTML = '<div class="kpis" style="margin-top:0">' + CH.kp("Mensualidades pagadas", pag + " de 25", "", "desde noviembre de 2025") + CH.kp("Pagado en mensualidades", fmt(pagado), "", "de " + fmt(ACT_OBRA * 25)) + CH.kp("Pendiente", fmt(resto), pend ? "neg" : "pos", pend + " mensualidades hasta noviembre de 2027") + CH.kp("Primera cuota de hipoteca", esc(Dx && Dx.piso ? Dx.piso.entrega : "~2027"), "", "fecha de entrega prevista") + "</div>" + pr("Mensualidades de obra", pag, 24, "var(--azul)", pag + " de 24 (" + Math.round(pag / 24 * 100) + " %)");
+    $(t, "fx-prog").innerHTML = '<div class="kpis" style="margin-top:0">' + CH.kp("Mensualidades pagadas", pag + " de 24", "", "desde el 5 de diciembre de 2025") + CH.kp("Pagado en mensualidades", fmt(pagado), "", "de " + fmt(ACT_OBRA * 24)) + CH.kp("Pendiente", fmt(resto), pend ? "neg" : "pos", pend + " mensualidades hasta noviembre de 2027") + CH.kp("Primera cuota de hipoteca", esc(Dx && Dx.piso ? Dx.piso.entrega : "~2027"), "", "fecha de entrega prevista") + "</div>" + pr("Mensualidades de obra", pag, 24, "var(--azul)", pag + " de 24 (" + Math.round(pag / 24 * 100) + " %)");
     var labels = [], rows = [], i, y = 2025, m = 10, cum = 0, acu = [], hoyI = null;
     for (i = 0; i < 29; i++) {
-      var oo = i < 25 ? ACT_OBRA : 0, total = ACT_ALQ + oo + ACT_GAR;
+      var oo = i >= 1 && i < 25 ? ACT_OBRA : 0, total = ACT_ALQ + oo + ACT_GAR;
       labels.push(MN[m] + " " + String(y).slice(2)); rows.push({ y: y, a: ACT_ALQ, o: oo, g: ACT_GAR }); cum += total; acu.push(Math.round(cum));
       if (y === now.getFullYear() && m === now.getMonth()) hoyI = i;
       m++; if (m > 11) { m = 0; y++; }
