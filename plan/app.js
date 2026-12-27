@@ -52,8 +52,7 @@
     h += '<h2 class="sec">Secciones</h2><div class="tiles">' +
       tile("#/resumen", "€", "#a3173f", "Cada mes", "Mes a mes", "ingresos, gastos, presupuesto y ahorro") +
       tile("#/patrimonio", "◎", "#1f7a4d", "Lo que tienes", "Patrimonio", "tu cartera, posiciones y aportaciones") +
-      tile("#/vivienda", "⌂", "#14a38b", "Compra", "Vivienda 17G", "entrega " + esc(D.piso.entrega) + ", pagos e hipoteca") +
-      tile("#/futuro", "✓", "#d98a1a", "Lo que viene", "Futuro", "objetivos y fechas, jubilación en " + esc(D.jubilacion.destino) + " y cómo cerrarás el año") + "</div>";
+      tile("#/vivienda", "⌂", "#14a38b", "Compra", "Vivienda 17G", "entrega " + esc(D.piso.entrega) + ", pagos e hipoteca") + "</div>";
     if (S) h += '<h2 class="sec">Ir a un mes</h2>' + PM.tabs(S, -2);
     h += '<p class="foot">Datos reales de tu hoja de Drive (' + esc(D.fuente) + ") y del portal de Renta 4 (" + (window.CARTERA ? esc(window.CARTERA.fecha) : "") + "). Orientativo, no es asesoramiento personalizado.</p>";
     app.innerHTML = h;
@@ -91,8 +90,8 @@
     if (!D) return;
     var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "";
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
-    ({ resumen: resumen, vivienda: viviendaPage, patrimonio: patrimonioPage, futuro: futuroPage,
-      jubilacion: function () { location.replace("#/futuro/jubilacion"); }, herramientas: function (s) { location.replace("#/futuro" + (s ? "/" + s : "")); }, cartera: function () { location.replace("#/patrimonio"); } }[h] || home)(parts[1]);
+    ({ resumen: resumen, vivienda: viviendaPage, patrimonio: patrimonioPage,
+      jubilacion: function () { location.replace("#/"); }, herramientas: function () { location.replace("#/"); }, futuro: function () { location.replace("#/"); }, cartera: function () { location.replace("#/patrimonio"); } }[h] || home)(parts[1]);
     window.scrollTo(0, 0);
   }
   function start() {
