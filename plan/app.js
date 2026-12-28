@@ -95,9 +95,9 @@
     if (!D) return;
     var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "";
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
+    app.classList.toggle("mgrid", h === "resumen" || h === "anos" || h === "patrimonio");
     ({ resumen: resumen, vivienda: viviendaPage, proyeccion: proyeccionPage, anos: anosPage, patrimonio: patrimonioPage,
       jubilacion: function () { location.replace("#/"); }, herramientas: function () { location.replace("#/"); }, futuro: function () { location.replace("#/"); }, cartera: function () { location.replace("#/patrimonio"); } }[h] || home)(parts[1]);
-    app.classList.toggle("mgrid", h === "resumen" || h === "anos" || h === "patrimonio");
     if (h === "resumen" || h === "patrimonio") { var w = null; Array.prototype.forEach.call(app.children, function (e) { if (e.tagName === "DIV" && !e.className) w = e; }); while (w && w.children.length === 1 && w.firstElementChild.tagName === "DIV" && !w.firstElementChild.className) w = w.firstElementChild; if (w && w.tagName === "DIV" && !w.className) w.classList.add("mcols"); }
     window.scrollTo(0, 0);
   }
