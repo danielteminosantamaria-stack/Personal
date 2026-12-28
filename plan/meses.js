@@ -514,7 +514,7 @@ window.PlanMeses = function (U) {
     if (prev != null) { var dg = gas - S.gas[prev]; ins.push("Gastas " + eur(Math.abs(dg)) + (dg > 0 ? " más" : " menos") + " que en " + M.nombres[prev].toLowerCase() + "."); }
     if (!inc && ing) ins.push("Tasa de ahorro del mes: <b>" + pc(tasa) + "</b>, frente a " + pc(aT) + " de media.");
     if (inc) ins.push("Como el mes está incompleto, no saques conclusiones de ingresos ni de ahorro todavía.");
-    var ic = document.createElement("div"); ic.className = "card"; ic.innerHTML = "<h2>Lectura rápida</h2><ul class=\"ins\">" + ins.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; host.appendChild(ic);
+    var ic = document.createElement("div"); ic.className = "card wide"; ic.innerHTML = "<h2>Lectura rápida</h2><ul class=\"ins\">" + ins.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; host.appendChild(ic);
 
   }
 

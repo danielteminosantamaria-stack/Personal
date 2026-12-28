@@ -98,6 +98,7 @@
     ({ resumen: resumen, vivienda: viviendaPage, proyeccion: proyeccionPage, anos: anosPage, patrimonio: patrimonioPage,
       jubilacion: function () { location.replace("#/"); }, herramientas: function () { location.replace("#/"); }, futuro: function () { location.replace("#/"); }, cartera: function () { location.replace("#/patrimonio"); } }[h] || home)(parts[1]);
     app.classList.toggle("mgrid", h === "resumen" || h === "anos" || h === "patrimonio");
+    if (h === "resumen") { var w = app.lastElementChild; while (w && w.children.length === 1 && w.firstElementChild.tagName === "DIV" && !w.firstElementChild.className) w = w.firstElementChild; if (w && w.tagName === "DIV" && !w.className) w.classList.add("mcols"); }
     window.scrollTo(0, 0);
   }
   function start() {

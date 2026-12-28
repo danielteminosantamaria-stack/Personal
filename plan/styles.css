@@ -172,3 +172,11 @@ select{font:inherit;width:100%;padding:8px 10px;border:1px solid #d9d5dc;border-
 .leg{flex-wrap:wrap}
 .hb{margin:3px 0;font-size:13px}.mgrid .hb{gap:8px}
 details.more>.mgrid>.card.wide{order:9}
+
+@media(min-width:1000px){
+.mcols{column-count:2;column-gap:12px}
+.mcols>*{break-inside:avoid;margin-top:10px}
+.mcols>.kpis,.mcols>.card.wide,.mcols>.card:has(table),.mcols>h2,.mcols>div:not(.card){column-span:all}
+.mcols>.card:has(.table-wrap){column-span:all}
+}
+ul.ins{background:none;border:0;box-shadow:none;padding:0 0 0 20px}ul.ins b{display:inline;font-size:inherit;margin:0;font-weight:600}
