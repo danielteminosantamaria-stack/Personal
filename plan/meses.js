@@ -231,7 +231,7 @@ window.PlanMeses = function (U) {
   function mount(host, title, controls, render, note) {
     var id = "c" + (++uid), state = {}, el = document.createElement("div");
     controls.forEach(function (c) { state[c.k] = c.def; });
-    el.className = "card"; el.innerHTML = '<div class="chead"><h2>' + title + '</h2><div class="ctl"></div></div><div class="cb"></div>' + (note ? '<p class="muted small cn">' + note + "</p>" : "");
+    el.className = "card" + (/partida|Lectura/i.test(title) ? " wide" : ""); el.innerHTML = '<div class="chead"><h2>' + title + '</h2><div class="ctl"></div></div><div class="cb"></div>' + (note ? '<p class="muted small cn">' + note + "</p>" : "");
     host.appendChild(el);
     var ctl = el.querySelector(".ctl"), body = el.querySelector(".cb");
     function draw() { ctl.innerHTML = controls.map(function (c) { return seg(c.k, c.opts, state[c.k]); }).join(""); body.innerHTML = render(state); }

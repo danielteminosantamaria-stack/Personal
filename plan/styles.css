@@ -157,3 +157,17 @@ select{font:inherit;width:100%;padding:8px 10px;border:1px solid #d9d5dc;border-
 
 .ecols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.ecol{border:1px solid var(--line);border-radius:12px;padding:12px}.ecol>div{margin-bottom:8px}.ecol .rowx{margin-top:6px}
 .etab td.best{background:#eceaee}.etab th{white-space:normal}
+
+/* vista compacta: gráficos más bajos y tarjetas en dos columnas en pantallas anchas */
+.kpis{gap:10px;margin:10px 0}.kpi{padding:10px 14px}.card{padding:14px 16px;margin-top:10px}svg.ch{margin-top:2px}
+@media(min-width:1000px){
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;align-items:start}
+.mgrid>*{grid-column:1/-1}
+.mgrid>.card:not(:has(.hb,.table-wrap,details,.ybar,form,.form)){grid-column:auto}
+.mgrid>.card{margin-top:10px}.mgrid>.card.wide{grid-column:1/-1}
+.mgrid svg.ch text{font-size:14.5px}
+.mgrid .leg{gap:6px 12px}
+}
+
+.leg{flex-wrap:wrap}
+.hb{margin:3px 0;font-size:13px}.mgrid .hb{gap:8px}

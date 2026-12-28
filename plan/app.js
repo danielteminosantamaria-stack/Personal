@@ -97,6 +97,7 @@
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
     ({ resumen: resumen, vivienda: viviendaPage, proyeccion: proyeccionPage, anos: anosPage, patrimonio: patrimonioPage,
       jubilacion: function () { location.replace("#/"); }, herramientas: function () { location.replace("#/"); }, futuro: function () { location.replace("#/"); }, cartera: function () { location.replace("#/patrimonio"); } }[h] || home)(parts[1]);
+    app.classList.toggle("mgrid", h === "resumen" || h === "anos" || h === "patrimonio");
     window.scrollTo(0, 0);
   }
   function start() {
