@@ -107,10 +107,33 @@ window.PlanPatrimonio = function (U) {
   function posiciones(t) {
     var m = metrics(), K = m.K;
     t.innerHTML = card("i3", "Todas las posiciones", "", "A 3 y 5 años: rentabilidad anualizada en euros que da el portal a 25/12/2026. n.d.: sin dato (el Invesco QQQ no lo da en su ficha, el iShares Ultrashort aún no tiene 5 años y el capital riesgo aún no tiene 3).");
-    var rows = POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).map(function (p) { return [esc(p.n), esc(p.t), esc(NOM[p.k]), esc(p.g), p.r3 != null ? pc(p.r3) : "n.d.", p.r5 != null ? pc(p.r5) : "n.d.", eur(val(p)), pc(val(p) / m.T * 100)]; });
-    rows.push(["Saldo en cuenta", "Efectivo", NOM.ef, "Efectivo", "", "", eur(K.ef), pc(K.ef / m.T * 100)]);
-    document.getElementById("i3-b").innerHTML = table(["Posición", "Tipo", "Clase", "Grupo", "A 3 años", "A 5 años", "Valor", "Peso"], rows, '<tfoot><tr><th colspan="6">Total</th><th class="num">' + eur(m.T) + '</th><th class="num">100%</th></tr></tfoot>');
-      }
+    var GES = [[/amundi/i, "Amundi", "#0b6ea8"], [/cardumen/i, "Cardumen", "#6b3fa0"], [/renta 4/i, "Renta 4", "#a3173f"], [/ishares/i, "iShares", "#1a1a1a"], [/buy & hold/i, "Buy & Hold", "#2d7a4f"], [/xtrackers/i, "Xtrackers", "#0a3d91"], [/invesco/i, "Invesco", "#1f5fbf"], [/fidelity/i, "Fidelity", "#2e8b3d"], [/vanguard/i, "Vanguard", "#8c1c1c"]];
+    function ges(n) { var r = ["Otra", "#777"]; GES.forEach(function (g) { if (g[0].test(n)) r = [g[1], g[2]]; }); return r; }
+    function ini(g) { var w = g.split(/[ &]+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : g.slice(0, 2)).toUpperCase(); }
+    function logo(g, c) { return '<span class="gl" style="background:' + c + '" title="' + esc(g) + '">' + esc(ini(g)) + "</span>"; }
+    var all = POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).map(function (p) { var g = ges(p.n); return { p: p, g: g[0], c: g[1] }; });
+    all.push({ ef: 1, g: "Efectivo", c: "#999" });
+    function uniq(f) { var o = []; all.forEach(function (x) { var v = f(x); if (v && o.indexOf(v) < 0) o.push(v); }); return o; }
+    function sel(id, lbl, vals) { return '<label class="fl"><span class="muted small">' + lbl + '</span><select id="' + id + '"><option value="">Todas</option>' + vals.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + "</option>"; }).join("") + "</select></label>"; }
+    var host = document.getElementById("i3-b");
+    host.innerHTML = '<div class="fbar">' + sel("f-g", "Gestora", uniq(function (x) { return x.g; })) + sel("f-t", "Tipo", uniq(function (x) { return x.ef ? "Efectivo" : x.p.t; })) + sel("f-c", "Clase", uniq(function (x) { return x.ef ? NOM.ef : NOM[x.p.k]; })) + sel("f-z", "Grupo", uniq(function (x) { return x.ef ? "Efectivo" : x.p.g; })) + '<input id="f-q" type="search" placeholder="Buscar posición"></div><div id="f-t-out"></div>';
+    function draw() {
+      var fg = document.getElementById("f-g").value, ft = document.getElementById("f-t").value, fc = document.getElementById("f-c").value, fz = document.getElementById("f-z").value, q = document.getElementById("f-q").value.toLowerCase(), tv = 0, tp = 0;
+      var rows = all.filter(function (x) {
+        var n = x.ef ? "Saldo en cuenta" : x.p.n, t = x.ef ? "Efectivo" : x.p.t, c = x.ef ? NOM.ef : NOM[x.p.k], z = x.ef ? "Efectivo" : x.p.g;
+        return (!fg || x.g === fg) && (!ft || t === ft) && (!fc || c === fc) && (!fz || z === fz) && (!q || n.toLowerCase().indexOf(q) >= 0);
+      }).map(function (x) {
+        var v = x.ef ? K.ef : val(x.p); tv += v; tp += v / m.T * 100;
+        if (x.ef) return ['<span class="pn">' + logo("Efectivo", x.c) + "Saldo en cuenta</span>", "Efectivo", NOM.ef, "Efectivo", "", "", eur(v), pc(v / m.T * 100)];
+        var p = x.p;
+        return ['<span class="pn">' + logo(x.g, x.c) + "<span>" + esc(p.n) + '<small class="muted"> ' + esc(x.g) + "</small></span></span>", esc(p.t), esc(NOM[p.k]), esc(p.g), p.r3 != null ? pc(p.r3) : "n.d.", p.r5 != null ? pc(p.r5) : "n.d.", eur(v), pc(v / m.T * 100)];
+      });
+      document.getElementById("f-t-out").innerHTML = table(["Posición", "Tipo", "Clase", "Grupo", "A 3 años", "A 5 años", "Valor", "Peso"], rows, '<tfoot><tr><th colspan="6">' + (rows.length === all.length ? "Total" : "Suma de lo filtrado (" + rows.length + ")") + '</th><th class="num">' + eur(tv) + '</th><th class="num">' + pc(tp, 1) + "</th></tr></tfoot>");
+    }
+    ["f-g", "f-t", "f-c", "f-z"].forEach(function (id) { document.getElementById(id).addEventListener("change", draw); });
+    document.getElementById("f-q").addEventListener("input", draw);
+    draw();
+  }
 
   /* ------------------------------------------------------------------ APORTACIONES */
   function rentaComp() { var r = store("plan_rent", 0); return typeof r === "number" ? r : 0; }
