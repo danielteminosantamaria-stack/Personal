@@ -79,7 +79,7 @@ window.PlanMeses = function (U) {
   // ---------- componentes gráficos ----------
   function vbar(cats, series, o) {
     o = o || {};
-    var W = CWID(), H = o.h || 260, pl = 44, pr = 8, pt = 16, pb = 28, all = [], i, j, tot = [];
+    var W = CWID(), H = CHH(o.h || 260), pl = 44, pr = 8, pt = 16, pb = 28, all = [], i, j, tot = [];
     if (o.stack) { for (i = 0; i < cats.length; i++) tot.push(sum(series.map(function (s) { return s.v[i]; }))); all = tot.concat([0]); }
     else series.forEach(function (s) { all = all.concat(s.v); });
     var tk = nice(Math.min.apply(null, all.concat([0])), Math.max.apply(null, all.concat([0])), 4), lo = tk[0], hi = tk[tk.length - 1];
@@ -111,9 +111,10 @@ window.PlanMeses = function (U) {
   }
 
   function CWID() { var a = document.getElementById("app"); return a && !a.classList.contains("mgrid") ? 1000 : 700; }
+  function CHH(h) { return CWID() > 700 ? Math.round(h * 0.6) : h; }
   function lines(labels, series, o) {
     o = o || {};
-    var W = CWID(), H = 260, pl = 48, pr = 14, pt = 14, pb = 28, all = [], n = labels.length;
+    var W = CWID(), H = CHH(260), pl = 48, pr = 14, pt = 14, pb = 28, all = [], n = labels.length;
     series.forEach(function (s) { s.v.forEach(function (v) { if (v != null) all.push(v); }); });
     var tk = nice(Math.min.apply(null, all.concat([0])), Math.max.apply(null, all.concat([0])), 4), lo = tk[0], hi = tk[tk.length - 1];
     function y(v) { return pt + (hi - v) / ((hi - lo) || 1) * (H - pt - pb); }
