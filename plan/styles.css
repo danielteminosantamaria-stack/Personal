@@ -176,7 +176,12 @@ details.more>.mgrid>.card.wide{order:9}
 @media(min-width:1000px){
 .mcols{column-count:2;column-gap:12px}
 .mcols>*{break-inside:avoid;margin-top:10px}
-.mcols>.kpis,.mcols>.card.wide,.mcols>.card:has(table),.mcols>h2,.mcols>div:not(.card){column-span:all}
+.mcols>.kpis:nth-child(-n+2),.mcols>.card.wide,.mcols>.card:has(table),.mcols>h2,.mcols>div:not(.card):not(.kpis){column-span:all}
 .mcols>.card:has(.table-wrap){column-span:all}
 }
 ul.ins{background:none;border:0;box-shadow:none;padding:0 0 0 20px}ul.ins b{display:inline;font-size:inherit;margin:0;font-weight:600}
+svg.dn{max-width:150px;margin:0 auto;display:block}
+h2.sec{margin:16px 0 6px}
+.hero{padding:16px 20px}.herokpi{gap:8px}
+.tiles{gap:10px}
+svg.dn{width:150px;height:150px}
