@@ -171,3 +171,4 @@ select{font:inherit;width:100%;padding:8px 10px;border:1px solid #d9d5dc;border-
 
 .leg{flex-wrap:wrap}
 .hb{margin:3px 0;font-size:13px}.mgrid .hb{gap:8px}
+details.more>.mgrid>.card.wide{order:9}

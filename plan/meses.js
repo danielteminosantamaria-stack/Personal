@@ -231,7 +231,7 @@ window.PlanMeses = function (U) {
   function mount(host, title, controls, render, note) {
     var id = "c" + (++uid), state = {}, el = document.createElement("div");
     controls.forEach(function (c) { state[c.k] = c.def; });
-    el.className = "card" + (/partida|Lectura/i.test(title) ? " wide" : ""); el.innerHTML = '<div class="chead"><h2>' + title + '</h2><div class="ctl"></div></div><div class="cb"></div>' + (note ? '<p class="muted small cn">' + note + "</p>" : "");
+    el.className = "card" + (/partida|Lectura|calor/i.test(title) ? " wide" : ""); el.innerHTML = '<div class="chead"><h2>' + title + '</h2><div class="ctl"></div></div><div class="cb"></div>' + (note ? '<p class="muted small cn">' + note + "</p>" : "");
     host.appendChild(el);
     var ctl = el.querySelector(".ctl"), body = el.querySelector(".cb");
     function draw() { ctl.innerHTML = controls.map(function (c) { return seg(c.k, c.opts, state[c.k]); }).join(""); body.innerHTML = render(state); }
@@ -275,7 +275,7 @@ window.PlanMeses = function (U) {
       return vbar(meses, [{ n: "Ingresos", c: C_ING, v: S.ing.slice(0, n) }, { n: "Gastos", c: C_GAS, v: S.gas.slice(0, n) }, { n: "Ahorro", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: ahv }], { labels: false, aria: "Ingresos, gastos y ahorro por mes" }) + legend([["Ingresos", C_ING], ["Gastos", C_GAS], ["Ahorro (naranja si es negativo)", C_POS]]);
     }, "Diciembre cerrado con los movimientos hasta el 27 de diciembre.");
 
-    var more = document.createElement("div");
+    var more = document.createElement("div"); more.className = "mgrid";
     mount(more, "Ahorro acumulado del año", [], function () {
       var acc = 0, v = ahv.map(function (a) { acc += a; return r2(acc); });
       return lines(meses, [{ n: "Ahorro acumulado", c: C_POS, v: v, hollow: function (i) { return i >= S.cer; } }], { names: S.M.nombres, aria: "Ahorro acumulado" }) + '<p class="muted small">Círculo hueco: mes incompleto.</p>';
