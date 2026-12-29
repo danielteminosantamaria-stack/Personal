@@ -120,7 +120,7 @@ window.PlanMeses = function (U) {
     function y(v) { return pt + (hi - v) / ((hi - lo) || 1) * (H - pt - pb); }
     function x(i) { return n > 1 ? pl + i / (n - 1) * (W - pl - pr) : (pl + W - pr) / 2; }
     var out = "";
-    tk.forEach(function (t) { out += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" stroke="' + (t === 0 ? "#b9b4bd" : "#ece9ee") + '"/><text x="' + (pl - 6) + '" y="' + (y(t) + 4).toFixed(1) + '" font-size="11" fill="' + DIM + '" text-anchor="end">' + k(t) + "</text>"; });
+    tk.forEach(function (t) { out += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" stroke="' + (t === 0 ? "#b9b4bd" : "#ece9ee") + '"/><text x="' + (pl - 6) + '" y="' + (y(t) + 4).toFixed(1) + '" font-size="11" fill="' + DIM + '" text-anchor="end">' + (o.fmt ? o.fmt(t) : k(t)) + "</text>"; });
     if (o.hi != null && o.hi < n) out += '<rect x="' + (x(o.hi) - 14).toFixed(1) + '" y="' + pt + '" width="28" height="' + (H - pt - pb) + '" fill="#a3173f" opacity=".07" rx="6"/>';
     labels.forEach(function (l, i) { if (n > 12) { var stp = Math.ceil(n / 8); if (i !== n - 1 && (i % stp || n - 1 - i < stp / 2)) return; } out += '<text x="' + x(i).toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="' + (i === o.hi ? "#a3173f" : DIM) + '" font-weight="' + (i === o.hi ? 700 : 400) + '" text-anchor="middle">' + esc(l) + "</text>"; });
     series.forEach(function (s) {
@@ -130,7 +130,7 @@ window.PlanMeses = function (U) {
     });
     var cw = n > 1 ? (W - pl - pr) / (n - 1) : 60;
     labels.forEach(function (l, i) {
-      var t = (o.names ? o.names[i] : l) + series.map(function (s) { return s.v[i] == null ? "" : "\n" + s.n + ": " + eur(s.v[i]); }).join("");
+      var t = (o.names ? o.names[i] : l) + series.map(function (s) { return s.v[i] == null ? "" : "\n" + s.n + ": " + (o.fmt ? o.fmt(s.v[i]) : eur(s.v[i])); }).join("");
       out += '<rect x="' + (x(i) - cw / 2).toFixed(1) + '" y="' + pt + '" width="' + cw.toFixed(1) + '" height="' + (H - pt - pb) + '" fill="transparent" data-tip="' + at(t) + '" tabindex="0"/>';
     });
     return '<svg class="ch' + (o.half ? " half" : "") + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria || "Gráfico de líneas") + '">' + out + "</svg>";

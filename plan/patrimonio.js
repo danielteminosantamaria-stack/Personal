@@ -154,21 +154,23 @@ window.PlanPatrimonio = function (U) {
   }
 
   /* ------------------------------------------------------------------ APORTACIONES */
+  function tasaP(p, modo) { if (!p || modo === "0") return 0; var r3 = p.r3, r5 = p.r5; if (modo === "3") return r3 != null ? r3 : 0; var r = r5 != null ? r5 : (r3 != null ? r3 : null); if (r == null) return 0; return modo === "5m" && p.k === "rv" ? r - 4 : r; }
   function rentaComp() { var r = store("plan_rent", 0); return typeof r === "number" ? r : 0; }
   function proy(t, modo) {
     var PM = modo === "proy";
     var P = store("plan_dproy4", { anos: 10, mult: 1, real: false }), apBase = PLAN.rv + PLAN.rf + PLAN.ef, S = U.S, hasP = !!(S && S.hasP), M = hasP ? S.M : null, nm = hasP ? Object.keys(M.ahorro) : [], aport = hasP ? sum(M.ahorro[nm[0]].slice(0, S.ult)) + sum(M.ahorro[nm[nm.length - 1]].slice(0, S.ult)) : 0, INF = 2;
     function byName(n) { var r = null; POS.forEach(function (p) { if (p.n === n) r = p; }); return r; }
     function tasa(p, modo) { if (!p || modo === "0") return 0; var r3 = p.r3, r5 = p.r5; if (modo === "3") return r3 != null ? r3 : 0; var r = r5 != null ? r5 : (r3 != null ? r3 : null); if (r == null) return 0; return modo === "5m" && p.k === "rv" ? r - 4 : r; }
-    function pots(modo) {
+    function pots(modo, mu) {
+      mu = mu == null ? P.mult : mu;
       var o = [], ef = 0;
       POS.forEach(function (p) { if (p.k === "ef") ef += val(p); else o.push({ n: p.n, b: val(p), r: p.k === "cr" ? 0 : tasa(p, modo), c: 0, ap: 0 }); });
       o.push({ n: "Efectivo", b: ef, r: 0, c: 0, ap: 0, ef: 1 });
-      C.plan.forEach(function (x) { var q = null; o.forEach(function (z) { if (x.p ? z.n === x.p : z.ef && x.k === "ef") q = z; }); if (q) q.c += x.v * P.mult; });
+      C.plan.forEach(function (x) { var q = null; o.forEach(function (z) { if (x.p ? z.n === x.p : z.ef && x.k === "ef") q = z; }); if (q) q.c += x.v * mu; });
       return o;
     }
-    function sim(anos, modo) {
-      var o = pots(modo), out = [sum(o.map(function (z) { return z.b; }))], m;
+    function sim(anos, modo, mu) {
+      var o = pots(modo, mu), out = [sum(o.map(function (z) { return z.b; }))], m;
       o.forEach(function (z) { z.g = Math.pow(1 + z.r / 100, 1 / 12) - 1; });
       for (m = 1; m <= anos * 12; m++) { o.forEach(function (z) { z.b = z.b * (1 + z.g) + z.c; z.ap += z.c; }); out.push(sum(o.map(function (z) { return z.b; }))); }
       sim.last = o; return out;
@@ -184,7 +186,7 @@ window.PlanPatrimonio = function (U) {
       '<div class="prow">' + row("Plazo", opts("dp-p", [[3, "3 años"], [5, "5 años"], [7, "7 años"], [10, "10 años"]], P.anos)) + row("Aportaciones", opts("dp-m", [[0.75, "75 %"], [1, "Las de hoy"], [1.25, "125 %"], [1.5, "150 %"]], P.mult)) + row("Importes", opts("dp-r", [["n", "Euros de cada año"], ["r", "Euros de hoy"]], P.real ? "r" : "n")) + "</div>" +
       '<div class="scn" id="pk"></div>' +
       '<details class="how"><summary>Cómo se calculan los tres escenarios</summary><p class="muted small cn" style="margin:8px 0 0">Cada producto crece con su propia rentabilidad anualizada pasada, en euros y sin impuestos. <b>Base</b>: la de los últimos 5 años. <b>Pesimista</b>: la de 5 años restando 4 puntos a la renta variable. <b>Optimista</b>: la de 3 años. Lo que ya tienes y lo que aportas crecen igual; el efectivo, Cardumen y los productos sin dato, al 0 %. No se repetirá igual. "Euros de hoy" descuenta una inflación de ' + INF + " % anual (supuesto); lo aportado se muestra siempre en euros de cada momento.</p></details></div>" +
-      '<div class="grid2">' + card("pc", "Evolución") + card("pt", "Por plazos") + "</div>" + card("pp", "Producto a producto") + "</div>";
+      '<div class="grid2">' + card("pc", "Evolución") + card("pt", "Por plazos") + "</div>" + card("pa", "Aportar más o menos", opts("dp-s", ESC.map(function (e) { return [e[0], e[1]]; }), P.sc || "5")) + card("pp", "Producto a producto") + "</div>";
     var cut = full.indexOf('<div class="card"><div class="chead"><h2>Proyección de tu patrimonio');
     t.innerHTML = PM ? '<div class="pwrap">' + full.slice(cut) : full.slice(0, cut) + "</div>";
     var mm = metrics(), metaE = 6 * mm.gas, actE = mm.cob * mm.gas, mesE = PLAN.ef + PLAN.rf, pcE = metaE ? Math.min(100, actE / metaE * 100) : 0, falta = Math.max(0, metaE - actE);
@@ -265,19 +267,81 @@ window.PlanPatrimonio = function (U) {
       var prHtml = '<p class="muted small" style="margin:0 0 8px">Rentabilidad anualizada que se supone para cada producto en cada escenario (la que ha dado en el pasado). 0,0 % significa efectivo, Cardumen o producto sin histórico suficiente.</p>' + table(["Producto", "Valor hoy", "Aportas al mes", "Pesimista", "Base", "Optimista"], rrows);
       var res = {}; ESC.forEach(function (e) { sim(P.anos, e[0]); res[e[0]] = sim.last; });
       var rows = res["5"].filter(function (z) { return z.c > 0; }).map(function (z, k) { var f = function (m) { return eur(dfl(res[m].filter(function (y) { return y.n === z.n; })[0].b, P.anos)); }; return [esc(z.n), eur(z.c), eur(z.ap), f("5m"), "<b>" + f("5") + "</b>", f("3")]; });
+      (function () {
+        var sc = P.sc || "5", T0 = apBase, st = [-1000, -500, 0, 500, 1000, 1500].map(function (d) { return T0 + d; }).filter(function (v) { return v >= 500; }), ref = null, scn = "";
+        ESC.forEach(function (e) { if (e[0] === sc) scn = e[1]; });
+        var vals = st.map(function (T) { return [3, 5, 7, 10].map(function (a) { return dfl(sim(a, sc, T / apBase)[a * 12], a); }); });
+        st.forEach(function (T, i) { if (T === T0) ref = vals[i]; });
+        var up = null; st.forEach(function (T, i) { if (T === T0 + 500) up = vals[i][3] - ref[3]; });
+        var rows = st.map(function (T, i) { var hoy = T === T0; return [(hoy ? "<b>" : "") + eur(T) + " al mes" + (hoy ? " (hoy)</b>" : ""), eur(T * 120), eur(vals[i][0]), eur(vals[i][1]), eur(vals[i][2]), eur(vals[i][3]), hoy ? "-" : '<span class="' + (vals[i][3] >= ref[3] ? "pos" : "neg") + '">' + (vals[i][3] >= ref[3] ? "+" : "") + eur(vals[i][3] - ref[3]) + "</span>"]; });
+        document.getElementById("pa-b").innerHTML = '<p style="margin:0 0 8px">' + (up != null ? "Cada <b>500 € más al mes</b> suman unos <b>" + eur(up) + "</b> a 10 años en el escenario " + esc(scn) + "." : "") + "</p>" +
+          table(["Aportación", "Aportado en 10 años", "A 3 años", "A 5 años", "A 7 años", "A 10 años", "Frente a hoy (10 años)"], rows) +
+          '<p class="muted small cn" style="margin:8px 0 0">Mismo reparto entre productos que tu plan; solo cambia el importe total. Escenario ' + esc(scn) + ", " + (P.real ? "en euros de hoy" : "en euros de cada año") + ". Más abajo ves si tu capacidad de ahorro aguanta esas aportaciones según lo que decidas en vivienda.</p>";
+      })();
       document.getElementById("pp-b").innerHTML = '<p class="muted small" style="margin:0 0 8px">A ' + P.anos + " años, solo los productos a los que aportas (incluye lo que ya tienes en cada uno).</p>" + table(["Producto", "Al mes", "Aportarás", "Pesimista", "Base", "Optimista"], rows) + '<details class="how"><summary>Rentabilidad que se supone en cada producto y escenario</summary>' + prHtml + "</details>";
     }
     function bind(id, fn) { Array.prototype.forEach.call(document.querySelectorAll("#" + id + " button"), function (b) { b.addEventListener("click", function () { fn(b.getAttribute("data-v")); Array.prototype.forEach.call(document.querySelectorAll("#" + id + " button"), function (x) { x.classList.toggle("on", x === b); }); ap = apBase * P.mult; run(); }); }); }
-    bind("dp-p", function (v) { P.anos = +v; }); bind("dp-m", function (v) { P.mult = +v; }); bind("dp-r", function (v) { P.real = v === "r"; });
+    bind("dp-s", function (v) { P.sc = v; }); bind("dp-p", function (v) { P.anos = +v; }); bind("dp-m", function (v) { P.mult = +v; }); bind("dp-r", function (v) { P.real = v === "r"; });
     if (PM) run();
   }
 
   /* ------------------------------------------------------------------ página */
   var TABS = [["resumen", "Resumen"], ["aportaciones", "Aportaciones"], ["futuro", "Proyecciones"]];
   function futuro(t) { var an = U.an && U.an(); if (an && U.S) an.cartera(t, U.S); else t.innerHTML = '<div class="card"><p style="margin:0">Faltan los datos mensuales para proyectar.</p></div>'; }
+  /* ------------------------------------------------------------------ CAPACIDAD DE INVERSIÓN */
+  function capacidad(t) {
+    var PYm = U.py && U.py(), S = U.S;
+    if (!PYm || !PYm.model || !S) { t.innerHTML = ""; return; }
+    var DEF = [{ n: "Split familiar", cb: 150000, tae: 3, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3, pl: 30, cf: 0, pf: 5 }, { n: "Banco y familiar a 10 años", cb: 200000, tae: 3, pl: 25, cf: 50000, pf: 10 }];
+    var ESC = store("plan_esc27", null); if (!ESC || !ESC.length) ESC = DEF;
+    var K = store("plan_cap27", { o: -1, e: "5", x: 0 }); if (K.o >= ESC.length) K.o = -1;
+    var H0 = PYm.loadH(), MN = PYm.MN, SC = [["5m", "Pesimista"], ["5", "Base"], ["3", "Optimista"]], XS = [0, 250, 500, 750, 1000, 1500, 2000], ap0 = PLAN.rv + PLAN.rf + PLAN.ef;
+    function rate(modo) { var nu = 0, de = 0; POS.forEach(function (p) { var v = val(p); de += v; if (p.k !== "cr" && p.k !== "ef") nu += v * tasaP(p, modo); }); return de ? nu / de : 0; }
+    function rateC(modo) { var nu = 0, de = 0; C.plan.forEach(function (x) { var q = null; POS.forEach(function (p) { if (p.n === x.p) q = p; }); de += x.v; nu += x.v * (q ? tasaP(q, modo) : 0); }); return de ? nu / de : 0; }
+    function mod(e, x, modo) {
+      var o = { H: { rent: Math.round(rate(modo) * 100) / 100 }, rentC: Math.round(rateC(modo) * 100) / 100, ac: x };
+      if (e) { o.H.cap = e.cb; o.H.tae = e.tae; o.H.plazo = e.pl; o.H.capA = e.cf; o.H.plazoA = e.pf; o.H.uc = null; o.H.cost = H0.cost + (e.vin || 0) / 12; }
+      return PYm.model(S, o);
+    }
+    function lab(i) { return MN[i % 12].slice(0, 3) + " " + String(2027 + Math.floor(i / 12)).slice(2); }
+    function sm(m, f, a, b) { var r = 0, i; for (i = a; i < b; i++) r += f(m[i]); return r; }
+    function resum(M) {
+      var m = M.m, ing = sm(m, function (o) { return o.ing; }, 0, 60), apo = sm(m, function (o) { return o.aport; }, 0, 60), sob = sm(m, function (o) { return o.ahorro; }, 0, 60), def = m.filter(function (o) { return o.ahorro < o.aport - 0.5; }).length, l = m[59], ent = Math.min(59, (M.H.ent || 0) + 1);
+      return { m: m, tasa: ing ? apo / ing * 100 : 0, cap: sob / 60, def: def, cart: l.cart, pat: l.pat, cuota: m[Math.min(59, M.H.ent || 0)].cuotaB + m[Math.min(59, M.H.ent || 0)].cuotaA, capEnt: m[ent].ahorro, tasaEnt: m[ent].ing ? m[ent].aport / m[ent].ing * 100 : 0, tasaMax: m[ent].ing ? m[ent].ahorro / m[ent].ing * 100 : 0, minEnt: Math.min.apply(null, m.slice(ent).map(function (o) { return o.ahorro; })) };
+    }
+    function sel(id, items, cur) { return '<label class="fl"><span class="muted small">' + items[0] + '</span><select id="' + id + '">' + items[1].map(function (i) { return '<option value="' + esc(i[0]) + '"' + (String(i[0]) === String(cur) ? " selected" : "") + ">" + esc(i[1]) + "</option>"; }).join("") + "</select></label>"; }
+    t.innerHTML = card("cp", "Capacidad de inversión según la vivienda"); var NT = "Qué parte de tus ingresos te queda cada mes para invertir tras vivir y pagar la vivienda, frente a lo que aportas. Usa los ingresos, la vida diaria y la hipoteca de tu proyección de 2027 y la opción de vivienda que elijas aquí.";
+    var host = document.getElementById("cp-b");
+    function draw() {
+      var e = K.o >= 0 ? ESC[K.o] : null, R = resum(mod(e, K.x, K.e)), R0 = resum(mod(e, 0, K.e)), m = R.m, i, y;
+      var ctl = '<div class="fbar">' + sel("cp-o", ["Opción de vivienda", [[-1, "La que tienes activa en Vivienda"]].concat(ESC.map(function (x, j) { return [j, x.n || "Opción " + (j + 1)]; }))], K.o) + sel("cp-e", ["Escenario de rentabilidad", SC.map(function (x) { return [x[0], x[1] + " (cartera de hoy " + pc(rate(x[0])) + ", aportaciones " + pc(rateC(x[0])) + ")"]; })], K.e) + sel("cp-x", ["Subir la aportación", XS.map(function (x) { return [x, x ? "+" + eur(x) + " al mes" : "Sin subirla (" + eur(ap0) + ")"]; })], K.x) + "</div>";
+      var kp = '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + CH.kp("Aportación al mes", eur(ap0 + K.x), "", K.x ? "tu plan de " + eur(ap0) + " más " + eur(K.x) : "tu plan actual") +
+        CH.kp("Tasa de inversión media 2027 a 2031", pc(R.tasa), "", "aportación ÷ ingresos" + (K.x ? "; sin subirla " + pc(R0.tasa) : "")) + CH.kp("Capacidad media al mes", eur(R.cap), R.cap >= ap0 + K.x ? "pos" : "neg", "ingresos menos vida diaria y vivienda") +
+        CH.kp("Meses en que no llegas", String(R.def) + " de 60", R.def ? "neg" : "pos", R.def ? "te toca tirar del efectivo o de la cartera" : "la capacidad cubre la aportación todos los meses") +
+        CH.kp("Cartera a finales de 2031", eur(R.cart), "", K.x ? "+" + eur(R.cart - R0.cart) + " por subir la aportación" : "con el escenario " + esc(SC.filter(function (x) { return x[0] === K.e; })[0][1].toLowerCase())) + CH.kp("Patrimonio neto a finales de 2031", eur(R.pat), "pos", K.x ? "+" + eur(R.pat - R0.pat) + " frente a no subirla" : "con la casa y sus deudas") + "</div>";
+      var labs = m.map(function (o, j) { return lab(j); }), pct = function (v) { return pc(v, 0); };
+      var g1 = CH.lines(labs, [{ n: "Capacidad de inversión", c: "#2a5ca8", nodots: true, v: m.map(function (o) { return Math.round(o.ahorro); }) }, { n: "Tu aportación", c: "#a3173f", nodots: true, dash: true, v: m.map(function (o) { return Math.round(o.aport); }) }], { aria: "Capacidad de inversión y aportación cada mes", half: true }) + CH.legend([["Capacidad de inversión (€ al mes)", "#2a5ca8"], ["Tu aportación", "#a3173f"]]);
+      var g2 = CH.lines(labs, [{ n: "Tasa de inversión", c: "#a3173f", nodots: true, v: m.map(function (o) { return o.ing ? Math.round(o.aport / o.ing * 1000) / 10 : 0; }) }, { n: "Capacidad ÷ ingresos", c: "#2a5ca8", nodots: true, dash: true, v: m.map(function (o) { return o.ing ? Math.round(o.ahorro / o.ing * 1000) / 10 : 0; }) }], { aria: "Tasa de inversión de cada mes", half: true, fmt: pct }) + CH.legend([["Tasa de inversión (aportación ÷ ingresos)", "#a3173f"], ["Lo máximo que podrías invertir (capacidad ÷ ingresos)", "#2a5ca8"]]);
+      var yr = [];
+      for (y = 0; y < 5; y++) { var a = y * 12, b = a + 12, ing = sm(m, function (o) { return o.ing; }, a, b), vv = sm(m, function (o) { return o.viv; }, a, b), ah = sm(m, function (o) { return o.ahorro; }, a, b), apo = sm(m, function (o) { return o.aport; }, a, b); yr.push([String(2027 + y), eur(ing / 12), eur(vv / 12), eur(ah / 12), eur(apo / 12), pc(ing ? apo / ing * 100 : 0), '<span class="' + (ah >= apo ? "pos" : "neg") + '">' + (ah >= apo ? "+" : "") + eur((ah - apo) / 12) + "</span>"]); }
+      var tY = table(["Año", "Ingresos al mes", "Vivienda al mes", "Capacidad al mes", "Aportación al mes", "Tasa de inversión", "Sobra o falta al mes"], yr);
+      var cmp = [[null, "Activa en Vivienda"]].concat(ESC.map(function (x, j) { return [x, x.n || "Opción " + (j + 1)]; })).map(function (z, j) { var Rz = resum(mod(z[0], K.x, K.e)), sel2 = (j === 0 && K.o < 0) || (j > 0 && K.o === j - 1), lb = Rz.m[59].libre; return [(sel2 ? "<b>" : "") + esc(z[1]) + (sel2 ? "</b>" : ""), eur(Rz.cuota), eur(Rz.capEnt), pc(Rz.tasaMax), eur(Math.max(0, Math.floor(Rz.minEnt / 50) * 50)), '<span class="' + (Rz.def ? "neg" : "pos") + '">' + Rz.def + "</span>", eur(Rz.pat)]; });
+      var tC = table(["Opción de vivienda", "Cuota al mes", "Capacidad tras escriturar", "Tasa máxima", "Aportación máxima", "Meses sin llegar", "Patrimonio neto 2031"], cmp);
+      var tX = table(["Aportación", "Tasa de inversión media", "Meses sin llegar", "Cartera 2031", "Patrimonio neto 2031", "Frente a no subirla"], XS.map(function (x) { var Rx = resum(mod(e, x, K.e)); return [(x === K.x ? "<b>" : "") + eur(ap0 + x) + " al mes" + (x ? " (+" + eur(x) + ")" : " (hoy)") + (x === K.x ? "</b>" : ""), pc(Rx.tasa), '<span class="' + (Rx.def ? "neg" : "pos") + '">' + Rx.def + "</span>", eur(Rx.cart), eur(Rx.pat), x ? '<span class="pos">+' + eur(Rx.pat - R0.pat) + "</span>" : "-"]; }));
+      var mx = Math.max(0, Math.floor(R.minEnt / 50) * 50);
+      host.innerHTML = '<p class="muted small cn" style="margin:0 0 8px">' + NT + "</p>" + ctl + kp + '<div class="grid2">' + '<div class="card"><div class="chead"><h2>Capacidad y aportación mes a mes</h2></div>' + g1 + "</div>" + '<div class="card"><div class="chead"><h2>Tasa de inversión de cada mes</h2></div>' + g2 + "</div></div>" +
+        '<h3 class="h3s" style="margin:14px 0 4px">Año a año</h3>' + tY + '<p class="muted small cn" style="margin:8px 0 0">Mientras pagas la mensualidad de obra y el alquiler a la vez, la capacidad baja; al escriturar cambia al pasar a pagar la cuota de la hipoteca. Desde la escritura, la aportación más alta que aguantarías todos los meses sin tirar del efectivo ronda los <b>' + eur(mx) + "</b> al mes con esta opción.</p>" +
+        '<h3 class="h3s" style="margin:14px 0 4px">Qué cambia según la decisión de vivienda</h3>' + tC + '<h3 class="h3s" style="margin:14px 0 4px">Qué pasa si subes la aportación</h3>' + tX +
+        '<p class="muted small cn" style="margin:8px 0 0">La tasa de inversión es lo que aportas dividido entre tus ingresos de cada mes. Subir la aportación mejora la cartera con el tiempo, pero si supera la capacidad de un mes ese mes sale del efectivo libre. Rentabilidad única para toda la cartera según el escenario, sin impuestos.</p>';
+      if (CH.tipOn) CH.tipOn();
+      [["cp-o", function (v) { K.o = +v; }], ["cp-e", function (v) { K.e = v; }], ["cp-x", function (v) { K.x = +v; }]].forEach(function (c) { document.getElementById(c[0]).addEventListener("change", function () { c[1](this.value); save("plan_cap27", K); draw(); }); });
+    }
+    draw();
+  }
+
   function proyecciones(h) {
-    h.innerHTML = '<div id="pj1"></div><h2 class="h2s" style="margin:18px 0 8px">Año a año hasta 2031, con la casa</h2><div id="pj2"></div>';
-    proy(document.getElementById("pj1"), "proy"); futuro(document.getElementById("pj2"));
+    h.innerHTML = '<div id="pj1"></div><div id="pj3" style="margin-top:12px"></div><h2 class="h2s" style="margin:18px 0 8px">Año a año hasta 2031, con la casa</h2><div id="pj2"></div>';
+    proy(document.getElementById("pj1"), "proy"); capacidad(document.getElementById("pj3")); futuro(document.getElementById("pj2"));
   }
   function page(app, sub) {
     var key = TABS.some(function (x) { return x[0] === sub; }) ? sub : "resumen";

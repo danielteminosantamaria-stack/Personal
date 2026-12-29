@@ -296,7 +296,7 @@ window.PlanProyeccion = function (U) {
     var need = PE + GE, uc = ucEff(H), C = window.CARTERA, cart0 = C && C.pos ? sum(C.pos.map(function (x) { return x.v; })) : 0;
     ing0 *= (ov.ingf || 1); cart0 *= (ov.cartf || 1);
     var g = Math.pow(1 + H.rent / 100, 1 / 12) - 1, rb = H.tae / 100 / 12;
-    var bal = cart0, libre = 0, balB = H.cap, balA = H.capA, pag = PAGADO0, vidaM = []; for (k = 0; k < 12; k++) vidaM[k] = sum(R.gr.map(function (x) { return x.v[k]; }));
+    var spl = ov.rentC != null, gC = spl ? Math.pow(1 + ov.rentC / 100, 1 / 12) - 1 : g, bH = cart0, bC = 0, bal = cart0, libre = 0, balB = H.cap, balA = H.capA, pag = PAGADO0, vidaM = []; for (k = 0; k < 12; k++) vidaM[k] = sum(R.gr.map(function (x) { return x.v[k]; }));
     for (i = 0; i < NMo; i++) {
       var y = 2027 + Math.floor(i / 12), mm = i % 12, yi = y - 2027, hay = i >= H.ent, infl = Math.pow(1 + P.infl / 100, yi), o = { i: i, y: y, mm: mm };
       o.ing = ing0 * Math.pow(1 + H.ig / 100, yi); o.vida = vidaM[mm] * infl + (ov.gx || 0);
@@ -306,11 +306,11 @@ window.PlanProyeccion = function (U) {
       o.cuotaA = hay && balA > 0.5 && i < H.ent + H.plazoA * 12 ? Math.min(qA, balA) : 0; balA -= o.cuotaA;
       o.cost = hay ? H.cost * infl : 0;
       o.viv = o.mens + o.alq + o.cuotaB + o.cuotaA + o.cost;
-      o.aport = P.cart + P.eme + (ov.ac || 0); o.uso = 0; o.rend = bal * g;
-      bal = bal * (1 + g) + o.aport;
+      o.aport = P.cart + P.eme + (ov.ac || 0); o.uso = 0;
+      if (spl) { o.rend = bH * g + bC * gC; bH = bH * (1 + g); bC = bC * (1 + gC) + o.aport; bal = bH + bC; } else { o.rend = bal * g; bal = bal * (1 + g) + o.aport; }
       o.ahorro = o.ing - o.vida - o.viv; o.left = o.ahorro - o.aport; libre += o.left;
       if (i < H.ent) pag += o.mens;
-      if (i === H.ent) { o.uso = uc; bal -= uc; o.escr = H.cap + H.capA + uc - need; libre += o.escr; }
+      if (i === H.ent) { o.uso = uc; if (spl) { var tk = Math.min(bH, uc); bH -= tk; bC -= uc - tk; bal = bH + bC; } else bal -= uc; o.escr = H.cap + H.capA + uc - need; libre += o.escr; }
       o.cart = bal; o.libre = libre; o.valor = hay ? PRECIO * Math.pow(1 + H.vr / 100, (i - H.ent) / 12) : pag; o.deudaB = hay ? balB : 0; o.deudaA = hay ? balA : 0; o.deuda = o.deudaB + o.deudaA;
       o.pat = o.cart + o.libre + o.valor - o.deuda; m.push(o);
     }
