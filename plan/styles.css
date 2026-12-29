@@ -194,3 +194,16 @@ svg.dn{width:150px;height:150px}
 .pn>span:last-child{min-width:250px}
 svg.ch text{font-size:11.5px}
 .mgrid svg.ch.wide text,svg.ch.wide text{font-size:12px}
+.prow{display:flex;flex-wrap:wrap;gap:4px 28px;margin-bottom:6px}
+.scg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.scc{border:1px solid #e6e2e8;border-top:4px solid #999;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;background:#fff}
+.scc small{color:var(--mut);font-size:12.5px;font-weight:600}.scc b{font-size:24px;font-weight:600}.scc b.pos{color:var(--pos)}
+.scc em{font-style:normal;font-size:12.5px;color:var(--mut)}.scc span{font-size:12.5px}.scc span strong{font-size:14px}
+details.how{margin-top:8px}details.how summary{cursor:pointer;font-size:13px;color:var(--gran)}
+.gry{background:#eceaee;border-radius:4px;padding:1px 5px}
+@media(max-width:900px){.scg{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.pwrap .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+.pwrap td:first-child,.pwrap th:first-child{white-space:nowrap}
+.pwrap .grid2{grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr)}
+.pwrap .grid2 table{font-size:12.5px}.pwrap .grid2 th,.pwrap .grid2 td{padding-left:5px;padding-right:5px}
+.pwrap .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
