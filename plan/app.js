@@ -47,7 +47,7 @@
         (over ? ins("Mayor desvío del presupuesto", esc(over.n), "neg", "+" + eur(over.d) + " sobre lo presupuestado (" + eur(over.v) + " frente a " + eur(over.b) + ").") : "") + "</div>";
       h += '<div class="grid2"><div class="card"><h2>Ingresos, gastos y ahorro</h2><div id="hch"></div></div><div class="card"><h2>Cómo va el año</h2>' +
         prog("Ahorro e inversión", sc, Math.max(sc, sip), "var(--pos)", eur(sc) + " de " + eur(sip)) +
-        (emer ? prog("Fondo de emergencia (efectivo y monetario)", emer.actual, Math.max(emer.meta, emer.actual), "#14a38b", eur(emer.actual) + " de " + eur(emer.meta)) : "") +
+        (emer ? prog("Fondo de emergencia (efectivo y monetario)", emer.actual, Math.max(emer.meta, emer.actual), "#14a38b", eur(emer.actual) + " de " + eur(emer.meta) + (emer.actual < emer.meta && emer.mes > 0 ? " · a " + eur(emer.mes) + " al mes, en " + Math.ceil((emer.meta - emer.actual) / emer.mes) + " meses" : emer.actual >= emer.meta ? " · cubierto" : "")) : "") +
         (byK ? prog("Renta variable sobre el patrimonio", byK.rv, Math.max(T, 1), "var(--azul)", eur(byK.rv) + " (" + pc(byK.rv / T * 100, 0) + ")") : "") + "</div></div>";
     }
     h += '<h2 class="sec">Secciones</h2><div class="tiles">' +
@@ -59,7 +59,7 @@
     app.innerHTML = h;
     if (hasP && PM.charts) {
       var n = S.cer, lab = M.meses.slice(0, n);
-      document.getElementById("hch").innerHTML = PM.charts.lines(lab, [{ n: "Ingresos", c: "#2a5ca8", v: S.ing.slice(0, n) }, { n: "Gastos", c: "#a3173f", v: S.gas.slice(0, n) }, { n: "Ahorro", c: "#1f7a4d", v: S.ing.slice(0, n).map(function (x, i) { return Math.round((x - S.gas[i]) * 100) / 100; }) }], { aria: "Ingresos, gastos y ahorro por mes" }) + PM.charts.legend([["Ingresos", "#2a5ca8"], ["Gastos", "#a3173f"], ["Ahorro", "#1f7a4d"]]);
+      document.getElementById("hch").innerHTML = PM.charts.lines(lab, [{ n: "Ingresos", c: "#2a5ca8", v: S.ing.slice(0, n) }, { n: "Gastos", c: "#a3173f", v: S.gas.slice(0, n) }, { n: "Ahorro", c: "#1f7a4d", v: S.ing.slice(0, n).map(function (x, i) { return Math.round((x - S.gas[i]) * 100) / 100; }) }], { w: 700, half: true, aria: "Ingresos, gastos y ahorro por mes" }) + PM.charts.legend([["Ingresos", "#2a5ca8"], ["Gastos", "#a3173f"], ["Ahorro", "#1f7a4d"]]);
     }
   }
 

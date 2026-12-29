@@ -114,7 +114,7 @@ window.PlanMeses = function (U) {
   function CHH(h) { return CWID() > 700 ? Math.round(h * 0.6) : h; }
   function lines(labels, series, o) {
     o = o || {};
-    var W = CWID(), H = CHH(260), pl = 48, pr = 14, pt = 14, pb = 28, all = [], n = labels.length;
+    var W = o.w || CWID(), H = o.w ? 260 : CHH(260), pl = 48, pr = 14, pt = 14, pb = 28, all = [], n = labels.length;
     series.forEach(function (s) { s.v.forEach(function (v) { if (v != null) all.push(v); }); });
     var tk = nice(Math.min.apply(null, all.concat([0])), Math.max.apply(null, all.concat([0])), 4), lo = tk[0], hi = tk[tk.length - 1];
     function y(v) { return pt + (hi - v) / ((hi - lo) || 1) * (H - pt - pb); }
@@ -133,7 +133,7 @@ window.PlanMeses = function (U) {
       var t = (o.names ? o.names[i] : l) + series.map(function (s) { return s.v[i] == null ? "" : "\n" + s.n + ": " + eur(s.v[i]); }).join("");
       out += '<rect x="' + (x(i) - cw / 2).toFixed(1) + '" y="' + pt + '" width="' + cw.toFixed(1) + '" height="' + (H - pt - pb) + '" fill="transparent" data-tip="' + at(t) + '" tabindex="0"/>';
     });
-    return '<svg class="ch" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria || "Gráfico de líneas") + '">' + out + "</svg>";
+    return '<svg class="ch' + (o.half ? " half" : "") + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria || "Gráfico de líneas") + '">' + out + "</svg>";
   }
 
   function donut(items, centro) {

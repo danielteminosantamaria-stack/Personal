@@ -98,10 +98,12 @@ PLAN_DEFECTO = [
         "p": "Renta 4 Renta Fija 6 Meses"
     },
     {
-        "n": "Fondo de emergencia (efectivo)",
-        "k": "ef",
+        "n": "Fondo de emergencia (ahora a Renta 4 Renta Fija 6 Meses)",
+        "k": "rf",
+        "e": 1,
         "v": 300,
-        "f": "300 € al mes, a saldo"
+        "f": "300 € al mes, al fondo monetario",
+        "p": "Renta 4 Renta Fija 6 Meses"
     }
 ]
 
