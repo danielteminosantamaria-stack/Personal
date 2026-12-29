@@ -218,3 +218,6 @@ svg.ch.half text{font-size:14.5px}
 @media(max-width:1000px){.form.sm{grid-template-columns:repeat(3,minmax(0,1fr))}}
 svg.ch.half text{font-size:18px}
 .g27{margin-top:10px}.g27+.g27b{margin-top:10px}
+[data-go]{cursor:pointer}
+.kpi[data-go]:hover,.herokpi>div[data-go]:hover,.ins[data-go]:hover,.prg[data-go]:hover{box-shadow:0 0 0 2px #a3173f22;border-radius:10px}
+svg [data-go]:hover{opacity:.8}

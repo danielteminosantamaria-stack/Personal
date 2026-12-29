@@ -40,3 +40,13 @@ La cartera está en `plan/datos.cartera.js` (fecha, posiciones, plan de aportaci
     python3 plan/herramientas/leer_informe.py informePatrimonio.pdf
 
 El script comprueba que la suma de posiciones cuadra con el patrimonio total del informe, conserva el plan de aportaciones y el coste de Cardumen, y avisa si aparece una posición nueva sin clasificar (en ese caso se añade una línea en la lista CLAS del script). Después hay que subir `?v=` de `datos.cartera.js` en `plan/index.html`, probar con Playwright, commit y push. Todas las páginas (Hoy, Patrimonio, Futuro) leen de ese archivo.
+
+## Qué se actualiza solo
+Todo lo que se ve se calcula en el navegador a partir de dos archivos: `plan/datos.mes.js` (hoja de Drive) y
+`plan/datos.cartera.js` (informe de Renta 4). Al regenerarlos se actualizan, sin tocar código: Hoy (cifras, barras y fondo de
+emergencia), Mes a mes (todos los meses y el total), Patrimonio (diagnóstico, ideas, ratios, proyecciones y rentabilidades),
+Próximos años, Proyección 2027 e hipoteca y Vivienda (todo usa un único modelo con la cartera real como punto de partida).
+Los supuestos que escribes en la web (hipoteca, cartera para la casa, sueldos de 2027...) se guardan en el navegador y se
+conservan al actualizar los datos.
+Los elementos con borde al pasar el ratón (cifras de Hoy, barras de los gráficos de meses, cifras de Patrimonio) son enlaces:
+al pulsarlos llevan a la pantalla con el detalle.

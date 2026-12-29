@@ -95,13 +95,13 @@ window.PlanMeses = function (U) {
         series.forEach(function (s) {
           var v = s.v[ci]; if (!(v > 0)) return;
           var y1 = y(acc + v), y0 = y(acc), h = Math.max(0, y0 - y1 - 2);
-          bars += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + s.c + '" data-tip="' + at(c + " · " + s.n + ": " + eur(v) + "\nTotal del mes: " + eur(tot[ci])) + '" tabindex="0"/>';
+          bars += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + s.c + '" data-tip="' + at(c + " · " + s.n + ": " + eur(v) + "\nTotal del mes: " + eur(tot[ci])) + '" tabindex="0"' + (o.go ? ' data-go="#/resumen/m' + (ci + 1) + '"' : "") + "/>";
           acc += v;
         });
       } else {
         series.forEach(function (s, si) {
           var v = s.v[ci], x = cx - (ns * (bw + 2) - 2) / 2 + si * (bw + 2), yy = y(Math.max(v, 0)), h = Math.max(1, Math.abs(y(v) - y(0)));
-          bars += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (s.cf ? s.cf(v) : s.c) + '" data-tip="' + at(c + " · " + s.n + ": " + eur(v)) + '" tabindex="0"/>';
+          bars += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (s.cf ? s.cf(v) : s.c) + '" data-tip="' + at(c + " · " + s.n + ": " + eur(v)) + '" tabindex="0"' + (o.go ? ' data-go="#/resumen/m' + (ci + 1) + '"' : "") + "/>";
           if (o.labels && bw > 20) lbl += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (v >= 0 ? yy - 4 : yy + h + 12).toFixed(1) + '" font-size="10.5" fill="' + DIM + '" text-anchor="middle">' + k(v) + "</text>";
         });
       }
@@ -241,7 +241,7 @@ window.PlanMeses = function (U) {
     draw();
     return el;
   }
-  function kp(l, v, cls, sub) { return '<div class="kpi"><small>' + l + '</small><b class="' + (cls || "") + '">' + v + "</b>" + (sub ? '<em class="ks">' + sub + "</em>" : "") + "</div>"; }
+  function kp(l, v, cls, sub, go) { return '<div class="kpi"' + (go ? ' data-go="' + go + '" tabindex="0" title="Ver detalle"' : "") + '><small>' + l + '</small><b class="' + (cls || "") + '">' + v + "</b>" + (sub ? '<em class="ks">' + sub + "</em>" : "") + "</div>"; }
   function delta(cur, ref, name, upGood) {
     if (ref == null) return "";
     if (!ref) return cur ? "sin referencia en " + name : "";
@@ -274,8 +274,8 @@ window.PlanMeses = function (U) {
     mount(host, "Ingresos, gastos y ahorro", [{ k: "v", def: "barras", opts: [["barras", "Barras"], ["lineas", "Líneas"], ["tabla", "Tabla"]] }], function (s) {
       if (s.v === "lineas") return lines(meses, [{ n: "Ingresos", c: C_ING, v: S.ing.slice(0, n) }, { n: "Gastos", c: C_GAS, v: S.gas.slice(0, n) }, { n: "Ahorro", c: C_POS, v: ahv }], { names: S.M.nombres, aria: "Ingresos, gastos y ahorro por mes" }) + legend([["Ingresos", C_ING], ["Gastos", C_GAS], ["Ahorro", C_POS]]);
       if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Mes</th><th class="num">Ingresos</th><th class="num">Gastos</th><th class="num">Ahorro</th><th class="num">Tasa</th></tr></thead><tbody>' + meses.map(function (mm, i) { return "<tr><td>" + S.M.nombres[i] + (i >= S.cer ? ' <span class="tag">incompleto</span>' : "") + '</td><td class="num">' + eur(S.ing[i]) + '</td><td class="num">' + eur(S.gas[i]) + '</td><td class="num ' + (S.ah[i] >= 0 ? "pos" : "neg") + '">' + eur(S.ah[i]) + '</td><td class="num">' + (S.ing[i] ? pc(S.ah[i] / S.ing[i] * 100) : "-") + "</td></tr>"; }).join("") + "</tbody></table></div>";
-      return vbar(meses, [{ n: "Ingresos", c: C_ING, v: S.ing.slice(0, n) }, { n: "Gastos", c: C_GAS, v: S.gas.slice(0, n) }, { n: "Ahorro", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: ahv }], { labels: false, aria: "Ingresos, gastos y ahorro por mes" }) + legend([["Ingresos", C_ING], ["Gastos", C_GAS], ["Ahorro (naranja si es negativo)", C_POS]]);
-    }, "Diciembre cerrado con los movimientos hasta el 27 de diciembre.");
+      return vbar(meses, [{ n: "Ingresos", c: C_ING, v: S.ing.slice(0, n) }, { n: "Gastos", c: C_GAS, v: S.gas.slice(0, n) }, { n: "Ahorro", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: ahv }], { labels: false, go: true, aria: "Ingresos, gastos y ahorro por mes" }) + legend([["Ingresos", C_ING], ["Gastos", C_GAS], ["Ahorro (naranja si es negativo)", C_POS]]);
+    }, S.M.nombres[S.ult - 1] + (S.ult > S.cer ? " está incompleto: solo entran los movimientos que haya en la hoja hasta la última actualización." : " ya está cerrado.") + " Pulsa una barra para ver ese mes.");
 
     var more = document.createElement("div"); more.className = "mgrid";
     mount(more, "Ahorro acumulado del año", [], function () {
@@ -290,7 +290,7 @@ window.PlanMeses = function (U) {
         var mx = Math.max.apply(null, ser.map(function (x) { return Math.max.apply(null, x.v); }).concat([1]));
         return '<div class="table-wrap"><table class="heat"><thead><tr><th>Grupo</th>' + meses.map(function (mm) { return '<th class="num">' + mm + "</th>"; }).join("") + '</tr></thead><tbody>' + ser.map(function (x) { return "<tr><td><i class=\"sw\" style=\"background:" + x.c + '"></i>' + esc(x.n) + "</td>" + x.v.map(function (v, i) { var a = v > 0 ? 0.08 + 0.85 * v / mx : 0; return '<td class="num hc" style="background:rgba(163,23,63,' + a.toFixed(2) + ");color:" + (a > 0.5 ? "#fff" : "#1c1c26") + '" data-tip="' + at(x.n + " · " + S.M.nombres[i] + ": " + eur(v, 2)) + '">' + (v > 0 ? k(v) : "·") + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>";
       }
-      return vbar(meses, ser, { stack: true, aria: "Gasto por grupo y mes" }) + legend(ser.map(function (x) { return [x.n, x.c]; }));
+      return vbar(meses, ser, { stack: true, go: true, aria: "Gasto por grupo y mes" }) + legend(ser.map(function (x) { return [x.n, x.c]; }));
     });
 
     mount(more, "Mapa de calor por partida", [{ k: "m", def: "fila", opts: [["fila", "Escala por fila"], ["glob", "Escala global"]] }], function (s) { return heat(S, -1, s.m); }, "Cada celda es lo gastado en esa partida y mes. Pasa el cursor para ver el importe exacto.");
@@ -436,7 +436,7 @@ window.PlanMeses = function (U) {
     host.insertAdjacentHTML("beforeend", '<div class="kpis">' +
       kp("Ingresos", eur(ing), "", delta(ing, prev != null ? S.ing[prev] : null, pn, true) + (prev != null ? '<br>' : "") + delta(ing, aI, "la media", true)) +
       kp("Gastos", eur(gas), "", delta(gas, prev != null ? S.gas[prev] : null, pn, false) + (prev != null ? '<br>' : "") + delta(gas, aG, "la media", false)) +
-      kp("Ahorro", eur(ah), ah >= 0 ? "pos" : "neg", "Media: " + eur(aA)) +
+      kp("Ahorro", eur(ah), ah >= 0 ? "pos" : "neg", "Media: " + eur(aA), "#/resumen/total") +
       kp("Tasa de ahorro", ing ? pc(tasa) : "-", tasa >= 0 ? "pos" : "neg", "Media: " + pc(aT)) +
       (S.hasP ? kp("Ahorrado e invertido", eur(S.si[m]), "", "Presupuesto: " + eur(S.siP[m])) + kp("Saldo tras invertir", eur(S.left[m]), S.left[m] >= 0 ? "pos" : "neg", "Media: " + eur(S.avg(S.left))) : "") + "</div>");
 

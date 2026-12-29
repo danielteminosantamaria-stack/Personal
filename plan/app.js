@@ -9,7 +9,7 @@
   function kpi(l, v, c) { return '<div class="kpi"><small>' + l + '</small><b class="' + (c || "") + '">' + v + "</b></div>"; }
   function store(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function prog(l, v, mx, col, right) { var p = mx ? Math.max(0, Math.min(100, v / mx * 100)) : 0; return '<div class="prg"><div class="pt"><span>' + l + "</span><em>" + right + '</em></div><div class="t"><span style="width:' + p.toFixed(1) + "%;background:" + col + '"></span></div></div>'; }
+  function prog(l, v, mx, col, right, go) { var p = mx ? Math.max(0, Math.min(100, v / mx * 100)) : 0; return '<div class="prg"' + (go ? ' data-go="' + go + '" tabindex="0"' : "") + '><div class="pt"><span>' + l + "</span><em>" + right + '</em></div><div class="t"><span style="width:' + p.toFixed(1) + "%;background:" + col + '"></span></div></div>'; }
 
   function pmInit() {
     var U = function () { return { esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM, an: function () { return AN; } }; };
@@ -27,7 +27,7 @@
 
   // ---------- hoy ----------
   function tile(h, ic, c, k, t, s) { return '<a class="tile" href="' + h + '" style="--c:' + c + '"><i aria-hidden="true">' + ic + '</i><span><small>' + k + "</small><b>" + t + "</b><span>" + s + "</span></span></a>"; }
-  function ins(t, big, cls, txt) { return '<div class="ins"><small>' + t + '</small><b class="' + cls + '">' + big + "</b><span>" + txt + "</span></div>"; }
+  function ins(t, big, cls, txt, go) { return '<div class="ins"' + (go ? ' data-go="' + go + '" tabindex="0"' : "") + '><small>' + t + '</small><b class="' + cls + '">' + big + "</b><span>" + txt + "</span></div>"; }
   function home() {
     pmInit();
     var S = SM, M = D.mes, hasP = !!(S && S.hasP), h = "", c = S ? S.cer : 0, byK = PT ? PT.byK() : null, T = PT ? PT.total() : 0;
@@ -40,15 +40,15 @@
     }
     var emer = PH ? PH.metasList()[0] : null;
     h += '<div class="hero"><h1>Planificación <em>económica</em></h1><p>Tu situación real en un solo sitio: lo que ganas y gastas cada mes, lo que tienes, la vivienda y lo que viene.</p><div class="herokpi">' +
-      (T ? "<div><small>Patrimonio</small><b>" + eur(T) + "</b></div>" : "") + (hasP ? "<div><small>Ahorro medio al mes</small><b>" + eur(ah) + "</b></div><div><small>Tasa de ahorro</small><b>" + pc(tasa) + "</b></div>" : "") +
-      (emer && PT.gasto() ? "<div><small>Fondo de emergencia</small><b>" + (emer.actual / PT.gasto()).toFixed(1).replace(".", ",") + " meses</b></div>" : "") + "</div></div>";
+      (T ? "<div data-go=\"#/patrimonio/posiciones\" tabindex=\"0\"><small>Patrimonio</small><b>" + eur(T) + "</b></div>" : "") + (hasP ? "<div data-go=\"#/resumen/total\" tabindex=\"0\"><small>Ahorro medio al mes</small><b>" + eur(ah) + "</b></div><div data-go=\"#/resumen/total\" tabindex=\"0\"><small>Tasa de ahorro</small><b>" + pc(tasa) + "</b></div>" : "") +
+      (emer && PT.gasto() ? "<div data-go=\"#/patrimonio/aportaciones\" tabindex=\"0\"><small>Fondo de emergencia</small><b>" + (emer.actual / PT.gasto()).toFixed(1).replace(".", ",") + " meses</b></div>" : "") + "</div></div>";
     if (hasP) {
       h += '<h2 class="sec">Lo que destaca</h2><div class="insg">' +
-        (over ? ins("Mayor desvío del presupuesto", esc(over.n), "neg", "+" + eur(over.d) + " sobre lo presupuestado (" + eur(over.v) + " frente a " + eur(over.b) + ").") : "") + "</div>";
+        (over ? ins("Mayor desvío del presupuesto", esc(over.n), "neg", "+" + eur(over.d) + " sobre lo presupuestado (" + eur(over.v) + " frente a " + eur(over.b) + ").", "#/resumen/total") : "") + "</div>";
       h += '<div class="grid2"><div class="card"><h2>Ingresos, gastos y ahorro</h2><div id="hch"></div></div><div class="card"><h2>Cómo va el año</h2>' +
-        prog("Ahorro e inversión", sc, Math.max(sc, sip), "var(--pos)", eur(sc) + " de " + eur(sip)) +
-        (emer ? prog("Fondo de emergencia (efectivo y monetario)", emer.actual, Math.max(emer.meta, emer.actual), "#14a38b", eur(emer.actual) + " de " + eur(emer.meta) + (emer.actual < emer.meta && emer.mes > 0 ? " · a " + eur(emer.mes) + " al mes, en " + Math.ceil((emer.meta - emer.actual) / emer.mes) + " meses" : emer.actual >= emer.meta ? " · cubierto" : "")) : "") +
-        (byK ? prog("Renta variable sobre el patrimonio", byK.rv, Math.max(T, 1), "var(--azul)", eur(byK.rv) + " (" + pc(byK.rv / T * 100, 0) + ")") : "") + "</div></div>";
+        prog("Ahorro e inversión", sc, Math.max(sc, sip), "var(--pos)", eur(sc) + " de " + eur(sip), "#/resumen/total") +
+        (emer ? prog("Fondo de emergencia (efectivo y monetario)", emer.actual, Math.max(emer.meta, emer.actual), "#14a38b", eur(emer.actual) + " de " + eur(emer.meta) + (emer.actual < emer.meta && emer.mes > 0 ? " · a " + eur(emer.mes) + " al mes, en " + Math.ceil((emer.meta - emer.actual) / emer.mes) + " meses" : emer.actual >= emer.meta ? " · cubierto" : ""), "#/patrimonio/aportaciones") : "") +
+        (byK ? prog("Renta variable sobre el patrimonio", byK.rv, Math.max(T, 1), "var(--azul)", eur(byK.rv) + " (" + pc(byK.rv / T * 100, 0) + ")", "#/patrimonio") : "") + "</div></div>";
     }
     h += '<h2 class="sec">Secciones</h2><div class="tiles">' +
       tile("#/resumen", "€", "#a3173f", "Cada mes", "Mes a mes", "ingresos, gastos, presupuesto y ahorro") +
@@ -106,6 +106,8 @@
     tt.addEventListener("click", function () { window.scrollTo({ top: 0, behavior: "smooth" }); }); document.body.appendChild(tt);
     window.addEventListener("scroll", function () { tt.classList.toggle("on", window.scrollY > 700); }, { passive: true });
   }
+  function go(e) { var t = e.target.closest && e.target.closest("[data-go]"); if (!t) return; if (e.type === "keydown" && e.key !== "Enter") return; location.hash = t.getAttribute("data-go"); }
+  document.addEventListener("click", go); document.addEventListener("keydown", go);
   window.addEventListener("hashchange", route);
   if (!window.FIN) { app.innerHTML = '<p class="err">No se han podido cargar los datos.</p>'; return; }
   D = window.FIN; D.mes = window.PLAN_MES || null;
