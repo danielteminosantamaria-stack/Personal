@@ -373,7 +373,7 @@ window.PlanProyeccion = function (U) {
 
   function page(host, sub, S) {
     var B = base(S), act = sub === "segunda" ? "segunda" : "gastos";
-    host.innerHTML = '<div class="phead"><small>Planes</small><h1>Proyección 2027 y hipoteca</h1><p>Un presupuesto realista del próximo año con lo que ya sabes de 2026, y cuánto ahorrarás cuando solo pagues la hipoteca.</p></div>' +
+    host.innerHTML = '<div class="phead"><small>Planes</small><h1>Mes a mes 2027</h1><p>Un presupuesto realista del próximo año con lo que ya sabes de 2026, y cuánto ahorrarás cuando solo pagues la hipoteca.</p></div>' +
       '<div class="mtabs" role="tablist"><a role="tab" href="#/proyeccion/gastos" class="' + (act === "gastos" ? "on" : "") + '">Gastos de 2027</a><a role="tab" href="#/proyeccion/segunda" class="' + (act === "segunda" ? "on" : "") + '">Segunda vivienda</a></div>';
     var box = document.createElement("div"); host.appendChild(box);
     if (act === "gastos") tabGastos(box, S, B); else if (act === "segunda") tabSegunda(box, S, B); else tabGastos(box, S, B);

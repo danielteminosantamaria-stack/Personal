@@ -66,7 +66,7 @@
 
   // ---------- mes a mes ----------
   function resumenMes(idx) {
-    app.innerHTML = '<p class="crumb"><a href="#/resumen">Mes a mes</a></p>' + (PM ? PM.tabs(SM, idx) : "") + '<div id="mhost"></div>';
+    app.innerHTML = '<p class="crumb"><a href="#/resumen">Mes a mes 2026</a></p>' + (PM ? PM.tabs(SM, idx) : "") + '<div id="mhost"></div>';
     var host = document.getElementById("mhost");
     if (!SM) { host.innerHTML = '<div class="card"><p style="margin:0">Faltan los datos mensuales (<code>datos.mes.js</code>).</p></div>'; return; }
     PM.mes(host, SM, idx);
@@ -74,7 +74,7 @@
   function resumen(sub) {
     pmInit();
     if (!SM) { sinDatos("Faltan los datos mensuales (datos.mes.js)."); return; }
-    if (sub === "total") { app.innerHTML = '<p class="crumb"><a href="#/resumen">Mes a mes</a></p>' + PM.tabs(SM, -2) + '<div id="thost"></div>'; if (PY) PY.total(document.getElementById("thost"), SM); return; }
+    if (sub === "total") { app.innerHTML = '<p class="crumb"><a href="#/resumen">Mes a mes 2026</a></p>' + PM.tabs(SM, -2) + '<div id="thost"></div>'; if (PY) PY.total(document.getElementById("thost"), SM); return; }
     var mm = /^m(\d{1,2})$/.exec(sub || "");
     if (mm && +mm[1] >= 1 && +mm[1] <= 12) { resumenMes(+mm[1] - 1); return; }
     var c = SM.cer, ing = sum(SM.ing.slice(0, c)) / c, gas = sum(SM.gas.slice(0, c)) / c, ah = ing - gas, tasa = ing ? ah / ing * 100 : 0;
@@ -97,11 +97,12 @@
 
   function route() {
     if (!D) return;
+    if (!(location.hash || "").replace(/^#\/?/, "")) { location.replace("#/resumen"); return; }
     var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "";
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
     app.classList.toggle("mgrid", h === "resumen" || h === "anos" || h === "patrimonio");
     ({ resumen: resumen, vivienda: viviendaPage, proyeccion: proyeccionPage, anos: anosPage, patrimonio: patrimonioPage,
-      jubilacion: function () { location.replace("#/"); }, herramientas: function () { location.replace("#/"); }, futuro: function () { location.replace("#/"); }, cartera: function () { location.replace("#/patrimonio"); } }[h] || home)(parts[1]);
+      jubilacion: function () { location.replace("#/"); }, herramientas: function () { location.replace("#/"); }, futuro: function () { location.replace("#/"); }, cartera: function () { location.replace("#/patrimonio"); } }[h] || function () { location.replace("#/resumen"); })(parts[1]);
     if (h === "resumen" || h === "patrimonio") { var w = null; Array.prototype.forEach.call(app.children, function (e) { if (e.tagName === "DIV" && !e.className) w = e; }); while (w && w.children.length === 1 && w.firstElementChild.tagName === "DIV" && !w.firstElementChild.className) w = w.firstElementChild; if (w && w.tagName === "DIV" && !w.className) w.classList.add("mcols"); }
     window.scrollTo(0, 0);
   }
