@@ -114,7 +114,7 @@ window.PlanProyeccion = function (U) {
   }
 
   /* ------------------------------------------------------------------ PROYECCIÓN 2027 */
-  var DEF = { s1: 5000, s2: 2300, ex: 3000, ot: 1500, cart: 2000, eme: 300, mens: 2337.5, mm: 11, alq: 820, alqpc: 0, infl: 2.5, o: {} };
+  var DEF = { s1: 5000, s2: 2300, ex: 3000, ot: 1500, cart: 2200, eme: 300, mens: 2337.5, mm: 11, alq: 820, alqpc: 0, infl: 2.5, o: {} };
   function calc(P, B, S) {
     var R = { gr: [], mens: [], alq: [], ing: [], ah: [], gas: [], left: [] }, m;
     B.g.forEach(function (g) {
@@ -327,7 +327,7 @@ window.PlanProyeccion = function (U) {
       field("q-tae", "TAE de esta hipoteca (%)", Q.tae) + field("q-pl", "Plazo (años)", Q.pl) + field("q-ref", "Reforma o mobiliario (€)", Q.ref) + field("q-op", "Gastos anuales de la casa (% del precio)", Q.op, "IBI, comunidad y seguro") +
       field("q-ini", "Efectivo que ya tienes para esto (€)", Q.ini, "Aparte de lo que ahorres de aquí en adelante") + field("q-sh", "Parte del ahorro que destinas a la compra (%)", Q.sh, "100 % significa que todo lo que sobra tras vivir y pagar la vivienda va a esta casa") +
       field("q-dti", "Endeudamiento máximo del banco (% de ingresos)", Q.dti, "Los bancos suelen aceptar hasta el 35 %") + field("q-min", "Ahorro mínimo mensual tras comprar (€)", Q.min) + field("q-pc", "Parte de tu cartera proyectada que usarías (%)", Q.pc, "Se toma la cartera de cada mes de la proyección, ya descontado lo que uses para la primera casa") + "</div>" + '<div id="q-mes"></div>';
-    host.insertAdjacentHTML("beforeend", card("Supuestos de la segunda vivienda", inp + '<p class="muted small cn">Se parte de la proyección de 2027 y de la hipoteca principal de la pestaña anterior (entrega, alquiler y cuotas). Ingresos al mes: ' + eur(ingM) + ". Vida diaria: " + eur(vida) + " al mes. Supuestos nuestros: cámbialos con tus cifras.</p>", "") + '<div id="q-out"></div>');
+    host.insertAdjacentHTML("beforeend", card("Supuestos de la segunda vivienda", inp + '<p class="muted small cn">Se parte de la proyección de 2027 y de la hipoteca principal de Vivienda (Decidir y simular) (entrega, alquiler y cuotas). Ingresos al mes: ' + eur(ingM) + ". Vida diaria: " + eur(vida) + " al mes. Supuestos nuestros: cámbialos con tus cifras.</p>", "") + '<div id="q-out"></div>');
     var out = document.getElementById("q-out");
     function serie() {
       var ef = Math.max(0, PE + GE - H.cap - H.capA - ucEff(H)), a = [], i;
@@ -372,11 +372,11 @@ window.PlanProyeccion = function (U) {
   }
 
   function page(host, sub, S) {
-    var B = base(S), act = sub === "hipoteca" ? "hipoteca" : sub === "segunda" ? "segunda" : "gastos";
+    var B = base(S), act = sub === "segunda" ? "segunda" : "gastos";
     host.innerHTML = '<div class="phead"><small>Planes</small><h1>Proyección 2027 y hipoteca</h1><p>Un presupuesto realista del próximo año con lo que ya sabes de 2026, y cuánto ahorrarás cuando solo pagues la hipoteca.</p></div>' +
-      '<div class="mtabs" role="tablist"><a role="tab" href="#/proyeccion/gastos" class="' + (act === "gastos" ? "on" : "") + '">Gastos de 2027</a><a role="tab" href="#/proyeccion/hipoteca" class="' + (act === "hipoteca" ? "on" : "") + '">Hipoteca y ahorro</a><a role="tab" href="#/proyeccion/segunda" class="' + (act === "segunda" ? "on" : "") + '">Segunda vivienda</a></div>';
+      '<div class="mtabs" role="tablist"><a role="tab" href="#/proyeccion/gastos" class="' + (act === "gastos" ? "on" : "") + '">Gastos de 2027</a><a role="tab" href="#/proyeccion/segunda" class="' + (act === "segunda" ? "on" : "") + '">Segunda vivienda</a></div>';
     var box = document.createElement("div"); host.appendChild(box);
-    if (act === "gastos") tabGastos(box, S, B); else if (act === "segunda") tabSegunda(box, S, B); else tabHipoteca(box, S, B);
+    if (act === "gastos") tabGastos(box, S, B); else if (act === "segunda") tabSegunda(box, S, B); else tabGastos(box, S, B);
     if (CH.tipOn) CH.tipOn();
   }
 

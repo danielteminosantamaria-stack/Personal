@@ -58,8 +58,8 @@ PLAN_DEFECTO = [
     {
         "n": "Fidelity MSCI World Index",
         "k": "rv",
-        "v": 541.67,
-        "f": "125 € a la semana",
+        "v": 558.33,
+        "f": "125 € a la semana + 16,66 € al mes",
         "p": "Fidelity MSCI World Index"
     },
     {

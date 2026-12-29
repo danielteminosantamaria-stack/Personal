@@ -228,3 +228,11 @@ svg [data-go]:hover{opacity:.8}
 .etab th{vertical-align:bottom}.etab tfoot td{border-top:1px solid var(--line);padding-top:10px;white-space:normal}.etab tfoot .btn{white-space:nowrap}
 .escdet{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:800px){.escdet{grid-template-columns:minmax(0,1fr)}}
+
+/* vivienda: decidir */
+.otab{table-layout:fixed;min-width:640px}.otab th:first-child,.otab td:first-child{width:230px}.otab td input{width:100%;min-width:0;text-align:right;padding:6px 8px;font-size:13px}.otab tfoot td{white-space:normal}.otab tfoot .btn{margin:2px 0;padding:4px 9px;font-size:12px}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;background:#eceaee;font-size:12px;font-weight:600}
+.sm2{align-items:start}.h3s{margin:0 0 6px;font-size:15px}.sm2 .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bq{align-items:start}.copyb{border:1px dashed #cfc9d3;border-radius:10px;padding:10px 12px;font-size:13px;background:#faf9fb}
+
+.sm2 table{font-size:12.5px}.sm2 th,.sm2 td{padding-left:6px;padding-right:6px;white-space:nowrap}

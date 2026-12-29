@@ -85,8 +85,12 @@
   }
 
   // ---------- el resto de secciones ----------
-  function viviendaPage(sub) { pmInit(); if (VV && SM && (!sub || sub === "resumen" || sub === "simulador")) VV.page(app, sub || "resumen", SM); else if (PP) PP.vivienda(app, sub, function () {}); else sinDatos("No se ha podido cargar la página de vivienda."); }
-  function proyeccionPage(sub) { pmInit(); if (PY && SM) PY.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección."); }
+  function viviendaPage(sub) {
+    pmInit(); var map = { resumen: "plan", flujo: "plan", finanzas: "plan", split: "decidir", simulador: "decidir" };
+    if (!sub || map[sub]) { location.replace("#/vivienda/" + (map[sub] || "plan")); return; }
+    if (VV && SM) VV.page(app, sub, SM); else sinDatos("No se ha podido cargar la página de vivienda.");
+  }
+  function proyeccionPage(sub) { pmInit(); if (sub === "hipoteca") { location.replace("#/vivienda/decidir"); return; } if (PY && SM) PY.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección."); }
   function anosPage(sub) { pmInit(); if (AN && SM) AN.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección por años."); }
   function patrimonioPage(sub) { pmInit(); if (PT) PT.page(app, sub); else sinDatos("No se ha podido cargar la página de patrimonio."); }
   function futuroPage(sub) { pmInit(); if (PH) PH.page(app, sub, {}); else sinDatos("No se ha podido cargar la página de futuro."); }
