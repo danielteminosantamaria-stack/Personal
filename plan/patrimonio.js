@@ -59,9 +59,9 @@ window.PlanPatrimonio = function (U) {
   function dash(t) {
     var m = metrics(), K = m.K;
     t.innerHTML = '<div class="kpis" id="dk"></div>' + '<div class="grid2">' + card("d1", "Por clase de activo") + (C.evo && C.evo.length > 2 ? card("d2", "Evolución en 2026", "", "Índice que da el informe del portal (base 100 el 1 de enero). Pasa el ratón por un punto para ver el valor.") : card("d2", "Reparto geográfico")) + "</div>" +
-      (C.dist && C.dist.geo && C.dist.geo.length ? '<div class="grid2">' : "") + card("d4", "Peso de cada posición", "", "Sin contar el efectivo. Pasa el ratón por una barra para ver el detalle.") + (C.dist && C.dist.geo && C.dist.geo.length ? card("d7", "Reparto geográfico", "", "Tal como lo da el informe del portal. Incluye el capital riesgo y el efectivo en Otros, por eso Otros pesa tanto.") + "</div>" : "") +
+      '<div class="g57"><div class="stk">' + card("d4", "Peso de cada posición", "", "Sin contar el efectivo. Pasa el ratón por una barra para ver el detalle.") + (C.dist && C.dist.geo && C.dist.geo.length ? card("d7", "Reparto geográfico", "", "Tal como lo da el informe del portal. Incluye el capital riesgo y el efectivo en Otros, por eso Otros pesa tanto.") : "") + "</div>" + card("i3", "Todas las posiciones", "", NOTA_POS) + "</div>" +
       "";
-    document.getElementById("dk").innerHTML = CH.kp("Patrimonio total", eur(m.T), "", "informe del portal, " + FECHA, "#/patrimonio/posiciones") + CH.kp("Renta variable", eur(K.rv), "", pc(K.rv / m.T * 100) + " del total", "#/patrimonio/posiciones") + CH.kp("Renta fija y monetario", eur(K.rf), "", pc(K.rf / m.T * 100) + " del total") + CH.kp("Capital riesgo", eur(K.cr), "", pc(K.cr / m.T * 100) + " del total, ilíquido") + CH.kp("Efectivo", eur(K.ef), "", pc(K.ef / m.T * 100) + " del total") + CH.kp("Liquidez accesible", eur(m.liq), "pos", "renta fija, monetario y efectivo");
+    document.getElementById("dk").innerHTML = CH.kp("Patrimonio total", eur(m.T), "", "informe del portal, " + FECHA, "#/patrimonio") + CH.kp("Renta variable", eur(K.rv), "", pc(K.rv / m.T * 100) + " del total", "#/patrimonio") + CH.kp("Renta fija y monetario", eur(K.rf), "", pc(K.rf / m.T * 100) + " del total") + CH.kp("Capital riesgo", eur(K.cr), "", pc(K.cr / m.T * 100) + " del total, ilíquido") + CH.kp("Efectivo", eur(K.ef), "", pc(K.ef / m.T * 100) + " del total") + CH.kp("Liquidez accesible", eur(m.liq), "pos", "renta fija, monetario y efectivo");
     document.getElementById("d1-b").innerHTML = CH.donut(ORD.map(function (k) { return { n: NOM[k], v: K[k], c: COL[k] }; }).filter(function (i) { return i.v > 0; }), "Patrimonio");
     if (C.evo && C.evo.length > 2) {
       var e0 = C.evo[0][1], e1 = C.evo[C.evo.length - 1][1], rt = (e1 / e0 - 1) * 100;
@@ -101,10 +101,11 @@ window.PlanPatrimonio = function (U) {
     document.getElementById("i2-b").innerHTML = '<ul class="ins">' + id.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
     document.getElementById("imp").addEventListener("click", function () { window.print(); });
   }
-  function resumen(t) { t.innerHTML = '<div id="r1"></div><div id="r2"></div>'; dash(document.getElementById("r1")); diag(document.getElementById("r2")); }
-  function posiciones(t) {
+  function resumen(t) { t.innerHTML = '<div id="r1"></div>'; dash(document.getElementById("r1")); posiciones(null, true); /* El diagnóstico y las ideas (diag) ya no se muestran en la web: van como texto en Claude al subir los informes mensuales */ }
+  var NOTA_POS = "A 3 y 5 años: rentabilidad anualizada en euros que da el portal a 25/12/2026. n.d.: sin dato (el Invesco QQQ no lo da en su ficha, el iShares Ultrashort aún no tiene 5 años y el capital riesgo aún no tiene 3).";
+  function posiciones(t, embed) {
     var m = metrics(), K = m.K;
-    t.innerHTML = card("i3", "Todas las posiciones", "", "A 3 y 5 años: rentabilidad anualizada en euros que da el portal a 25/12/2026. n.d.: sin dato (el Invesco QQQ no lo da en su ficha, el iShares Ultrashort aún no tiene 5 años y el capital riesgo aún no tiene 3).");
+    if (!embed) t.innerHTML = card("i3", "Todas las posiciones", "", "A 3 y 5 años: rentabilidad anualizada en euros que da el portal a 25/12/2026. n.d.: sin dato (el Invesco QQQ no lo da en su ficha, el iShares Ultrashort aún no tiene 5 años y el capital riesgo aún no tiene 3).");
     var GES = [[/amundi/i, "Amundi", "#0b6ea8"], [/cardumen/i, "Cardumen", "#6b3fa0"], [/renta 4/i, "Renta 4", "#a3173f"], [/ishares/i, "iShares", "#1a1a1a"], [/buy & hold/i, "Buy & Hold", "#2d7a4f"], [/xtrackers/i, "Xtrackers", "#0a3d91"], [/invesco/i, "Invesco", "#1f5fbf"], [/fidelity/i, "Fidelity", "#2e8b3d"], [/vanguard/i, "Vanguard", "#8c1c1c"]];
     function ges(n) { var r = ["Otra", "#777"]; GES.forEach(function (g) { if (g[0].test(n)) r = [g[1], g[2]]; }); return r; }
     function ini(g) { var w = g.split(/[ &]+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : g.slice(0, 2)).toUpperCase(); }
@@ -123,11 +124,11 @@ window.PlanPatrimonio = function (U) {
         return (!fg || x.g === fg) && (!ft || t === ft) && (!fc || c === fc) && (!fz || z === fz) && (!q || n.toLowerCase().indexOf(q) >= 0);
       }).map(function (x) {
         var v = x.ef ? K.ef : val(x.p); tv += v; tp += v / m.T * 100;
-        if (x.ef) return ['<span class="pn">' + logo("Efectivo", x.c) + "Saldo en cuenta</span>", "Efectivo", NOM.ef, "Efectivo", "", "", eur(v), pc(v / m.T * 100)];
+        if (x.ef) return ['<span class="pn">' + logo("Efectivo", x.c) + "<span>Saldo en cuenta</span></span>", "Efectivo", NOM.ef, "Efectivo", "", "", eur(v), pc(v / m.T * 100)];
         var p = x.p;
         return ['<span class="pn">' + logo(x.g, x.c) + "<span>" + esc(p.n) + '<small class="muted"> ' + esc(x.g) + "</small></span></span>", esc(p.t), esc(NOM[p.k]), esc(p.g), p.r3 != null ? pc(p.r3) : "n.d.", p.r5 != null ? pc(p.r5) : "n.d.", eur(v), pc(v / m.T * 100)];
       });
-      document.getElementById("f-t-out").innerHTML = table(["Posición", "Tipo", "Clase", "Grupo", "A 3 años", "A 5 años", "Valor", "Peso"], rows, '<tfoot><tr><th colspan="6">' + (rows.length === all.length ? "Total" : "Suma de lo filtrado (" + rows.length + ")") + '</th><th class="num">' + eur(tv) + '</th><th class="num">' + pc(tp, 1) + "</th></tr></tfoot>");
+      document.getElementById("f-t-out").innerHTML = table(embed ? ["Posición", "A 3 años", "A 5 años", "Valor", "Peso"] : ["Posición", "Tipo", "Clase", "Grupo", "A 3 años", "A 5 años", "Valor", "Peso"], embed ? rows.map(function (r) { return [r[0], r[4], r[5], r[6], r[7]]; }) : rows, '<tfoot><tr><th colspan="' + (embed ? 3 : 6) + '">' + (rows.length === all.length ? "Total" : "Suma de lo filtrado (" + rows.length + ")") + '</th><th class="num">' + eur(tv) + '</th><th class="num">' + pc(tp, 1) + "</th></tr></tfoot>");
     }
     ["f-g", "f-t", "f-c", "f-z"].forEach(function (id) { document.getElementById(id).addEventListener("change", draw); });
     document.getElementById("f-q").addEventListener("input", draw);
@@ -226,7 +227,7 @@ window.PlanPatrimonio = function (U) {
   }
 
   /* ------------------------------------------------------------------ página */
-  var TABS = [["resumen", "Resumen"], ["posiciones", "Posiciones"], ["aportaciones", "Aportaciones y proyección"], ["futuro", "Hasta 2031"]];
+  var TABS = [["resumen", "Resumen"], ["aportaciones", "Aportaciones y proyección"], ["futuro", "Hasta 2031"]];
   function futuro(t) { var an = U.an && U.an(); if (an && U.S) an.cartera(t, U.S); else t.innerHTML = '<div class="card"><p style="margin:0">Faltan los datos mensuales para proyectar.</p></div>'; }
   function page(app, sub) {
     var key = TABS.some(function (x) { return x[0] === sub; }) ? sub : "resumen";

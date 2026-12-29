@@ -247,3 +247,9 @@ table.pesa td:first-child{max-width:340px}
 table.esc td,table.esc th{padding:7px 5px;font-size:12.5px}table.esc td.cell b{font-size:13px}
 
 .otab select{width:100%;font:inherit;padding:7px 8px;border:1px solid #d9d5dc;border-radius:9px;background:#fff;text-align:right;text-align-last:right}
+
+.g57{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:14px;align-items:start}.stk{display:grid;gap:14px}@media(max-width:900px){.g57{grid-template-columns:minmax(0,1fr)}}
+.g57 .fbar{flex-wrap:wrap}.g57 table{font-size:13px}
+
+.g57{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}.g57 .pn{display:flex;align-items:center;gap:8px}.g57 .gl{flex:none}.g57 td,.g57 th{padding-left:6px;padding-right:6px}
+.g57 .pn>span:last-child{min-width:0}

@@ -41,7 +41,7 @@
     }
     var emer = PH ? PH.metasList()[0] : null;
     h += '<div class="hero"><h1>Planificación <em>económica</em></h1><p>Tu situación real en un solo sitio: lo que ganas y gastas cada mes, lo que tienes, la vivienda y lo que viene.</p><div class="herokpi">' +
-      (T ? "<div data-go=\"#/patrimonio/posiciones\" tabindex=\"0\"><small>Patrimonio</small><b>" + eur(T) + "</b></div>" : "") + (hasP ? "<div data-go=\"#/resumen/total\" tabindex=\"0\"><small>Ahorro medio al mes</small><b>" + eur(ah) + "</b></div><div data-go=\"#/resumen/total\" tabindex=\"0\"><small>Tasa de ahorro</small><b>" + pc(tasa) + "</b></div>" : "") +
+      (T ? "<div data-go=\"#/patrimonio\" tabindex=\"0\"><small>Patrimonio</small><b>" + eur(T) + "</b></div>" : "") + (hasP ? "<div data-go=\"#/resumen/total\" tabindex=\"0\"><small>Ahorro medio al mes</small><b>" + eur(ah) + "</b></div><div data-go=\"#/resumen/total\" tabindex=\"0\"><small>Tasa de ahorro</small><b>" + pc(tasa) + "</b></div>" : "") +
       (emer && PT.gasto() ? "<div data-go=\"#/patrimonio/aportaciones\" tabindex=\"0\"><small>Fondo de emergencia</small><b>" + (emer.actual / PT.gasto()).toFixed(1).replace(".", ",") + " meses</b></div>" : "") + "</div></div>";
     if (hasP) {
       h += '<h2 class="sec">Lo que destaca</h2><div class="insg">' +
