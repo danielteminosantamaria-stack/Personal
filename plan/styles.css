@@ -208,3 +208,13 @@ details.how{margin-top:8px}details.how summary{cursor:pointer;font-size:13px;col
 .pwrap .grid2 table{font-size:12.5px}.pwrap .grid2 th,.pwrap .grid2 td{padding-left:5px;padding-right:5px}
 .pwrap .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
 .gl.gi{background:#fff!important;border:1px solid #e3dfe6;overflow:hidden}.gl.gi img{width:20px;height:20px;object-fit:contain}
+.form.sm{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 10px;margin:6px 0}
+.form.sm label{font-size:11.5px;line-height:1.2;display:block;margin-bottom:2px;min-height:28px}
+.form.sm input{padding:5px 8px;font-size:13px}
+.form.sm+details.how,details.how .form.sm{margin-top:6px}
+svg.ch.half text{font-size:14.5px}
+.g27 .card,.g27b .card{margin-top:0}
+.g27b{align-items:start}
+@media(max-width:1000px){.form.sm{grid-template-columns:repeat(3,minmax(0,1fr))}}
+svg.ch.half text{font-size:18px}
+.g27{margin-top:10px}.g27+.g27b{margin-top:10px}
