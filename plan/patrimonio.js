@@ -178,12 +178,14 @@ window.PlanPatrimonio = function (U) {
     function at12(modo, anos) { return sim(anos, modo)[anos * 12]; }
     function dfl(v, anos) { return P.real ? v / Math.pow(1 + INF / 100, anos) : v; }
     var ap = apBase * P.mult, ESC = [["5m", "Pesimista", "#c0392b"], ["5", "Base", "#a3173f"], ["3", "Optimista", "#00b894"]];
+    function notaR() { return (P.real ? "<b>Euros de hoy</b>: cada cifra futura se descuenta por la inflación (" + String(INF).replace(".", ",") + " % anual) para decirte cuánto poder de compra tendrá. Ejemplo: " + eur(100000) + " dentro de " + P.anos + " años equivalen a unos " + eur(Math.round(100000 / Math.pow(1 + INF / 100, P.anos) / 100) * 100) + " de hoy." : "<b>Euros de cada año</b>: es el saldo que verás en la cuenta ese año, con los precios de entonces. Con una inflación del " + String(INF).replace(".", ",") + " % anual parte de la subida es solo inflación; para ver cuánto podrás comprar, cambia a «Euros de hoy»."); }
     function opts(id, items, cur) { return '<div class="seg" role="group" id="' + id + '">' + items.map(function (i) { return '<button type="button" class="' + (String(cur) === String(i[0]) ? "on" : "") + '" data-v="' + i[0] + '">' + i[1] + "</button>"; }).join("") + "</div>"; }
     function row(l, h) { return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0"><span class="muted small" style="min-width:92px">' + l + "</span>" + h + "</div>"; }
     var full = '<div class="pwrap">' + card("ap1", "Tu plan de aportaciones real") +
       card("seg", "Seguimiento de aportaciones desde 2027", "", "Empezamos el seguimiento en enero de 2027. Apunta cada mes lo que aportas de verdad (cartera y emergencia juntas) y verás cuánto llevas frente a lo previsto. Los importes se guardan en este navegador.") +
       '<div class="card"><div class="chead"><h2>Proyección de tu patrimonio</h2></div>' +
       '<div class="prow">' + row("Plazo", opts("dp-p", [[3, "3 años"], [5, "5 años"], [7, "7 años"], [10, "10 años"]], P.anos)) + row("Aportaciones", opts("dp-m", [[0.75, "75 %"], [1, "Las de hoy"], [1.25, "125 %"], [1.5, "150 %"]], P.mult)) + row("Importes", opts("dp-r", [["n", "Euros de cada año"], ["r", "Euros de hoy"]], P.real ? "r" : "n")) + "</div>" +
+      '<p class="muted small cn" id="dp-note" style="margin:8px 0 0">' + notaR() + "</p>" +
       '<div class="scn" id="pk"></div>' +
       '<details class="how"><summary>Cómo se calculan los tres escenarios</summary><p class="muted small cn" style="margin:8px 0 0">Cada producto crece con su propia rentabilidad anualizada pasada, en euros y sin impuestos. <b>Base</b>: la de los últimos 5 años. <b>Pesimista</b>: la de 5 años restando 4 puntos a la renta variable. <b>Optimista</b>: la de 3 años. Lo que ya tienes y lo que aportas crecen igual; el efectivo, Cardumen y los productos sin dato, al 0 %. No se repetirá igual. "Euros de hoy" descuenta una inflación de ' + INF + " % anual (supuesto); lo aportado se muestra siempre en euros de cada momento.</p></details></div>" +
       '<div class="grid2">' + card("pc", "Evolución") + card("pt", "Por plazos") + "</div>" + card("pa", "Aportar más o menos", opts("dp-s", ESC.map(function (e) { return [e[0], e[1]]; }), P.sc || "5")) + card("pp", "Producto a producto") + "</div>";
@@ -281,7 +283,7 @@ window.PlanPatrimonio = function (U) {
       document.getElementById("pp-b").innerHTML = '<p class="muted small" style="margin:0 0 8px">A ' + P.anos + " años, solo los productos a los que aportas (incluye lo que ya tienes en cada uno).</p>" + table(["Producto", "Al mes", "Aportarás", "Pesimista", "Base", "Optimista"], rows) + '<details class="how"><summary>Rentabilidad que se supone en cada producto y escenario</summary>' + prHtml + "</details>";
     }
     function bind(id, fn) { Array.prototype.forEach.call(document.querySelectorAll("#" + id + " button"), function (b) { b.addEventListener("click", function () { fn(b.getAttribute("data-v")); Array.prototype.forEach.call(document.querySelectorAll("#" + id + " button"), function (x) { x.classList.toggle("on", x === b); }); ap = apBase * P.mult; run(); }); }); }
-    bind("dp-s", function (v) { P.sc = v; }); bind("dp-p", function (v) { P.anos = +v; }); bind("dp-m", function (v) { P.mult = +v; }); bind("dp-r", function (v) { P.real = v === "r"; });
+    bind("dp-s", function (v) { P.sc = v; }); bind("dp-p", function (v) { P.anos = +v; }); bind("dp-m", function (v) { P.mult = +v; }); bind("dp-r", function (v) { P.real = v === "r"; var nt = document.getElementById("dp-note"); if (nt) nt.innerHTML = notaR(); });
     if (PM) run();
   }
 
