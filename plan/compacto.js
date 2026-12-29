@@ -22,7 +22,7 @@
         plegar(rows, "tr");
       });
       Array.prototype.forEach.call(document.querySelectorAll(".dv, .hb"), function (r) {
-        var p = r.parentNode; if (!p || p.getAttribute("data-cx") || p.id === "d4-b") return;
+        var p = r.parentNode; if (!p || p.getAttribute("data-cx") || p.id === "d4-b" || p.id === "d8-b") return;
         plegar(Array.prototype.filter.call(p.children, function (c) { return c.classList.contains("dv") || c.classList.contains("hb"); }), "div");
       });
     } finally { busy = false; if (mo) mo.observe(document.body, { childList: true, subtree: true }); }
