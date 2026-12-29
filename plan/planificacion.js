@@ -66,7 +66,7 @@ window.PlanPlanificacion = function (U) {
     CH.tipOn();
     var key = ["flujo", "split", "finanzas"].indexOf(sub) >= 0 ? sub : "flujo";
     host.innerHTML = '<div class="hdr2"><div><div class="hdr2t">Torres Dúo Bulevar · Burgos</div><div class="hdr2s">Piso 17G · Garaje 218 · Trastero 232 · Entrega ' + esc(Dx && Dx.piso ? Dx.piso.entrega : "~2027") + '</div></div><div class="hdr2st"><div><small>Precio total</small><b>374.000 €</b></div><div><small>Financiación</small><b>250.000 €</b></div><div><small>Ingresos hogar</small><b>' + fmt(INGR) + '/mes</b></div></div></div>' +
-      tabsHtml("vivienda", [["flujo", "Flujo de pagos"], ["split", "Hipoteca split"], ["finanzas", "Impacto en finanzas"]], key) + '<div id="ptab"></div>';
+      tabsHtml("vivienda", [["resumen", "Resumen"], ["simulador", "Simulador"], ["flujo", "Flujo de pagos"], ["split", "Hipoteca split"], ["finanzas", "Impacto en finanzas"]], key) + '<div id="ptab"></div>';
     var t = host.querySelector("#ptab");
     if (key === "flujo") tabFlujo(t); else if (key === "split") tabSplit(t); else tabFinanzas(t);
   }

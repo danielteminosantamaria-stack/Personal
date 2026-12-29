@@ -175,7 +175,7 @@ window.PlanProyeccion = function (U) {
     var CAPS = [100000, 125000, 150000, 175000, 200000, 250000], TAES = [2, 2.5, 3, 3.5, 4, 4.5];
     var inp = '<div class="form">' + field("h-cap", "Hipoteca del banco (€)", H.cap) + field("h-tae", "TAE (%)", H.tae) + field("h-pl", "Plazo (años)", H.plazo) + field("h-ca", "Préstamo familiar, tramo sin interés (€)", H.capA, "0 si no hay") + field("h-pa", "Devolución familiar (años)", H.plazoA) +
       field("h-cost", "Comunidad, IBI y seguro del hogar (€ al mes)", H.cost, "Supuesto: ajústalo con los recibos reales") + field("h-uc", "Cartera que usarías para la casa (€)", H.uc == null ? "" : H.uc, "Vacío: lo que falta tras banco y familiar. Baja tu cartera en Patrimonio en ese mes") + selMes("h-ent", "Entrega y firma de hipoteca", H.ent, 0, 24) + selMes("h-fin", "Último mes de alquiler", H.fin, 0, 24) + "</div>";
-    host.insertAdjacentHTML("beforeend", card("Supuestos de la hipoteca", inp + '<p class="muted small cn">Ingresos y gasto de vida salen de la proyección de 2027: ' + eur(ingM) + " de ingresos al mes y " + eur(vida) + " al mes de vida sin piso ni alquiler. Cámbialos en la pestaña de gastos. La cuota se calcula con cuota constante y el TAE como tipo anual.</p>", "") + '<div class="card" id="e-card"><div class="chead"><h2>Comparar escenarios de financiación</h2><div class="ctl"><button class="btn ghost" id="e-add" type="button">Añadir escenario</button></div></div><div id="e-box"></div><div id="e-res"></div></div><div id="h-out"></div>');
+    host.insertAdjacentHTML("beforeend", card("Supuestos de la hipoteca", inp + '<p class="muted small cn">Ingresos y gasto de vida salen de la proyección de 2027: ' + eur(ingM) + " de ingresos al mes y " + eur(vida) + " al mes de vida sin piso ni alquiler. Cámbialos en la pestaña de gastos. La cuota se calcula con cuota constante y el TAE como tipo anual. <a href=\"#/vivienda/simulador\">Prueba amortizar, estrés de tipos y plazos en el Simulador</a>.</p>", "") + '<div class="card" id="e-card"><div class="chead"><h2>Comparar escenarios de financiación</h2><div class="ctl"><button class="btn ghost" id="e-add" type="button">Añadir escenario</button></div></div><div id="e-box"></div><div id="e-res"></div></div><div id="h-out"></div>');
     var out = document.getElementById("h-out");
     var ESC = store("plan_esc27", null);
     if (!ESC || !ESC.length) ESC = [{ n: "Split familiar", cb: 150000, tae: 3, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3, pl: 30, cf: 0, pf: 5 }, { n: "Banco y familiar a 10 años", cb: 200000, tae: 3, pl: 25, cf: 50000, pf: 10 }];
@@ -289,15 +289,17 @@ window.PlanProyeccion = function (U) {
   function ucEff(H) { return H.uc == null ? ucGap(H) : Math.max(0, H.uc); }
 
   /* ------------------------------------------------------------------ MODELO ÚNICO 2027 a 2031 (60 meses) */
-  function model(S) {
-    var B = base(S), P = loadP(), H = loadH(), R = calc(P, B, S), NMo = 60, m = [], i, k;
+  function model(S, ov) {
+    var B = base(S), P = loadP(), H = loadH(), R = calc(P, B, S), NMo = 60, m = [], i, k, kk;
+    ov = ov || {}; if (ov.H) { H = JSON.parse(JSON.stringify(H)); for (kk in ov.H) H[kk] = ov.H[kk]; }
     var ing0 = P.s1 + P.s2 + (P.ex + P.ot) / 12, qB = qH(H.cap, H.tae, H.plazo), qA = H.capA > 0 ? Math.ceil(H.capA / (H.plazoA * 12)) : 0;
     var need = PE + GE, uc = ucEff(H), C = window.CARTERA, cart0 = C && C.pos ? sum(C.pos.map(function (x) { return x.v; })) : 0;
+    ing0 *= (ov.ingf || 1); cart0 *= (ov.cartf || 1);
     var g = Math.pow(1 + H.rent / 100, 1 / 12) - 1, rb = H.tae / 100 / 12;
     var bal = cart0, libre = 0, balB = H.cap, balA = H.capA, pag = PAGADO0, vidaM = []; for (k = 0; k < 12; k++) vidaM[k] = sum(R.gr.map(function (x) { return x.v[k]; }));
     for (i = 0; i < NMo; i++) {
       var y = 2027 + Math.floor(i / 12), mm = i % 12, yi = y - 2027, hay = i >= H.ent, infl = Math.pow(1 + P.infl / 100, yi), o = { i: i, y: y, mm: mm };
-      o.ing = ing0 * Math.pow(1 + H.ig / 100, yi); o.vida = vidaM[mm] * infl;
+      o.ing = ing0 * Math.pow(1 + H.ig / 100, yi); o.vida = vidaM[mm] * infl + (ov.gx || 0);
       o.mens = y === 2027 && mm < P.mm ? P.mens : 0; o.alq = i <= H.fin ? P.alq * (1 + P.alqpc / 100) : 0;
       o.cuotaB = 0; o.intB = 0; o.capB = 0;
       if (hay && balB > 0.5 && i < H.ent + H.plazo * 12) { o.cuotaB = qB; o.intB = balB * rb; o.capB = Math.min(balB, qB - o.intB); balB -= o.capB; }

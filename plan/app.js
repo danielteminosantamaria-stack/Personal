@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null, PN = null, PH = null, PT = null, PY = null, AN = null;
+  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null, PN = null, PH = null, PT = null, PY = null, AN = null, VV = null;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function grp(t) { return t.replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function eur(v, d) { var t = Math.abs(v).toFixed(d || 0).split("."); return (v < 0 && +Math.abs(v).toFixed(d || 0) ? "-" : "") + grp(t[0]) + (t[1] ? "," + t[1] : "") + " €"; }
@@ -22,6 +22,7 @@
     if (!PP && window.PlanPlanificacion) PP = window.PlanPlanificacion(U());
     if (!PY && window.PlanProyeccion) PY = window.PlanProyeccion(U());
     if (!AN && PY && window.PlanAnos) AN = window.PlanAnos(U(), PY);
+    if (!VV && PY && window.PlanVivienda) VV = window.PlanVivienda(U(), PY);
   }
   function sinDatos(t) { app.innerHTML = '<div class="card"><p style="margin:0">' + t + "</p></div>"; }
 
@@ -84,7 +85,7 @@
   }
 
   // ---------- el resto de secciones ----------
-  function viviendaPage(sub) { pmInit(); if (PP) PP.vivienda(app, sub, function () {}); else sinDatos("No se ha podido cargar la página de vivienda."); }
+  function viviendaPage(sub) { pmInit(); if (VV && SM && (!sub || sub === "resumen" || sub === "simulador")) VV.page(app, sub || "resumen", SM); else if (PP) PP.vivienda(app, sub, function () {}); else sinDatos("No se ha podido cargar la página de vivienda."); }
   function proyeccionPage(sub) { pmInit(); if (PY && SM) PY.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección."); }
   function anosPage(sub) { pmInit(); if (AN && SM) AN.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección por años."); }
   function patrimonioPage(sub) { pmInit(); if (PT) PT.page(app, sub); else sinDatos("No se ha podido cargar la página de patrimonio."); }
