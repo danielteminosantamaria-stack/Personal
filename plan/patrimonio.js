@@ -170,11 +170,14 @@ window.PlanPatrimonio = function (U) {
     var cut = full.indexOf('<div class="card"><div class="chead"><h2>Proyección de tu patrimonio');
     t.innerHTML = PM ? '<div class="pwrap">' + full.slice(cut) : full.slice(0, cut) + "</div>";
     var mm = metrics(), metaE = 6 * mm.gas, actE = mm.cob * mm.gas, mesE = PLAN.ef + PLAN.rf, pcE = metaE ? Math.min(100, actE / metaE * 100) : 0, falta = Math.max(0, metaE - actE);
-    var split = [["Renta variable", PLAN.rv, "#2a5ca8"], ["Renta 4 Renta Fija 6 Meses (1.000 €)", PLAN.rf, "#1f7a4d"], ["Fondo de emergencia (ahora al mismo fondo)", PLAN.ef, "#14a38b"]];
+    var COL = ["#2a5ca8", "#4a7fc7", "#6f9ad6", "#93b4e2", "#b7cdee", "#1f7a4d"], grp = [], gi = {};
+    C.plan.forEach(function (x) { var k = x.p || x.n; if (gi[k] == null) { gi[k] = grp.length; grp.push({ n: k, v: 0, f: [] }); } grp[gi[k]].v += x.v; grp[gi[k]].f.push(String(x.f).replace(", al fondo monetario", " de emergencia")); });
+    grp.sort(function (a, b) { return b.v - a.v; });
+    var split = grp.map(function (g, k) { return [g.n, g.v, COL[Math.min(k, COL.length - 1)], g.f.join(" + ")]; });
     var emc = '<div style="margin:10px 0"><div class="card"><h2>Adónde va cada mes</h2><div class="ybar">' + split.map(function (x) { return '<span style="width:' + (x[1] / apBase * 100).toFixed(2) + "%;background:" + x[2] + '"></span>'; }).join("") + "</div>" +
-      split.map(function (x) { return '<div class="rowx" style="justify-content:space-between;margin:5px 0"><span><i class="sw" style="background:' + x[2] + '"></i> ' + esc(x[0]) + "</span><span>" + eur(x[1]) + " · " + pc(x[1] / apBase * 100, 0) + "</span></div>"; }).join("") +
+      split.map(function (x) { return '<div class="rowx" style="justify-content:space-between;margin:5px 0"><span><i class="sw" style="background:' + x[2] + '"></i> ' + esc(x[0]) + (x[3] ? ' <small class="muted">(' + esc(x[3]) + ")</small>" : "") + "</span><span style=\"white-space:nowrap\">" + eur(x[1]) + " · " + pc(x[1] / apBase * 100, 0) + "</span></div>"; }).join("") +
       '<p class="muted small cn">Desde ahora los 300 € del fondo de emergencia ya no se quedan en saldo: van a Renta 4 Renta Fija 6 Meses, que sigue siendo líquido y rinde algo. En total ' + eur(mesE) + " al mes a ese fondo.</p></div></div>";
-    var pl = '<p style="margin:0 0 4px">Aportas <b>' + eur(apBase) + "</b> al mes (" + eur(apBase * 12) + " al año). El detalle por producto, con su frecuencia, está en la tabla de más abajo.</p>";
+    var pl = '<p style="margin:0 0 4px">Aportas <b>' + eur(apBase) + "</b> al mes (" + eur(apBase * 12) + " al año). Abajo ves a qué producto va cada parte y con qué frecuencia.</p>";
     function rfmt(r) { return r != null ? pc(r) : "n.d."; }
     if (!PM) document.getElementById("ap1-b").innerHTML = pl + emc;
     function desglose() {
@@ -196,9 +199,9 @@ window.PlanPatrimonio = function (U) {
         g1 = '<div class="card"><div class="chead"><h2>Aportaciones de 2026 mes a mes</h2></div>' + CH.vbar(lb, [{ n: "Cartera a largo plazo", c: "#2a5ca8", v: ac }, { n: "Fondo de emergencia", c: "#14a38b", v: ae }], { stack: true, w: 700, h: 250, half: true, aria: "Aportaciones por mes" }) + CH.legend([["Cartera a largo plazo", "#2a5ca8"], ["Fondo de emergencia", "#14a38b"]]) + '<p class="muted small cn">Lo que anotas en la hoja como ahorro e inversión. Los meses altos (junio, diciembre) son aportaciones extra.</p></div>';
       }
       var acu = 0, mrows = hasP ? lb.map(function (m, i) { acu += ac[i] + ae[i]; return [m, eur(ac[i]), eur(ae[i]), eur(ac[i] + ae[i]), eur(acu)]; }) : [];
-      var rowsP = POS.slice().sort(function (a, b) { return b.v - a.v; }).map(function (p) { var pp = C.plan.filter(function (x) { return x.p === p.n; }), ap = sum(pp.map(function (x) { return x.v; })); return [esc(p.n), eur(p.v), pc(p.v / tot0 * 100, 1), p.r3 != null ? pc(p.r3) : "n.d.", p.r5 != null ? pc(p.r5) : "n.d.", ap ? eur(ap) + '<br><small class="muted">' + esc(pp.map(function (x) { return x.f; }).join(" + ")) + "</small>" : "-"]; });
+      var rowsP = POS.slice().sort(function (a, b) { return b.v - a.v; }).map(function (p) { var pp = C.plan.filter(function (x) { return x.p === p.n; }), ap = sum(pp.map(function (x) { return x.v; })); return [esc(p.n), eur(p.v), pc(p.v / tot0 * 100, 1), p.r3 != null ? pc(p.r3) : "n.d.", p.r5 != null ? pc(p.r5) : "n.d."]; });
       el.innerHTML = kp + '<div class="grid2">' + g1 + g2 + "</div>" + (hasP ? '<details class="how"><summary>Aportaciones mes a mes en tabla</summary>' + table(["Mes", "Cartera", "Emergencia", "Total", "Acumulado"], mrows, '<tfoot><tr><th>Total</th><th class="num">' + eur(apC) + '</th><th class="num">' + eur(apE) + '</th><th class="num">' + eur(apT) + '</th><th class="num"></th></tr></tfoot>') + "</details>" : "") +
-        '<h3 class="h3s" style="margin:14px 0 4px">Qué tienes y qué aportas en cada producto</h3>' + table(["Producto", "Valor ahora", "Peso", "Rent. 3 años", "Rent. 5 años", "Aportas al mes"], rowsP, '<tfoot><tr><th>Total</th><th class="num">' + eur(tot0) + '</th><th class="num">100 %</th><th class="num">' + (w3.r == null ? "n.d." : pc(w3.r)) + '</th><th class="num">' + (w5.r == null ? "n.d." : pc(w5.r)) + '</th><th class="num">' + eur(apBase) + "</th></tr></tfoot>");
+        '<h3 class="h3s" style="margin:14px 0 4px">Qué tienes en cada producto</h3>' + table(["Producto", "Valor ahora", "Peso", "Rent. 3 años", "Rent. 5 años"], rowsP, '<tfoot><tr><th>Total</th><th class="num">' + eur(tot0) + '</th><th class="num">100 %</th><th class="num">' + (w3.r == null ? "n.d." : pc(w3.r)) + '</th><th class="num">' + (w5.r == null ? "n.d." : pc(w5.r)) + "</th></tr></tfoot>");
     }
     if (!PM) desglose();
     function run() {
