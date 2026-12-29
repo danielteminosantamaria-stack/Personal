@@ -79,7 +79,7 @@ window.PlanMeses = function (U) {
   // ---------- componentes gráficos ----------
   function vbar(cats, series, o) {
     o = o || {};
-    var W = CWID(), H = CHH(o.h || 260), pl = 44, pr = 8, pt = 16, pb = 28, all = [], i, j, tot = [];
+    var W = o.w || CWID(), H = o.w ? (o.h || 260) : CHH(o.h || 260), pl = 44, pr = 8, pt = 16, pb = 28, all = [], i, j, tot = [];
     if (o.stack) { for (i = 0; i < cats.length; i++) tot.push(sum(series.map(function (s) { return s.v[i]; }))); all = tot.concat([0]); }
     else series.forEach(function (s) { all = all.concat(s.v); });
     var tk = nice(Math.min.apply(null, all.concat([0])), Math.max.apply(null, all.concat([0])), 4), lo = tk[0], hi = tk[tk.length - 1];
@@ -107,7 +107,7 @@ window.PlanMeses = function (U) {
       }
       if (!o.step || ci % o.step === 0 || ci === cats.length - 1 && cats.length % o.step === 1) lbl += '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="' + DIM + '" text-anchor="middle">' + esc(c) + "</text>";
     });
-    return '<svg class="ch" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria || "Gráfico de barras") + '">' + g + bars + lbl + "</svg>";
+    return '<svg class="ch' + (o.w ? " wide" : "") + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria || "Gráfico de barras") + '">' + g + bars + lbl + "</svg>";
   }
 
   function CWID() { var a = document.getElementById("app"); return a && !a.classList.contains("mgrid") ? 1000 : 700; }
@@ -334,7 +334,7 @@ window.PlanMeses = function (U) {
       its = its.filter(function (i) { return i.real > 0 || i.bud > 0; }).sort(function (a, b) { return Math.max(b.real, b.bud) - Math.max(a.real, a.bud); });
       var body;
       if (s.v === "tabla") body = '<div class="table-wrap"><table><thead><tr><th>Concepto</th><th class="num">Presupuesto</th><th class="num">Real</th><th class="num">Desvío</th><th class="num">%</th></tr></thead><tbody>' + its.map(function (i) { return "<tr><td><i class=\"sw\" style=\"background:" + i.c + '"></i>' + esc(i.n) + '</td><td class="num">' + eur(i.bud, 2) + '</td><td class="num">' + eur(i.real, 2) + '</td><td class="num">' + dev(i.real, i.bud, false) + '</td><td class="num">' + devp(i.real, i.bud, false) + "</td></tr>"; }).join("") + "</tbody></table></div>";
-      else if (s.n === "grupos") body = vbar(its.map(function (i) { return SHORT[i.n] || i.n; }), [{ n: "Presupuesto", c: C_MEDIA, v: its.map(function (i) { return i.bud; }) }, { n: nom, c: C_GAS, v: its.map(function (i) { return i.real; }) }], { labels: true, aria: "Presupuesto frente a real por grupo" }) + legend([["Presupuesto", C_MEDIA], ["Real", C_GAS]]);
+      else if (s.n === "grupos") body = vbar(its.map(function (i) { return SHORT[i.n] || i.n; }), [{ n: "Presupuesto", c: C_MEDIA, v: its.map(function (i) { return i.bud; }) }, { n: nom, c: C_GAS, v: its.map(function (i) { return i.real; }) }], { labels: true, w: 1000, h: 170, aria: "Presupuesto frente a real por grupo" }) + legend([["Presupuesto", C_MEDIA], ["Real", C_GAS]]);
       else body = '<p class="muted small" style="margin:0 0 8px">La barra es lo gastado y la marca vertical es el presupuesto.</p>' + budBars(its.map(function (i) { i.up = false; return i; }));
       return head + '<div style="height:16px"></div>' + body;
     }, inc ? "Mes incompleto: el real de ingresos y el saldo no son comparables todavía." : "");
@@ -383,7 +383,7 @@ window.PlanMeses = function (U) {
       var bud = s.c === "gas" ? S.pg : s.c === "ing" ? S.pi : S.siP, real = s.c === "gas" ? S.gas : s.c === "ing" ? S.ing : S.si, upGood = s.c !== "gas", nom = s.c === "gas" ? "Gastos" : s.c === "ing" ? "Ingresos" : "Ahorro e inversión";
       if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Mes</th><th class="num">Presupuesto</th><th class="num">Real</th><th class="num">Desvío</th><th class="num">%</th></tr></thead><tbody>' + mb.map(function (mm, i) { return "<tr><td>" + M.nombres[i] + (i >= cer ? ' <span class="tag">incompleto</span>' : "") + '</td><td class="num">' + eur(bud[i]) + '</td><td class="num">' + eur(real[i]) + '</td><td class="num">' + dev(real[i], bud[i], upGood) + '</td><td class="num">' + devp(real[i], bud[i], upGood) + "</td></tr>"; }).join("") +
         "</tbody><tfoot><tr><th>Ene a " + M.meses[cer - 1].toLowerCase() + '</th><th class="num">' + eur(sum(bud.slice(0, cer))) + '</th><th class="num">' + eur(sum(real.slice(0, cer))) + '</th><th class="num">' + dev(sum(real.slice(0, cer)), sum(bud.slice(0, cer)), upGood) + '</th><th class="num">' + devp(sum(real.slice(0, cer)), sum(bud.slice(0, cer)), upGood) + "</th></tr></tfoot></table></div>";
-      return vbar(mb, [{ n: "Presupuesto", c: C_MEDIA, v: bud.slice(0, nb) }, { n: nom, c: s.c === "ing" ? C_ING : s.c === "si" ? CAT[2] : C_GAS, v: real.slice(0, nb) }], { aria: "Presupuesto frente a real por mes" }) + legend([["Presupuesto", C_MEDIA], [nom, s.c === "ing" ? C_ING : s.c === "si" ? CAT[2] : C_GAS]]);
+      return vbar(mb, [{ n: "Presupuesto", c: C_MEDIA, v: bud.slice(0, nb) }, { n: nom, c: s.c === "ing" ? C_ING : s.c === "si" ? CAT[2] : C_GAS, v: real.slice(0, nb) }], { w: 1000, h: 170, aria: "Presupuesto frente a real por mes" }) + legend([["Presupuesto", C_MEDIA], [nom, s.c === "ing" ? C_ING : s.c === "si" ? CAT[2] : C_GAS]]);
     }, "Los totales de la tabla cuentan los 12 meses.");
 
     var names = Object.keys(M.ahorro), cart = names[names.length - 1], emer = names[0];

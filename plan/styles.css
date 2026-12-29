@@ -193,3 +193,4 @@ svg.dn{width:150px;height:150px}
 .gl{flex:none;width:28px;height:28px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;letter-spacing:.2px}
 .pn>span:last-child{min-width:250px}
 svg.ch text{font-size:11.5px}
+.mgrid svg.ch.wide text,svg.ch.wide text{font-size:12px}
