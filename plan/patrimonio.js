@@ -25,7 +25,7 @@ window.PlanPatrimonio = function (U) {
   function at(s) { return esc(s).replace(/\n/g, "&#10;"); }
   function hb(items, total) {
     var mx = Math.max.apply(null, items.map(function (i) { return i.v; }).concat([1])), t = total || sum(items.map(function (i) { return i.v; }));
-    return items.map(function (it) { return '<div class="hb" data-tip="' + at(it.n + ": " + eur(it.v) + " (" + pc(it.v / t * 100) + ")") + '" tabindex="0"><span>' + esc(it.n) + '</span><div class="t"><span style="width:' + (it.v / mx * 100).toFixed(1) + "%;background:" + it.c + '"></span></div><em>' + pc(it.v / t * 100) + "</em></div>"; }).join("");
+    return items.map(function (it) { return '<div class="hb" data-tip="' + at(it.n + ": " + eur(it.v) + " (" + pc(it.v / t * 100) + ")") + '" tabindex="0"><span>' + esc(it.n) + (it.sub ? '<br><small class="muted">' + esc(it.sub) + "</small>" : "") + '</span><div class="t"><span style="width:' + (it.v / mx * 100).toFixed(1) + "%;background:" + it.c + '"></span></div><em>' + pc(it.v / t * 100) + "</em></div>"; }).join("");
   }
   function evoSvg(evo) {
     var W = 700, H = 210, pl = 44, pr = 14, pt = 14, pb = 28, v = evo.map(function (e) { return e[1]; }), lo = Math.floor(Math.min.apply(null, v)), hi = Math.ceil(Math.max.apply(null, v));
@@ -59,7 +59,7 @@ window.PlanPatrimonio = function (U) {
   function dash(t) {
     var m = metrics(), K = m.K;
     t.innerHTML = '<div class="kpis" id="dk"></div>' + '<div class="grid2">' + card("d1", "Por clase de activo") + (C.evo && C.evo.length > 2 ? card("d2", "Evolución en 2026", "", "Índice que da el informe del portal (base 100 el 1 de enero). Pasa el ratón por un punto para ver el valor.") : card("d2", "Reparto geográfico")) + "</div>" +
-      '<div class="g57"><div class="stk">' + card("d4", "Peso de cada posición", '<div class="seg" id="d4s"><button type="button" class="on" data-v="p">Por producto</button><button type="button" data-v="m">Por categoría</button></div>', "Sin contar el efectivo. Pasa el ratón por una barra para ver el detalle.") + (C.dist && C.dist.geo && C.dist.geo.length ? card("d7", "Reparto geográfico", "", "Tal como lo da el informe del portal. Incluye el capital riesgo y el efectivo en Otros, por eso Otros pesa tanto.") : "") + "</div>" + card("i3", "Todas las posiciones", "", NOTA_POS) + "</div>" +
+      '<div class="g57"><div class="stk">' + card("d4", "Peso de cada posición", "", "Sin contar el efectivo. Pasa el ratón por una barra para ver el detalle.") + (C.dist && C.dist.geo && C.dist.geo.length ? card("d7", "Reparto geográfico", "", "Tal como lo da el informe del portal. Incluye el capital riesgo y el efectivo en Otros, por eso Otros pesa tanto.") : "") + "</div>" + card("i3", "Todas las posiciones", "", NOTA_POS) + "</div>" +
       "";
     document.getElementById("dk").innerHTML = CH.kp("Patrimonio total", eur(m.T), "", "informe del portal, " + FECHA, "#/patrimonio") + CH.kp("Renta variable", eur(K.rv), "", pc(K.rv / m.T * 100) + " del total", "#/patrimonio") + CH.kp("Renta fija y monetario", eur(K.rf), "", pc(K.rf / m.T * 100) + " del total") + CH.kp("Capital riesgo", eur(K.cr), "", pc(K.cr / m.T * 100) + " del total, ilíquido") + CH.kp("Efectivo", eur(K.ef), "", pc(K.ef / m.T * 100) + " del total") + CH.kp("Liquidez accesible", eur(m.liq), "pos", "renta fija, monetario y efectivo");
     document.getElementById("d1-b").innerHTML = CH.donut(ORD.map(function (k) { return { n: NOM[k], v: K[k], c: COL[k] }; }).filter(function (i) { return i.v > 0; }), "Patrimonio");
@@ -82,18 +82,9 @@ window.PlanPatrimonio = function (U) {
     (function () {
       var MS = { "Amundi Floating Rate Euro Corp": "EUR Corporate Bond - Short Term", "iShares Core S&P 500": "RV USA Cap. Grande Blend", "Xtrackers MSCI World Momentum": "RV Global Cap. Grande Growth", "Invesco QQQ (Nasdaq 100)": "RV USA Cap. Grande Growth", "Renta 4 Renta Fija R": "RF Diversificada Corto Plazo EUR", "Buy & Hold Luxembourg 2 (monetario)": "RF Flexible EUR", "Renta 4 Renta Fija 6 Meses": "Mercado Monetario Estable EUR", "Vanguard Emerging Markets Stock Index": "RV Global Emergente",
         "Fidelity S&P 500 Index (EUR)": "RV USA Cap. Grande Blend*", "Fidelity S&P 500 Index (EUR cubierto)": "RV USA Cap. Grande Blend*", "Fidelity MSCI World Index": "RV Global Cap. Grande Blend*", "Vanguard Global Stock Index": "RV Global Cap. Grande Blend*", "Amundi MSCI EMU ESG": "RV Zona Euro Cap. Grande*", "iShares EUR Ultrashort Bond": "Sin categoría en tu hoja*", "Cardumen Opportunity Fund I": "Capital riesgo (sin categoría)", "Cardumen DeepTech Fund II": "Capital riesgo (sin categoría)" };
-      var modo = "p", host = document.getElementById("d4-b");
-      function byProd() { return hb(POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).slice(0, 12).map(function (p) { return { n: p.n, v: val(p), c: COL[p.k] }; }), m.T) + CH.legend(ORD.filter(function (k) { return k !== "ef"; }).map(function (k) { return [NOM[k], COL[k]]; })); }
-      function byCat() {
-        var g = {}, o = [];
-        POS.forEach(function (p) { if (p.k === "ef") return; var c = MS[p.n] || "Sin categoría*", st = c.slice(-1) === "*", key = st ? c.slice(0, -1) : c; if (!g[key]) { g[key] = { n: key, v: 0, c: COL[p.k], st: 0 }; o.push(g[key]); } g[key].v += val(p); if (st) g[key].st = 1; });
-        o.forEach(function (x) { if (x.st) x.n += "*"; });
-        o.sort(function (a, b) { return b.v - a.v; });
-        return hb(o, m.T) + CH.legend(ORD.filter(function (k) { return k !== "ef"; }).map(function (k) { return [NOM[k], COL[k]]; })) + '<p class="muted small cn" style="margin:8px 0 0">Categorías Morningstar según tu hoja de fondos del Drive. Las marcadas con * no están en la hoja y las he asignado por equivalencia con el mismo índice, así que conviene revisarlas.</p>';
-      }
-      function draw() { host.innerHTML = modo === "m" ? byCat() : byProd(); }
-      Array.prototype.forEach.call(document.querySelectorAll("#d4s button"), function (b) { b.addEventListener("click", function () { modo = b.getAttribute("data-v"); Array.prototype.forEach.call(document.querySelectorAll("#d4s button"), function (x) { x.classList.toggle("on", x === b); }); draw(); }); });
-      draw();
+      var host = document.getElementById("d4-b"), agg = {};
+      POS.forEach(function (p) { if (p.k === "ef") return; var c = (MS[p.n] || "Sin categoría*").replace(/\*$/, ""); agg[c] = (agg[c] || 0) + val(p); });
+      host.innerHTML = hb(POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).slice(0, 12).map(function (p) { var c = MS[p.n] || "Sin categoría*", k = c.replace(/\*$/, ""); return { n: p.n, v: val(p), c: COL[p.k], sub: c + " · categoría " + pc(agg[k] / m.T * 100) }; }), m.T) + CH.legend(ORD.filter(function (k) { return k !== "ef"; }).map(function (k) { return [NOM[k], COL[k]]; })) + '<p class="muted small cn" style="margin:8px 0 0">Categoría Morningstar de tu hoja de fondos y, a su lado, lo que pesa en total esa categoría en tu patrimonio. Las marcadas con * no están en la hoja y las he asignado por equivalencia.</p>';
     })();
   }
 
