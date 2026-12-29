@@ -236,3 +236,12 @@ svg [data-go]:hover{opacity:.8}
 .bq{align-items:start}.copyb{border:1px dashed #cfc9d3;border-radius:10px;padding:10px 12px;font-size:13px;background:#faf9fb}
 
 .sm2 table{font-size:12.5px}.sm2 th,.sm2 td{padding-left:6px;padding-right:6px;white-space:nowrap}
+
+.qnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.qnav .btn{font-size:12.5px;padding:5px 10px}
+.rbrow{display:flex;gap:16px;align-items:end;flex-wrap:wrap}.rbrow input{width:90px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips .btn{font-size:12.5px}
+.ctl2{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.dvb{position:relative;display:inline-block;width:110px;height:10px;background:#f1eff3;border-radius:3px;vertical-align:middle;margin-right:8px}.dvb::after{content:"";position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#b8b4bd}.dvb i{position:absolute;top:0;bottom:0;border-radius:3px}
+table.pesa td:first-child{max-width:340px}
+
+table.esc td,table.esc th{padding:7px 5px;font-size:12.5px}table.esc td.cell b{font-size:13px}

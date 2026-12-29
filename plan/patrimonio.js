@@ -59,7 +59,7 @@ window.PlanPatrimonio = function (U) {
   function dash(t) {
     var m = metrics(), K = m.K;
     t.innerHTML = '<div class="kpis" id="dk"></div>' + '<div class="grid2">' + card("d1", "Por clase de activo") + (C.evo && C.evo.length > 2 ? card("d2", "Evolución en 2026", "", "Índice que da el informe del portal (base 100 el 1 de enero). Pasa el ratón por un punto para ver el valor.") : card("d2", "Reparto geográfico")) + "</div>" +
-      '<div class="grid2">' + card("d3", "Renta variable por zona") + card("d4", "Peso de cada posición", "", "Sin contar el efectivo. Pasa el ratón por una barra para ver el detalle.") + "</div>" + (C.dist && C.dist.geo && C.dist.geo.length ? card("d7", "Reparto geográfico", "", "Tal como lo da el informe del portal. Incluye el capital riesgo y el efectivo en Otros, por eso Otros pesa tanto.") : "") +
+      card("d4", "Peso de cada posición", "", "Sin contar el efectivo. Pasa el ratón por una barra para ver el detalle.") + (C.dist && C.dist.geo && C.dist.geo.length ? card("d7", "Reparto geográfico", "", "Tal como lo da el informe del portal. Incluye el capital riesgo y el efectivo en Otros, por eso Otros pesa tanto.") : "") +
       "";
     document.getElementById("dk").innerHTML = CH.kp("Patrimonio total", eur(m.T), "", "informe del portal, " + FECHA, "#/patrimonio/posiciones") + CH.kp("Renta variable", eur(K.rv), "", pc(K.rv / m.T * 100) + " del total", "#/patrimonio/posiciones") + CH.kp("Renta fija y monetario", eur(K.rf), "", pc(K.rf / m.T * 100) + " del total") + CH.kp("Capital riesgo", eur(K.cr), "", pc(K.cr / m.T * 100) + " del total, ilíquido") + CH.kp("Efectivo", eur(K.ef), "", pc(K.ef / m.T * 100) + " del total") + CH.kp("Liquidez accesible", eur(m.liq), "pos", "renta fija, monetario y efectivo");
     document.getElementById("d1-b").innerHTML = CH.donut(ORD.map(function (k) { return { n: NOM[k], v: K[k], c: COL[k] }; }).filter(function (i) { return i.v > 0; }), "Patrimonio");
@@ -67,9 +67,7 @@ window.PlanPatrimonio = function (U) {
       var e0 = C.evo[0][1], e1 = C.evo[C.evo.length - 1][1], rt = (e1 / e0 - 1) * 100;
       document.getElementById("d2-b").innerHTML = '<p style="margin:0 0 6px"><b>' + (rt >= 0 ? "+" : "") + pc(rt) + "</b> en lo que va de 2026 según el informe.</p>" + evoSvg(C.evo);
     } else document.getElementById("d2-b").innerHTML = "";
-    var gs = ["EEUU", "Global", "Emergentes", "Europa"].map(function (g) { return { n: g, v: tot(function (p) { return p.k === "rv" && p.g === g; }), c: GCOL[g] }; }).filter(function (i) { return i.v > 0; });
     if (document.getElementById("d7")) document.getElementById("d7-b").innerHTML = hb(C.dist.geo.map(function (g) { return { n: g[0], v: g[1], c: g[0] === "Otros" ? "#b9b4bd" : "#2a5ca8" }; }));
-    document.getElementById("d3-b").innerHTML = CH.donut(gs, "Renta variable") + table(["Zona", "Posiciones", "Peso en renta variable"], gs.map(function (g) { return [esc(g.n), String(POS.filter(function (p) { return p.k === "rv" && p.g === g.n; }).length), pc(g.v / K.rv * 100)]; }));
     document.getElementById("d4-b").innerHTML = hb(POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).slice(0, 12).map(function (p) { return { n: p.n, v: val(p), c: COL[p.k] }; }), m.T) + CH.legend(ORD.filter(function (k) { return k !== "ef"; }).map(function (k) { return [NOM[k], COL[k]]; }));
   }
 
@@ -161,6 +159,7 @@ window.PlanPatrimonio = function (U) {
     function opts(id, items, cur) { return '<div class="seg" role="group" id="' + id + '">' + items.map(function (i) { return '<button type="button" class="' + (String(cur) === String(i[0]) ? "on" : "") + '" data-v="' + i[0] + '">' + i[1] + "</button>"; }).join("") + "</div>"; }
     function row(l, h) { return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0"><span class="muted small" style="min-width:92px">' + l + "</span>" + h + "</div>"; }
     t.innerHTML = '<div class="pwrap">' + card("ap1", "Tu plan de aportaciones real", "", "Los pagos semanales se pasan a mes multiplicando por 52 y dividiendo entre 12. Los importes de los fondos coinciden con las suscripciones de diciembre de 2026 de la cuenta conjunta en el portal. Desde diciembre de 2026 los 300 € del fondo de emergencia van al fondo monetario Renta 4 Renta Fija 6 Meses y no se quedan en efectivo.") +
+      card("ad", "Desglose de aportaciones y rentabilidad", "", "El informe del portal solo trae el valor de mercado de cada producto, no lo que has invertido en cada uno desde el principio. Por eso el total invertido histórico no se puede calcular; sí lo aportado en 2026 (de tu hoja) y la ganancia estimada del año. Si me pasas el informe de posiciones con el coste o precio medio de cada fondo, lo añado.") +
       '<div class="card"><div class="chead"><h2>Proyección de tu patrimonio</h2></div>' +
       '<div class="prow">' + row("Plazo", opts("dp-p", [[3, "3 años"], [5, "5 años"], [7, "7 años"], [10, "10 años"]], P.anos)) + row("Aportaciones", opts("dp-m", [[0.75, "75 %"], [1, "Las de hoy"], [1.25, "125 %"], [1.5, "150 %"]], P.mult)) + row("Importes", opts("dp-r", [["n", "Euros de cada año"], ["r", "Euros de hoy"]], P.real ? "r" : "n")) + "</div>" +
       '<div class="scn" id="pk"></div>' +
@@ -177,6 +176,30 @@ window.PlanPatrimonio = function (U) {
     var pl = '<div class="kpis" style="margin-top:0">' + CH.kp("Al mes", eur(apBase), "", eur(apBase * 12) + " al año") + CH.kp("Renta variable", eur(PLAN.rv), "", pc(PLAN.rv / apBase * 100, 0) + " del total") + CH.kp("Renta fija a 6 meses", eur(PLAN.rf), "", pc(PLAN.rf / apBase * 100, 0) + " del total") + CH.kp("Fondo de emergencia", eur(PLAN.ef), "", "ahora al mismo fondo monetario") + (hasP ? CH.kp("Ya aportado en 2026", eur(aport), "", "cartera y emergencia, según tu hoja") : "") + "</div>";
     function rfmt(r) { return r != null ? pc(r) : "n.d."; }
     document.getElementById("ap1-b").innerHTML = pl + emc + table(["Producto", "Frecuencia", "Al mes", "Rent. 3 años", "Rent. 5 años"], C.plan.map(function (x) { var p = x.p ? byName(x.p) : null; return [esc(x.n), esc(x.f || ""), eur(x.v), p ? rfmt(p.r3) : "0,0%", p ? rfmt(p.r5) : "0,0%"]; }), '<tfoot><tr><th colspan="2">Total</th><th class="num">' + eur(apBase) + '</th><th class="num"></th><th class="num"></th></tr></tfoot>');
+    function desglose() {
+      var el = document.getElementById("ad-b"); if (!el) return;
+      var tot0 = sum(POS.map(function (p) { return p.v; })), evo = C.evo || [], idxL = evo.length ? evo[evo.length - 1][1] : 100, rt = idxL - 100, n = hasP ? S.ult : 0, k;
+      var kc = nm[nm.length - 1], ke = nm[0], ac = hasP ? M.ahorro[kc].slice(0, n) : [], ae = hasP ? M.ahorro[ke].slice(0, n) : [], apC = sum(ac), apE = sum(ae), apT = apC + apE;
+      var endIdx = [], prv = 100, fl = 0, last;
+      for (k = 0; k < n; k++) { last = null; evo.forEach(function (e) { if (+e[0].split("/")[1] === k + 1) last = e[1]; }); endIdx[k] = last != null ? last : prv; prv = endIdx[k]; }
+      for (k = 0; k < n; k++) { var pv = k ? endIdx[k - 1] : 100, mid = (pv + endIdx[k]) / 2; fl += (ac[k] + ae[k]) * idxL / mid; }
+      var v0 = (tot0 - fl) / (idxL / 100), gan = tot0 - v0 - apT;
+      function wr(key) { var nu = 0, de = 0, tt = 0; POS.forEach(function (p) { tt += p.v; if (p[key] != null) { nu += p.v * p[key]; de += p.v; } }); return { r: de ? nu / de : null, cov: tt ? de / tt * 100 : 0 }; }
+      var w3 = wr("r3"), w5 = wr("r5"), sg = function (v) { return (v >= 0 ? "+" : "") + pc(v); };
+      var kp = '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + (hasP ? CH.kp("Aportado en 2026", eur(apT), "", eur(apC) + " a cartera y " + eur(apE) + " a emergencia (" + n + " meses de la hoja)") : "") + CH.kp("Valor ahora", eur(tot0), "", "a " + esc(FECHA) + ", a valor de mercado") +
+        CH.kp("Rentabilidad acumulada 2026", sg(rt), rt >= 0 ? "pos" : "neg", "del 1 de enero al " + esc(FECHA.slice(0, 5)) + ", según el informe") + (hasP ? CH.kp("Ganancia estimada 2026", (gan >= 0 ? "+" : "") + eur(gan), gan >= 0 ? "pos" : "neg", "valor ahora menos lo aportado y lo que tenías en enero (estimado: " + eur(v0) + ")") : "") +
+        CH.kp("Rentabilidad anualizada a 3 años", w3.r == null ? "n.d." : pc(w3.r), "", "media ponderada, " + pc(w3.cov, 0) + " de la cartera con dato") + CH.kp("Rentabilidad anualizada a 5 años", w5.r == null ? "n.d." : pc(w5.r), "", "media ponderada, " + pc(w5.cov, 0) + " de la cartera con dato") + "</div>";
+      var g1 = "", g2 = '<div class="card"><div class="chead"><h2>Rentabilidad acumulada en 2026</h2></div>' + evoSvg(evo) + '<p class="muted small cn">Índice base 100 del 1 de enero. Es la rentabilidad de la cartera sin contar tus aportaciones.</p></div>';
+      if (hasP) {
+        var lb = M.meses.slice(0, n);
+        g1 = '<div class="card"><div class="chead"><h2>Aportaciones de 2026 mes a mes</h2></div>' + CH.vbar(lb, [{ n: "Cartera a largo plazo", c: "#2a5ca8", v: ac }, { n: "Fondo de emergencia", c: "#14a38b", v: ae }], { stack: true, w: 700, h: 250, half: true, aria: "Aportaciones por mes" }) + CH.legend([["Cartera a largo plazo", "#2a5ca8"], ["Fondo de emergencia", "#14a38b"]]) + '<p class="muted small cn">Lo que anotas en la hoja como ahorro e inversión. Los meses altos (junio, diciembre) son aportaciones extra.</p></div>';
+      }
+      var acu = 0, mrows = hasP ? lb.map(function (m, i) { acu += ac[i] + ae[i]; return [m, eur(ac[i]), eur(ae[i]), eur(ac[i] + ae[i]), eur(acu)]; }) : [];
+      var rowsP = POS.slice().sort(function (a, b) { return b.v - a.v; }).map(function (p) { var ap = sum(C.plan.filter(function (x) { return x.p === p.n; }).map(function (x) { return x.v; })); return [esc(p.n), eur(p.v), pc(p.v / tot0 * 100, 1), p.r3 != null ? pc(p.r3) : "n.d.", p.r5 != null ? pc(p.r5) : "n.d.", ap ? eur(ap) : "-"]; });
+      el.innerHTML = kp + '<div class="grid2">' + g1 + g2 + "</div>" + (hasP ? '<details class="how"><summary>Aportaciones mes a mes en tabla</summary>' + table(["Mes", "Cartera", "Emergencia", "Total", "Acumulado"], mrows, '<tfoot><tr><th>Total</th><th class="num">' + eur(apC) + '</th><th class="num">' + eur(apE) + '</th><th class="num">' + eur(apT) + '</th><th class="num"></th></tr></tfoot>') + "</details>" : "") +
+        '<h3 class="h3s" style="margin:14px 0 4px">Qué tienes en cada producto</h3>' + table(["Producto", "Valor ahora", "Peso", "Rent. 3 años", "Rent. 5 años", "Aportas al mes"], rowsP, '<tfoot><tr><th>Total</th><th class="num">' + eur(tot0) + '</th><th class="num">100 %</th><th class="num">' + (w3.r == null ? "n.d." : pc(w3.r)) + '</th><th class="num">' + (w5.r == null ? "n.d." : pc(w5.r)) + '</th><th class="num">' + eur(apBase) + "</th></tr></tfoot>");
+    }
+    desglose();
     function run() {
       save("plan_dproy4", P);
       var n = P.anos * 12, hoy = sim(0, "0")[0], bs = dfl(at12("0", P.anos), P.anos);

@@ -306,7 +306,7 @@ window.PlanProyeccion = function (U) {
       o.cuotaA = hay && balA > 0.5 && i < H.ent + H.plazoA * 12 ? Math.min(qA, balA) : 0; balA -= o.cuotaA;
       o.cost = hay ? H.cost * infl : 0;
       o.viv = o.mens + o.alq + o.cuotaB + o.cuotaA + o.cost;
-      o.aport = P.cart + P.eme; o.uso = 0; o.rend = bal * g;
+      o.aport = P.cart + P.eme + (ov.ac || 0); o.uso = 0; o.rend = bal * g;
       bal = bal * (1 + g) + o.aport;
       o.ahorro = o.ing - o.vida - o.viv; o.left = o.ahorro - o.aport; libre += o.left;
       if (i < H.ent) pag += o.mens;
