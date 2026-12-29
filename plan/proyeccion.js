@@ -380,5 +380,9 @@ window.PlanProyeccion = function (U) {
     if (CH.tipOn) CH.tipOn();
   }
 
-  return { total: total, page: page, model: model, loadH: loadH, saveH: saveH, loadP: loadP, ucEff: ucEff, ucGap: ucGap, qH: qH, MN: MN, PE: PE, GE: GE };
+  function cuotas(S) {
+    var B = base(S), n = 1, k; for (k = 0; k < S.cer; k++) if (B.mens[k] > 0) n++;
+    n = Math.min(24, n); return { pag: n, pend: 24 - n, pagado: 37400 + n * 2337.5, pendC: (24 - n) * 2337.5 };
+  }
+  return { cuotas: cuotas, total: total, page: page, model: model, loadH: loadH, saveH: saveH, loadP: loadP, ucEff: ucEff, ucGap: ucGap, qH: qH, MN: MN, PE: PE, GE: GE };
 };

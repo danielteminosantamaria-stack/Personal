@@ -221,3 +221,10 @@ svg.ch.half text{font-size:18px}
 [data-go]{cursor:pointer}
 .kpi[data-go]:hover,.herokpi>div[data-go]:hover,.ins[data-go]:hover,.prg[data-go]:hover{box-shadow:0 0 0 2px #a3173f22;border-radius:10px}
 svg [data-go]:hover{opacity:.8}
+
+/* vivienda: sin solapamientos */
+.row{align-items:flex-start}.row .rl{flex:1;min-width:0}.row>span:last-child,.rv,.rv-r,.rv-g,.rv-b{white-space:nowrap;text-align:right}
+.sblk{align-items:start}.sblk .sec2{margin-top:4px}.sblk .cr{grid-template-columns:104px minmax(0,1fr) 70px;gap:8px}
+.etab th{vertical-align:bottom}.etab tfoot td{border-top:1px solid var(--line);padding-top:10px;white-space:normal}.etab tfoot .btn{white-space:nowrap}
+.escdet{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:800px){.escdet{grid-template-columns:minmax(0,1fr)}}

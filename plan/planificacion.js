@@ -72,18 +72,26 @@ window.PlanPlanificacion = function (U) {
   }
 
   // ---------- flujo de pagos ----------
+  function cuotasPag() {
+    var now = new Date(), d = Math.max(0, Math.min(24, (now.getFullYear() - 2025) * 12 + now.getMonth() - 11 + 1));
+    if (hojaOk()) { var x = Sx.pp.filter(function (p) { return p.n === "Mensualidades vivienda"; })[0], k, n = 1; if (x) { for (k = 0; k < Sx.cer; k++) if (x.v[k] > 0) n++; return Math.min(24, n); } }
+    return d;
+  }
   function tabFlujo(t) {
     function tl(fecha, color, titulo, bdg, texto, last) {
       return '<div class="tl"' + (last ? ' style="margin-bottom:0"' : "") + '><div class="tld">' + fecha + '</div><div><div class="tldot" style="background:' + color + '"></div>' + (last ? "" : '<div class="tlline"></div>') + '</div><div><div class="tlt">' + titulo + " " + bdg + '</div><div class="tlx">' + texto + "</div></div></div>";
     }
-    t.innerHTML = '<p class="sec2">Situación actual de pagos de vivienda</p><div class="kpis">' +
-      '<div class="kpi"><small>Alquiler mensual</small><b class="neg">' + fmt(ACT_ALQ) + '</b></div><div class="kpi"><small>Mensualidades obra</small><b class="neg">' + fmt(ACT_OBRA) + '</b></div><div class="kpi"><small>Garaje</small><b class="neg">' + fmt(ACT_GAR) + '</b></div><div class="kpi"><small>Total vivienda al mes</small><b class="neg">' + fmt(ACT_VIV) + '</b><em class="ks">' + fmtP(ACT_VIV / INGR * 100) + ' de los ingresos</em></div></div>' +
-      '<p class="sec2">Calendario de pagos hasta la escritura</p><div class="card">' +
+    var CU = 2337.5, pag = cuotasPag(), pend = 24 - pag, pagado = 37400 + pag * CU, falta = pend * CU + 280500 + 7454, ent = esc(Dx && Dx.piso ? Dx.piso.entrega : "~2027"), hasta = hojaOk() && Sx.M && Sx.M.nombres ? Sx.M.nombres[Sx.cer - 1] : "";
+    t.innerHTML = '<div class="kpis">' + CH.kp("Pagado hasta hoy", fmt(pagado), "", "reserva, firma y " + pag + " cuotas") + CH.kp("Te falta por pagar", fmt(falta), "neg", pend + " cuotas, escritura y gastos") + CH.kp("Cuotas de obra", pag + " de 24", "", pend ? "quedan " + pend + " hasta noviembre de 2027" : "todas pagadas") + CH.kp("Pagas cada mes", fmt(ACT_VIV), "neg", fmtP(ACT_VIV / INGR * 100) + " de los ingresos") + "</div>" +
+      '<div class="grid2"><div class="card"><h3>Lo que pagas cada mes</h3>' + row("Alquiler", fmt(ACT_ALQ)) + row("Cuota de obra", fmt(ACT_OBRA)) + row("Garaje", fmt(ACT_GAR)) + '<div class="row"><span class="rl"><b>Total vivienda</b></span><span style="font-size:17px;font-weight:700;color:var(--rd)">' + fmt(ACT_VIV) + "</span></div>" + row("Sobre tus ingresos", fmtP(ACT_VIV / INGR * 100), "rv-r") + "</div>" +
+      '<div class="card"><h3>Cuotas de obra pagadas</h3><div id="fx-prog"></div></div></div>' +
+      '<p class="sec2">Calendario de pagos' + (hasta ? " (datos de la hoja hasta " + esc(hasta) + ")" : "") + '</p><div class="card">' +
       tl("Nov 2025", "#185FA5", "Reserva + 10 % firma de contrato", badge("b-bl", "Pagado"), "5.500 € de reserva + 31.900 € a la firma = 37.400 € · 18.700 € por persona") +
-      tl("Dic 25 → Nov 27", "#BA7517", "15 % en 24 cuotas", badge("b-am", "En curso"), fmt(ACT_OBRA) + "/mes · Total " + fmt(ACT_OBRA * 24) + " · " + fmt(ACT_OBRA / 2) + " por persona al mes") +
-      tl(esc(Dx && Dx.piso ? Dx.piso.entrega : "~2027"), "#888", "Escritura y entrega de llaves", badge("b-gr", "Pendiente"), "280.500 € con IVA (255.000 € + 25.500 €) · más gastos estimados de ~7.454 € · plazo máximo según contrato: 1.er trimestre de 2028") +
-      tl("~2027 → 2057", "#1D9E75", "Financiación 250.000 € split", badge("b-tl", "Pendiente"), "100k a tipo 0 % + 150k de hipoteca bancaria · Año 1", true) +
-      '</div><p class="sec2" id="fl-title"></p><div class="grid2"><div class="card"><h3>Desglose</h3><div id="fl-des"></div></div><div class="card"><h3>Distribución</h3><div id="fl-dis"></div></div></div>';
+      tl("Dic 25 → Nov 27", "#BA7517", "15 % en 24 cuotas", pend ? badge("b-am", "En curso: " + pag + " de 24") : badge("b-bl", "Pagado"), fmt(CU) + "/mes · Total " + fmt(CU * 24) + " · pagado " + fmt(pag * CU) + ", pendiente " + fmt(pend * CU)) +
+      tl(ent, "#888", "Escritura y entrega de llaves", badge("b-gr", "Pendiente"), "280.500 € con IVA (255.000 € + 25.500 €) más gastos estimados de ~7.454 €. Plazo máximo según contrato: 1.er trimestre de 2028") +
+      tl("Tras la escritura", "#1D9E75", "Financiación split", badge("b-tl", "Pendiente"), fmt(ST.capA) + " a tipo 0 % + " + fmt(ST.capB) + " de hipoteca bancaria a " + ST.plazoB + " años", true) + "</div>" +
+      cardx("fx-cash", "Salidas de caja mensuales hasta la entrega", segx("v", [["mes", "Por mes"], ["acu", "Acumulado"], ["tabla", "Por año"]], "mes"), "Alquiler, cuotas de obra y garaje desde la reserva hasta la entrega. El alquiler se supone hasta el final del primer trimestre indicado como entrega.") +
+      '<p class="sec2" id="fl-title"></p><div class="grid2"><div class="card"><h3>Desglose</h3><div id="fl-des"></div></div><div class="card"><h3>Distribución</h3><div id="fl-dis"></div></div></div>';
     renderFlujo(t);
     extraFlujo(t);
   }
@@ -99,14 +107,14 @@ window.PlanPlanificacion = function (U) {
   }
 
   // ---------- hipoteca split ----------
-  var ESC_PLAZO = 20;
+  var ESC_PLAZO = [20, 25, 30].indexOf(ST.plazoB) >= 0 ? ST.plazoB : 25;
   function tabSplit(t) {
     t.innerHTML = '<div class="ib"><b>Estructura:</b> ambos tramos activos desde el año 1. Tramo A: préstamo familiar a tipo 0 % con cuota libre. Tramo B: hipoteca bancaria.</div>' +
-      '<p class="sec2">Tramo A · préstamo familiar (tipo 0 %)</p><div class="blk"><div class="blkt">' + badge("b-tl", "Sin intereses") + " Devolución a la familia</div>" +
+      '<div class="grid2 sblk"><div><p class="sec2">Tramo A · préstamo familiar (tipo 0 %)</p><div class="blk"><div class="blkt">' + badge("b-tl", "Sin intereses") + " Devolución a la familia</div>" +
       rng("sp-capA", "Capital tramo A", 0, 200000, 5000, ST.capA, "sp-capA-o") + rng("sp-plazoA", "Plazo de devolución", 1, 10, 1, ST.plazoA, "sp-plazoA-o") +
-      '<div class="mini"><div><small>Cuota mensual</small><b id="sp-qA">-</b></div><div><small>Fin de la devolución</small><b id="sp-fA">-</b></div></div></div>' +
-      '<p class="sec2">Tramo B · hipoteca bancaria</p><div class="blk"><div class="blkt">' + badge("b-bl", "Con intereses") + " Desde el año 1</div>" +
-      rng("sp-capB", "Capital tramo B", 20000, 250000, 5000, ST.capB, "sp-capB-o") + rng("sp-plazoB", "Plazo hipoteca", 10, 35, 1, ST.plazoB, "sp-plazoB-o") + rng("sp-tae", "TAE hipoteca", 1, 7, 0.1, ST.tae, "sp-tae-o") + "</div>" +
+      '<div class="mini"><div><small>Cuota mensual</small><b id="sp-qA">-</b></div><div><small>Fin de la devolución</small><b id="sp-fA">-</b></div></div></div></div>' +
+      '<div><p class="sec2">Tramo B · hipoteca bancaria</p><div class="blk"><div class="blkt">' + badge("b-bl", "Con intereses") + " Desde el año 1</div>" +
+      rng("sp-capB", "Capital tramo B", 20000, 250000, 5000, ST.capB, "sp-capB-o") + rng("sp-plazoB", "Plazo hipoteca", 10, 35, 1, ST.plazoB, "sp-plazoB-o") + rng("sp-tae", "TAE hipoteca", 1, 7, 0.1, ST.tae, "sp-tae-o") + "</div></div></div>" +
       '<div class="grid2" style="margin-top:14px"><div class="card card-ok" id="sp-esc"></div><div class="card" id="sp-cos"></div></div>' +
       '<p class="sec2">Comparativa de escenarios · split familiar frente a hipoteca bancaria</p><p class="muted small" style="margin:0 0 10px">Cuota total mensual (devolución familiar + hipoteca bancaria) para cada combinación. La cuota familiar usa el plazo de devolución de arriba. Pulsa una celda para aplicar ese escenario.</p>' +
       '<div class="seg" id="sp-plz" style="margin-bottom:10px"><button type="button" data-p="20">20 años</button><button type="button" data-p="25">25 años</button><button type="button" data-p="30">30 años</button></div>' +
@@ -214,13 +222,9 @@ window.PlanPlanificacion = function (U) {
 
   // ---- flujo: progreso del pago a plazos y salidas de caja mensuales ----
   function extraFlujo(t) {
-    var now = new Date(), pag = Math.max(0, Math.min(24, (now.getFullYear() - 2025) * 12 + now.getMonth() - 11 + 1)), pend = 24 - pag;
-    var ex = document.createElement("div");
-    ex.innerHTML = '<p class="sec2">Dónde estás en el pago a plazos</p><div class="card" id="fx-prog"></div>' + cardx("fx-cash", "Salidas de caja mensuales hasta la entrega", segx("v", [["mes", "Por mes"], ["acu", "Acumulado"], ["tabla", "Por año"]], "mes"), "Alquiler, mensualidades de obra y garaje desde la reserva hasta la entrega. El alquiler se supone hasta el final del primer trimestre indicado como entrega. Las cuotas futuras usan los importes de arriba.");
-    t.appendChild(ex);
-    var pagado = pag * ACT_OBRA, resto = pend * ACT_OBRA;
+    var now = new Date(), pag = cuotasPag(), pend = 24 - pag;
     function pr(l, v, mx, col, right) { var p = mx ? Math.max(0, Math.min(100, v / mx * 100)) : 0; return '<div class="prg"><div class="pt"><span>' + l + "</span><em>" + right + '</em></div><div class="t"><span style="width:' + p.toFixed(1) + "%;background:" + col + '"></span></div></div>'; }
-    $(t, "fx-prog").innerHTML = '<div class="kpis" style="margin-top:0">' + CH.kp("Mensualidades pagadas", pag + " de 24", "", "desde el 5 de diciembre de 2025") + CH.kp("Pagado en mensualidades", fmt(pagado), "", "de " + fmt(ACT_OBRA * 24)) + CH.kp("Pendiente", fmt(resto), pend ? "neg" : "pos", pend + " mensualidades hasta noviembre de 2027") + CH.kp("Primera cuota de hipoteca", esc(Dx && Dx.piso ? Dx.piso.entrega : "~2027"), "", "fecha de entrega prevista") + "</div>" + pr("Mensualidades de obra", pag, 24, "var(--azul)", pag + " de 24 (" + Math.round(pag / 24 * 100) + " %)");
+    $(t, "fx-prog").innerHTML = pr("Cuotas pagadas", pag, 24, "var(--azul)", pag + " de 24 (" + Math.round(pag / 24 * 100) + " %)") + pr("Dinero de las cuotas", pag * 2337.5, 56100, "#7fb0e8", fmt(pag * 2337.5) + " de " + fmt(56100)) + row("Pendiente", fmt(pend * 2337.5) + " · " + pend + " cuotas", pend ? "rv-r" : "rv-g") + row("Última cuota", "noviembre de 2027");
     var labels = [], rows = [], i, y = 2025, m = 10, cum = 0, acu = [], hoyI = null;
     for (i = 0; i < 29; i++) {
       var oo = i >= 1 && i < 25 ? ACT_OBRA : 0, total = ACT_ALQ + oo + ACT_GAR;
