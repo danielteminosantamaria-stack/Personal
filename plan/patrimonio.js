@@ -161,7 +161,7 @@ window.PlanPatrimonio = function (U) {
     function opts(id, items, cur) { return '<div class="seg" role="group" id="' + id + '">' + items.map(function (i) { return '<button type="button" class="' + (String(cur) === String(i[0]) ? "on" : "") + '" data-v="' + i[0] + '">' + i[1] + "</button>"; }).join("") + "</div>"; }
     function row(l, h) { return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0"><span class="muted small" style="min-width:92px">' + l + "</span>" + h + "</div>"; }
     var full = '<div class="pwrap">' + card("ap1", "Tu plan de aportaciones real", "", "Los pagos semanales se pasan a mes multiplicando por 52 y dividiendo entre 12. Los importes de los fondos coinciden con las suscripciones de diciembre de 2026 de la cuenta conjunta en el portal. Desde diciembre de 2026 los 300 € del fondo de emergencia van al fondo monetario Renta 4 Renta Fija 6 Meses y no se quedan en efectivo.") +
-      card("ad", "Desglose de aportaciones y rentabilidad", "", "El informe del portal solo trae el valor de mercado de cada producto, no lo que has invertido en cada uno desde el principio. Por eso el total invertido histórico no se puede calcular; sí lo aportado en 2026 (de tu hoja) y la ganancia estimada del año. Si me pasas el informe de posiciones con el coste o precio medio de cada fondo, lo añado.") +
+      card("seg", "Seguimiento de aportaciones desde 2027", "", "Empezamos el seguimiento en enero de 2027. Apunta cada mes lo que aportas de verdad (cartera y emergencia juntas) y verás cuánto llevas frente a lo previsto. Los importes se guardan en este navegador.") +
       '<div class="card"><div class="chead"><h2>Proyección de tu patrimonio</h2></div>' +
       '<div class="prow">' + row("Plazo", opts("dp-p", [[3, "3 años"], [5, "5 años"], [7, "7 años"], [10, "10 años"]], P.anos)) + row("Aportaciones", opts("dp-m", [[0.75, "75 %"], [1, "Las de hoy"], [1.25, "125 %"], [1.5, "150 %"]], P.mult)) + row("Importes", opts("dp-r", [["n", "Euros de cada año"], ["r", "Euros de hoy"]], P.real ? "r" : "n")) + "</div>" +
       '<div class="scn" id="pk"></div>' +
@@ -181,6 +181,28 @@ window.PlanPatrimonio = function (U) {
     var pl = '<p style="margin:0 0 4px">Aportas <b>' + eur(apBase) + "</b> al mes (" + eur(apBase * 12) + " al año). Abajo ves a qué producto va cada parte y con qué frecuencia.</p>";
     function rfmt(r) { return r != null ? pc(r) : "n.d."; }
     if (!PM) document.getElementById("ap1-b").innerHTML = pl + emc;
+    function seguimiento() {
+      var el = document.getElementById("seg-b"); if (!el) return;
+      var MES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"], A = store("plan_ap27", []);
+      if (!(A instanceof Array)) A = [];
+      function calc() {
+        var acu = 0, pre = 0, n = 0, rows = MES.map(function (m, i) {
+          var v = A[i], has = v != null && v !== "" && !isNaN(+v); pre += apBase; if (has) { acu += +v; n++; }
+          var dif = has ? +v - apBase : null;
+          return [m + " 2027", eur(apBase), '<input type="number" min="0" step="50" inputmode="decimal" data-m="' + i + '" value="' + (has ? v : "") + '" placeholder="pendiente" style="width:120px;text-align:right">', has ? '<span class="' + (dif >= 0 ? "pos" : "neg") + '">' + (dif >= 0 ? "+" : "") + eur(dif) + "</span>" : "-", has ? eur(acu) : "-"];
+        });
+        return { rows: rows, acu: acu, n: n, prev: apBase * n };
+      }
+      function draw() {
+        var c = calc(), dif = c.acu - c.prev;
+        el.innerHTML = '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + CH.kp("Previsto al mes", eur(apBase), "", eur(apBase * 12) + " al año") + CH.kp("Aportado en 2027", eur(c.acu), "", c.n ? c.n + (c.n === 1 ? " mes apuntado" : " meses apuntados") : "todavía sin meses apuntados") + CH.kp("Frente a lo previsto", c.n ? (dif >= 0 ? "+" : "") + eur(dif) : "-", c.n ? (dif >= 0 ? "pos" : "neg") : "", "sobre los meses apuntados") + "</div>" +
+          table(["Mes", "Previsto", "Aportado", "Diferencia", "Acumulado"], c.rows);
+        Array.prototype.forEach.call(el.querySelectorAll("input[data-m]"), function (inp) {
+          inp.addEventListener("change", function () { var i = +inp.getAttribute("data-m"); A[i] = inp.value === "" ? null : +inp.value; save("plan_ap27", A); draw(); });
+        });
+      }
+      draw();
+    }
     function desglose() {
       var el = document.getElementById("ad-b"); if (!el) return;
       var tot0 = sum(POS.map(function (p) { return p.v; })), evo = C.evo || [], idxL = evo.length ? evo[evo.length - 1][1] : 100, rt = idxL - 100, n = hasP ? S.ult : 0, k;
@@ -204,7 +226,7 @@ window.PlanPatrimonio = function (U) {
       el.innerHTML = kp + '<div class="grid2">' + g1 + g2 + "</div>" + (hasP ? '<details class="how"><summary>Aportaciones mes a mes en tabla</summary>' + table(["Mes", "Cartera", "Emergencia", "Total", "Acumulado"], mrows, '<tfoot><tr><th>Total</th><th class="num">' + eur(apC) + '</th><th class="num">' + eur(apE) + '</th><th class="num">' + eur(apT) + '</th><th class="num"></th></tr></tfoot>') + "</details>" : "") +
         '<h3 class="h3s" style="margin:14px 0 4px">Qué tienes en cada producto</h3>' + table(["Producto", "Valor ahora", "Peso", "Rent. 3 años", "Rent. 5 años"], rowsP, '<tfoot><tr><th>Total</th><th class="num">' + eur(tot0) + '</th><th class="num">100 %</th><th class="num">' + (w3.r == null ? "n.d." : pc(w3.r)) + '</th><th class="num">' + (w5.r == null ? "n.d." : pc(w5.r)) + "</th></tr></tfoot>");
     }
-    if (!PM) desglose();
+    if (!PM) seguimiento();
     function run() {
       save("plan_dproy4", P);
       var n = P.anos * 12, hoy = sim(0, "0")[0], bs = dfl(at12("0", P.anos), P.anos);
