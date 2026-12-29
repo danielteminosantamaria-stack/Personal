@@ -36,7 +36,7 @@ window.PlanVivienda = function (U, PY) {
   function plan(host) {
     var P = PY.loadP(), base = scen(null), H = base.H, e = H.ent, need = PE + GE, ahAct = P.cart + P.eme, cq = PY.cuotas(S), h = "";
     var pend = cq.pendC, falta = pend + need, resto = Math.max(0, need - H.cap - H.capA - base.uc);
-    var hasta = S.M && S.M.nombres ? S.M.nombres[S.cer - 1] : "";
+    var hasta = S.M && S.M.nombres ? S.M.nombres[S.cer - 1].slice(0, 3) + " 2026" : "";
     h += '<div class="kpis">' + CH.kp("Pagado hasta hoy", eur(cq.pagado), "", "reserva, firma y " + cq.pag + " de 24 cuotas") + CH.kp("Te falta por pagar", eur(falta), "neg", cq.pend + " cuotas (" + eur(pend) + ") + escritura (" + eur(PE) + ") + gastos (~" + eur(GE) + ")") +
       CH.kp("Cuota de la hipoteca", eur(base.qB + base.qA), base.pct <= 35 ? "pos" : "neg", pc(base.pct, 0) + " de tus ingresos" + (base.qA ? " (incluye " + eur(base.qA) + " a la familia)" : "")) +
       CH.kp("Patrimonio a fin de 2031", eur(base.pat), "pos", "cartera, ahorro y piso menos deuda") + "</div>";
@@ -46,7 +46,7 @@ window.PlanVivienda = function (U, PY) {
     var bar = '<div class="ybar">' + segs.map(function (s) { return '<span style="width:' + (s.v / tot * 100).toFixed(2) + "%;background:" + s.c + '" data-tip="' + at(s.n + ": " + eur(s.v) + " (" + pc(s.v / tot * 100, 0) + ")") + '" tabindex="0"></span>'; }).join("") + "</div>";
     var lst = segsAll.map(function (s) { return '<div class="hb"><span>' + esc(s.n) + '</span><div class="t"><span style="width:' + (s.v / tot * 100).toFixed(1) + "%;background:" + s.c + '"></span></div><em>' + (s.v > 0 ? eur(s.v) : "0 € · sin tramo") + " · " + pc(s.v / tot * 100, 0) + "</em></div>"; }).join("");
     var ESCP = escList(), chips = ESCP.map(function (x, i) { var nm = esc(x.n || "Opción " + (i + 1)) + " (" + eur(x.cf) + " familia, " + eur(x.cb) + " banco)"; return sameOpt(x) ? '<span class="pill">En uso: ' + nm + "</span>" : '<button class="btn ghost" type="button" data-use="' + i + '">Usar ' + nm + "</button>"; }).join(" ");
-    var c1 = card("De dónde sale el dinero de la escritura", bar + lst + '<p class="muted small" style="margin:12px 0 6px">Cambia el reparto entre familia y banco con una de tus opciones, o ajústalo a tu gusto en <a href="#/vivienda/decidir">Decidir y simular</a>:</p><div class="chips">' + chips + "</div>", "Escritura de " + eur(PE) + " más ~" + eur(GE) + " de gastos en " + lab(e) + ". Las " + cq.pend + " cuotas que quedan salen de tus ingresos hasta " + lab(P.mm - 1) + ".");
+    var c1 = card("De dónde sale el dinero de la escritura", bar + lst + '<p class="muted small" style="margin:12px 0 6px">Cambia el reparto entre familia y banco con una de tus opciones, o ajústalo a tu gusto en <a href="#/vivienda/decidir">Decidir y simular</a>:</p><div class="chips">' + chips + "</div>", "Escritura de " + eur(PE) + " más ~" + eur(GE) + " de gastos en " + lab(e) + ". Las " + cq.pend + " cuotas que quedan salen de tus ingresos hasta " + lab(P.mm - 1) + "." + (e < P.mm - 1 ? " Ojo: el contrato exige tener pagado todo el precio para recibir las llaves, así que si escrituras antes de esa fecha las " + (P.mm - 1 - e) + " cuotas que queden (" + eur((P.mm - 1 - e) * 2337.5) + ") hay que adelantarlas junto a la escritura." : ""));
 
     var tae2 = scen({ H: { tae: H.tae + 2 } }), s1 = scen({ ingf: (base.M.ing0 - P.s2) / base.M.ing0 }), ch = [];
     var colch = 6 * (base.vida + base.qB + base.qA + H.cost);
