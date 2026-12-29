@@ -110,7 +110,8 @@ window.PlanPatrimonio = function (U) {
     var GES = [[/amundi/i, "Amundi", "#0b6ea8"], [/cardumen/i, "Cardumen", "#6b3fa0"], [/renta 4/i, "Renta 4", "#a3173f"], [/ishares/i, "iShares", "#1a1a1a"], [/buy & hold/i, "Buy & Hold", "#2d7a4f"], [/xtrackers/i, "Xtrackers", "#0a3d91"], [/invesco/i, "Invesco", "#1f5fbf"], [/fidelity/i, "Fidelity", "#2e8b3d"], [/vanguard/i, "Vanguard", "#8c1c1c"]];
     function ges(n) { var r = ["Otra", "#777"]; GES.forEach(function (g) { if (g[0].test(n)) r = [g[1], g[2]]; }); return r; }
     function ini(g) { var w = g.split(/[ &]+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : g.slice(0, 2)).toUpperCase(); }
-    function logo(g, c) { return '<span class="gl" style="background:' + c + '" title="' + esc(g) + '">' + esc(ini(g)) + "</span>"; }
+    var DOM = { "Amundi": "amundi.com", "Renta 4": "renta4.es", "iShares": "ishares.com", "Buy & Hold": "buyandhold.es", "Xtrackers": "dws.com", "Invesco": "invesco.com", "Fidelity": "fidelityinternational.com", "Vanguard": "vanguard.com" };
+    function logo(g, c) { var d = DOM[g], i = esc(ini(g)); return '<span class="gl' + (d ? " gi" : "") + '" style="background:' + c + '" title="' + esc(g) + '">' + (d ? '<img src="https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(d) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.className=\'gl\';this.parentNode.textContent=\'' + i + '\'">' : i) + "</span>"; }
     var all = POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).map(function (p) { var g = ges(p.n); return { p: p, g: g[0], c: g[1] }; });
     all.push({ ef: 1, g: "Efectivo", c: "#999" });
     function uniq(f) { var o = []; all.forEach(function (x) { var v = f(x); if (v && o.indexOf(v) < 0) o.push(v); }); return o; }

@@ -207,3 +207,4 @@ details.how{margin-top:8px}details.how summary{cursor:pointer;font-size:13px;col
 .pwrap .grid2{grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr)}
 .pwrap .grid2 table{font-size:12.5px}.pwrap .grid2 th,.pwrap .grid2 td{padding-left:5px;padding-right:5px}
 .pwrap .grid2{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr)}
+.gl.gi{background:#fff!important;border:1px solid #e3dfe6;overflow:hidden}.gl.gi img{width:20px;height:20px;object-fit:contain}
