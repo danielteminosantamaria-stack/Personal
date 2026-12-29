@@ -202,7 +202,7 @@ window.PlanPatrimonio = function (U) {
       "</div></div>";
     var pl = '<p style="margin:0 0 4px">Aportas <b>' + eur(apBase) + "</b> al mes (" + eur(apBase * 12) + " al año). Abajo ves a qué producto va cada parte y con qué frecuencia.</p>";
     function rfmt(r) { return r != null ? pc(r) : "n.d."; }
-    if (!PM) document.getElementById("ap1-b").innerHTML = pl + emc;
+    if (!PM) document.getElementById("ap1-b").innerHTML = emc;
     function seguimiento() {
       var el = document.getElementById("seg-b"); if (!el) return;
       var MES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"], A = store("plan_ap27", []);
@@ -217,7 +217,7 @@ window.PlanPatrimonio = function (U) {
       }
       function draw() {
         var c = calc(), dif = c.acu - c.prev;
-        el.innerHTML = '<div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">' + CH.kp("Previsto al mes", eur(apBase), "", eur(apBase * 12) + " al año") + CH.kp("Aportado en 2027", eur(c.acu), "", c.n ? c.n + (c.n === 1 ? " mes apuntado" : " meses apuntados") : "todavía sin meses apuntados") + CH.kp("Frente a lo previsto", c.n ? (dif >= 0 ? "+" : "") + eur(dif) : "-", c.n ? (dif >= 0 ? "pos" : "neg") : "", "sobre los meses apuntados") + "</div>" +
+        el.innerHTML = '<div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))">' + CH.kp("Aportado en 2027", eur(c.acu), "", c.n ? c.n + (c.n === 1 ? " mes apuntado" : " meses apuntados") : "todavía sin meses apuntados") + CH.kp("Frente a lo previsto", c.n ? (dif >= 0 ? "+" : "") + eur(dif) : "-", c.n ? (dif >= 0 ? "pos" : "neg") : "", "sobre los meses apuntados") + "</div>" +
           table(["Mes", "Previsto", "Aportado", "Diferencia", "Acumulado"], c.rows);
         Array.prototype.forEach.call(el.querySelectorAll("input[data-m]"), function (inp) {
           inp.addEventListener("change", function () { var i = +inp.getAttribute("data-m"); A[i] = inp.value === "" ? null : +inp.value; save("plan_ap27", A); draw(); });
