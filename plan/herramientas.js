@@ -136,7 +136,8 @@ window.PlanHerramientas = function (U) {
     var hoy = new Date(), P = D.piso, sp = store("plan_split", {}), pA = sp.plazoA || 5, pB = sp.plazoB || 25;
     var m = /(\d)\D*trimestre de (\d{4})/i.exec(P.entrega || ""), ent = m ? new Date(+m[2], +m[1] * 3 - 1, 1) : new Date(2028, 2, 1);
     var it = [
-      { d: new Date(2027, 9, 1), n: "Última mensualidad de obra", t: "24 mensualidades desde noviembre de 2025", c: CAT[1] },
+      { d: new Date(2027, 5, 1), n: "Fin de obra previsto", t: "2.º trimestre de 2027 según contrato; 30 días para recibir llaves y formalizar hipoteca desde el aviso", c: CAT[0] },
+      { d: new Date(2027, 10, 5), n: "Última mensualidad de obra", t: "24 mensualidades de 2.337,50 €, de diciembre de 2025 a noviembre de 2027", c: CAT[1] },
       { d: ent, n: "Entrega del piso y escritura", t: esc(P.entrega) + ". IVA y gastos de escritura", c: CAT[0] },
       { d: addMonths(ent, pA * 12), n: "Fin de la devolución del tramo A", t: "Préstamo familiar a " + pA + " años, tipo 0 %", c: CAT[2] },
       { d: addMonths(ent, pB * 12), n: "Hipoteca pagada", t: "Tramo B a " + pB + " años", c: CAT[5] }
