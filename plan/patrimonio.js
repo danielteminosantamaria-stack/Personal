@@ -171,7 +171,7 @@ window.PlanPatrimonio = function (U) {
     var ap = apBase * P.mult, ESC = [["5m", "Pesimista", "#c0392b"], ["5", "Base", "#a3173f"], ["3", "Optimista", "#00b894"]];
     function opts(id, items, cur) { return '<div class="seg" role="group" id="' + id + '">' + items.map(function (i) { return '<button type="button" class="' + (String(cur) === String(i[0]) ? "on" : "") + '" data-v="' + i[0] + '">' + i[1] + "</button>"; }).join("") + "</div>"; }
     function row(l, h) { return '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0"><span class="muted small" style="min-width:92px">' + l + "</span>" + h + "</div>"; }
-    var full = '<div class="pwrap">' + card("ap1", "Tu plan de aportaciones real", "", "Los pagos semanales se pasan a mes multiplicando por 52 y dividiendo entre 12. Los importes de los fondos coinciden con las suscripciones de diciembre de 2026 de la cuenta conjunta en el portal. Desde diciembre de 2026 los 300 € del fondo de emergencia van al fondo monetario Renta 4 Renta Fija 6 Meses y no se quedan en efectivo.") +
+    var full = '<div class="pwrap">' + card("ap1", "Tu plan de aportaciones real") +
       card("seg", "Seguimiento de aportaciones desde 2027", "", "Empezamos el seguimiento en enero de 2027. Apunta cada mes lo que aportas de verdad (cartera y emergencia juntas) y verás cuánto llevas frente a lo previsto. Los importes se guardan en este navegador.") +
       '<div class="card"><div class="chead"><h2>Proyección de tu patrimonio</h2></div>' +
       '<div class="prow">' + row("Plazo", opts("dp-p", [[3, "3 años"], [5, "5 años"], [7, "7 años"], [10, "10 años"]], P.anos)) + row("Aportaciones", opts("dp-m", [[0.75, "75 %"], [1, "Las de hoy"], [1.25, "125 %"], [1.5, "150 %"]], P.mult)) + row("Importes", opts("dp-r", [["n", "Euros de cada año"], ["r", "Euros de hoy"]], P.real ? "r" : "n")) + "</div>" +
@@ -185,10 +185,12 @@ window.PlanPatrimonio = function (U) {
     C.plan.forEach(function (x) { var k = x.p || x.n; if (gi[k] == null) { gi[k] = grp.length; grp.push({ n: k, v: 0, f: [] }); } grp[gi[k]].v += x.v; grp[gi[k]].f.push(String(x.f).replace(", al fondo monetario", " de emergencia")); });
     grp.sort(function (a, b) { return b.v - a.v; });
     var split = grp.map(function (g, k) { return [g.n, g.v, COL[Math.min(k, COL.length - 1)], g.f.join(" + ")]; });
-    var emc = '<div style="margin:10px 0"><div class="card"><h2>Adónde va cada mes</h2><div class="ybar">' + split.map(function (x) { return '<span style="width:' + (x[1] / apBase * 100).toFixed(2) + "%;background:" + x[2] + '"></span>'; }).join("") + "</div>" +
+    var rvA = 0; C.plan.forEach(function (x) { if (x.k === "rv") rvA += x.v; });
+    var CLS = [["Va a renta variable", rvA, "#2a5ca8"], ["Va a monetario (incluye emergencia)", apBase - rvA, "#1f7a4d"]];
+    var emc = '<div style="margin:10px 0"><div class="card"><h2>Adónde va cada mes</h2><div class="ybar">' + CLS.map(function (x) { return '<span style="width:' + (x[1] / apBase * 100).toFixed(2) + "%;background:" + x[2] + '"></span>'; }).join("") + "</div>" +
+      CLS.map(function (x) { return '<div class="rowx" style="justify-content:space-between;margin:5px 0"><span><i class="sw" style="background:' + x[2] + '"></i> ' + esc(x[0]) + "</span><span>" + pc(x[1] / apBase * 100, 0) + " · " + eur(x[1]) + " al mes</span></div>"; }).join("") + '<div style="height:10px"></div>' +
       table(["Producto", "Aportación al mes", "Peso", "Rent. anualizada 5 años"], split.map(function (x) { var pp = byName(x[0]); return ['<i class="sw" style="background:' + x[2] + '"></i> ' + esc(x[0]) + '<br><small class="muted">' + esc(x[3]) + "</small>", eur(x[1]), pc(x[1] / apBase * 100, 0), pp && pp.r5 != null ? pc(pp.r5) : "n.d."]; }), '<tfoot><tr><th>Total previsto</th><th class="num">' + eur(apBase) + '</th><th class="num">100 %</th><th class="num"></th></tr></tfoot>') +
-      (hasP ? '<p class="muted small cn" style="margin:8px 0 0">Aportado de verdad en ' + esc(M.meses[S.ult - 1]) + " según tu hoja: <b>" + eur(M.ahorro[nm[nm.length - 1]][S.ult - 1] + M.ahorro[nm[0]][S.ult - 1]) + "</b> (" + eur(M.ahorro[nm[nm.length - 1]][S.ult - 1]) + " a cartera y " + eur(M.ahorro[nm[0]][S.ult - 1]) + " a emergencia). La hoja no separa lo aportado por producto, por eso aquí se muestra el plan por producto.</p>" : "") +
-      '<p class="muted small cn">Desde ahora los 300 € del fondo de emergencia ya no se quedan en saldo: van a Renta 4 Renta Fija 6 Meses, que sigue siendo líquido y rinde algo. En total ' + eur(mesE) + " al mes a ese fondo.</p></div></div>";
+      "</div></div>";
     var pl = '<p style="margin:0 0 4px">Aportas <b>' + eur(apBase) + "</b> al mes (" + eur(apBase * 12) + " al año). Abajo ves a qué producto va cada parte y con qué frecuencia.</p>";
     function rfmt(r) { return r != null ? pc(r) : "n.d."; }
     if (!PM) document.getElementById("ap1-b").innerHTML = pl + emc;
