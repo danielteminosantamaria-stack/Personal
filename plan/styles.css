@@ -261,3 +261,4 @@ table.esc td,table.esc th{padding:7px 5px;font-size:12.5px}table.esc td.cell b{f
 .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start;margin:14px 0}@media(max-width:1100px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:700px){.g3{grid-template-columns:minmax(0,1fr)}}
 #i3 .pn{display:flex;align-items:center;gap:8px}#i3 .gl{flex:none}
 .otab{table-layout:auto;min-width:0}.otab th:first-child,.otab td:first-child{width:230px;min-width:200px}.otab th.num,.otab td.num{min-width:130px}.otab td input,.otab td select{min-width:110px}
+#seg-b table{max-width:640px;font-size:13px}#seg-b th,#seg-b td{padding:3px 10px}#seg-b input{width:96px;padding:3px 8px;font-size:13px;text-align:right;border-radius:8px}#seg-b .kpis{max-width:640px}

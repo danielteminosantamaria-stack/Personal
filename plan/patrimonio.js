@@ -211,7 +211,7 @@ window.PlanPatrimonio = function (U) {
         var acu = 0, pre = 0, n = 0, rows = MES.map(function (m, i) {
           var v = A[i], has = v != null && v !== "" && !isNaN(+v); pre += apBase; if (has) { acu += +v; n++; }
           var dif = has ? +v - apBase : null;
-          return [m + " 2027", eur(apBase), '<input type="number" min="0" step="50" inputmode="decimal" data-m="' + i + '" value="' + (has ? v : "") + '" placeholder="pendiente" style="width:120px;text-align:right">', has ? '<span class="' + (dif >= 0 ? "pos" : "neg") + '">' + (dif >= 0 ? "+" : "") + eur(dif) + "</span>" : "-", has ? eur(acu) : "-"];
+          return [m.slice(0, 3) + " 2027", eur(apBase), '<input type="number" min="0" step="50" inputmode="decimal" data-m="' + i + '" value="' + (has ? v : "") + '" placeholder="pendiente">', has ? '<span class="' + (dif >= 0 ? "pos" : "neg") + '">' + (dif >= 0 ? "+" : "") + eur(dif) + "</span>" : "-", has ? eur(acu) : "-"];
         });
         return { rows: rows, acu: acu, n: n, prev: apBase * n };
       }
