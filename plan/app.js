@@ -44,7 +44,6 @@
       (emer && PT.gasto() ? "<div><small>Fondo de emergencia</small><b>" + (emer.actual / PT.gasto()).toFixed(1).replace(".", ",") + " meses</b></div>" : "") + "</div></div>";
     if (hasP) {
       h += '<h2 class="sec">Lo que destaca</h2><div class="insg">' +
-        ins("Necesidades frente a caprichos", pc(nec / Math.max(1, nec + cap) * 100, 0), "", "del gasto son necesidades (vivienda, súper, transporte, deporte).") +
         (over ? ins("Mayor desvío del presupuesto", esc(over.n), "neg", "+" + eur(over.d) + " sobre lo presupuestado (" + eur(over.v) + " frente a " + eur(over.b) + ").") : "") + "</div>";
       h += '<div class="grid2"><div class="card"><h2>Ingresos, gastos y ahorro</h2><div id="hch"></div></div><div class="card"><h2>Cómo va el año</h2>' +
         prog("Ahorro e inversión", sc, Math.max(sc, sip), "var(--pos)", eur(sc) + " de " + eur(sip)) +

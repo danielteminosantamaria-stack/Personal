@@ -403,7 +403,7 @@ window.PlanMeses = function (U) {
       return txt + vbar(meses, [{ n: "Saldo", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: lf }], { labels: true, aria: "Saldo tras ahorrar por mes" }) + legend([["Positivo", C_POS], ["Negativo", C_NEG]]);
     });
 
-    mount(more, "Necesidades y caprichos por mes", [{ k: "v", def: "apilado", opts: [["apilado", "Por mes"], ["donut", "Año"], ["tabla", "Tabla"]] }], function (s) {
+    if (false) mount(more, "Necesidades y caprichos por mes", [{ k: "v", def: "apilado", opts: [["apilado", "Por mes"], ["donut", "Año"], ["tabla", "Tabla"]] }], function (s) {
       var nn = S.nec.slice(0, n), cc = S.cap.slice(0, n);
       if (s.v === "donut") return donut([{ n: "Necesidades", v: sum(S.nec.slice(0, cer)), c: C_NEC }, { n: "Caprichos", v: sum(S.cap.slice(0, cer)), c: C_CAP }], "Ene a " + M.meses[cer - 1].toLowerCase());
       if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Mes</th><th class="num">Necesidades</th><th class="num">Caprichos</th><th class="num">% necesidades</th></tr></thead><tbody>' + meses.map(function (mm, i) { return "<tr><td>" + M.nombres[i] + '</td><td class="num">' + eur(nn[i]) + '</td><td class="num">' + eur(cc[i]) + '</td><td class="num">' + pc(nn[i] / (nn[i] + cc[i]) * 100) + "</td></tr>"; }).join("") + "</tbody></table></div>";
@@ -467,7 +467,6 @@ window.PlanMeses = function (U) {
       return donut(items, "Gasto del mes");
     });
 
-    if (S.hasP) mesNecesidades(host, S, m);
 
     // 3. Cascada
     mount(host, "De ingresos a ahorro", [], function () { return waterfall(S, m) + '<p class="muted small">Cada barra resta lo gastado en un grupo a los ingresos hasta llegar al ahorro (o déficit) del mes.</p>'; });
@@ -485,8 +484,9 @@ window.PlanMeses = function (U) {
       var its = S.partidas.map(function (p) { var a = S.avg(p.v); return { n: p.n, v: p.v[m], avg: a, d: r2(p.v[m] - a) }; }).filter(function (i) { return Math.abs(i.d) >= 1; }).sort(function (a, b) { return b.d - a.d; });
       if (!its.length) return '<p class="muted">Sin diferencias relevantes.</p>';
       if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Partida</th><th class="num">' + nom + '</th><th class="num">Media</th><th class="num">Diferencia</th></tr></thead><tbody>' + its.map(function (i) { return "<tr><td>" + esc(i.n) + '</td><td class="num">' + eur(i.v, 2) + '</td><td class="num">' + eur(i.avg, 2) + '</td><td class="num ' + (i.d > 0 ? "neg" : "pos") + '">' + (i.d > 0 ? "+" : "") + eur(i.d, 2) + "</td></tr>"; }).join("") + "</tbody></table></div>";
-      return legend([["Más que la media", C_NEG], ["Menos que la media", "#257de0"]]) + diverging(its);
-    }, "Compara cada partida con su media mensual de los meses cerrados. Solo salen diferencias de 1 € o más.");
+      var top6 = its.filter(function (i) { return i.d > 0; }).slice(0, 6).concat(its.filter(function (i) { return i.d < 0; }).slice(-6));
+      return legend([["Más que la media", C_NEG], ["Menos que la media", "#257de0"]]) + diverging(top6);
+    }, "Compara cada partida con su media mensual de los meses cerrados. Se muestran las 6 mayores subidas y las 6 mayores bajadas; la tabla las incluye todas.");
 
     // 6. Evolución con el mes marcado
     mount(host, "Evolución del año con este mes marcado", [{ k: "s", def: "todo", opts: [["todo", "Todo"], ["ing", "Ingresos"], ["gas", "Gastos"], ["ah", "Ahorro"], ["acu", "Acumulado"]] }], function (s) {
@@ -516,7 +516,26 @@ window.PlanMeses = function (U) {
     if (prev != null) { var dg = gas - S.gas[prev]; ins.push("Gastas " + eur(Math.abs(dg)) + (dg > 0 ? " más" : " menos") + " que en " + M.nombres[prev].toLowerCase() + "."); }
     if (!inc && ing) ins.push("Tasa de ahorro del mes: <b>" + pc(tasa) + "</b>, frente a " + pc(aT) + " de media.");
     if (inc) ins.push("Como el mes está incompleto, no saques conclusiones de ingresos ni de ahorro todavía.");
-    var ic = document.createElement("div"); ic.className = "card wide"; ic.innerHTML = "<h2>Lectura rápida</h2><ul class=\"ins\">" + ins.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; host.appendChild(ic);
+    var ic = document.createElement("div"); ic.className = "card"; ic.innerHTML = "<h2>Lectura rápida</h2><ul class=\"ins\">" + ins.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul>"; host.appendChild(ic);
+
+    // Orden claro por secciones
+    (function () {
+      var kids = Array.prototype.slice.call(host.children), map = {}, used = {};
+      kids.forEach(function (e) { var h2 = e.querySelector && e.querySelector("h2"); if (h2 && e.classList.contains("card")) map[h2.textContent.trim()] = e; });
+      var plan = [
+        ["Cómo va el mes", ["Lectura rápida", "Frente al mes anterior y a la media", "Presupuesto frente a real"]],
+        ["En qué se va el dinero", ["Reparto de gastos", "Por encima o por debajo de tu media", "Detalle por partida"]],
+        ["Ahorro e ingresos", ["Ahorro e inversión del mes", "De ingresos a ahorro", "Ingresos por fuente", "Evolución del año con este mes marcado"]],
+        ["Este mes dentro del año", ["Este mes dentro del año"]]
+      ];
+      plan.forEach(function (sec) {
+        var any = sec[1].some(function (t) { return map[t]; });
+        if (!any) return;
+        if (sec[0]) { var hh = document.createElement("h2"); hh.className = "sec"; hh.textContent = sec[0]; host.appendChild(hh); }
+        sec[1].forEach(function (t) { if (map[t]) { host.appendChild(map[t]); used[t] = 1; } });
+      });
+      Object.keys(map).forEach(function (t) { if (!used[t]) host.appendChild(map[t]); });
+    })();
 
   }
 
