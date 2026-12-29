@@ -63,6 +63,17 @@ window.PlanPatrimonio = function (U) {
       "";
     document.getElementById("dk").innerHTML = CH.kp("Patrimonio total", eur(m.T), "", "informe del portal, " + FECHA, "#/patrimonio") + CH.kp("Renta variable", eur(K.rv), "", pc(K.rv / m.T * 100) + " del total", "#/patrimonio") + CH.kp("Renta fija y monetario", eur(K.rf), "", pc(K.rf / m.T * 100) + " del total") + CH.kp("Capital riesgo", eur(K.cr), "", pc(K.cr / m.T * 100) + " del total, ilíquido") + CH.kp("Efectivo", eur(K.ef), "", pc(K.ef / m.T * 100) + " del total") + CH.kp("Liquidez accesible", eur(m.liq), "pos", "renta fija, monetario y efectivo");
     document.getElementById("d1-b").innerHTML = CH.donut(ORD.map(function (k) { return { n: NOM[k], v: K[k], c: COL[k] }; }).filter(function (i) { return i.v > 0; }), "Patrimonio");
+    (function () {
+      var d1 = document.getElementById("d1-b"), cur = "";
+      function mark() { Array.prototype.forEach.call(d1.querySelectorAll("[data-tip]"), function (n) { var nm = (n.getAttribute("data-tip") || "").split(": ")[0]; n.classList.toggle("sel", !!cur && nm === cur); }); }
+      d1.addEventListener("click", function (e) {
+        var n = e.target.closest ? e.target.closest("[data-tip]") : null; if (!n) return;
+        var nm = (n.getAttribute("data-tip") || "").split(": ")[0], f = document.getElementById("f-c"); if (!f || ORD.map(function (k) { return NOM[k]; }).indexOf(nm) < 0) return;
+        cur = cur === nm ? "" : nm; f.value = cur; f.dispatchEvent(new Event("change")); mark();
+        var z = document.getElementById("i3"); if (z && cur && z.scrollIntoView) z.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      });
+      var fc = null; setTimeout(function () { fc = document.getElementById("f-c"); if (fc) fc.addEventListener("change", function () { cur = fc.value; mark(); }); }, 0);
+    })();
     if (C.evo && C.evo.length > 2) {
       var e0 = C.evo[0][1], e1 = C.evo[C.evo.length - 1][1], rt = (e1 / e0 - 1) * 100;
       document.getElementById("d2-b").innerHTML = '<p style="margin:0 0 6px"><b>' + (rt >= 0 ? "+" : "") + pc(rt) + "</b> en lo que va de 2026 según el informe.</p>" + evoSvg(C.evo);

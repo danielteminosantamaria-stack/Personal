@@ -253,3 +253,5 @@ table.esc td,table.esc th{padding:7px 5px;font-size:12.5px}table.esc td.cell b{f
 
 .g57{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}.g57 .pn{display:flex;align-items:center;gap:8px}.g57 .gl{flex:none}.g57 td,.g57 th{padding-left:6px;padding-right:6px}
 .g57 .pn>span:last-child{min-width:0}
+
+#d1-b circle[data-tip],#d1-b .dl>div{cursor:pointer}#d1-b .dl>div.sel{background:#f0edf2;border-radius:8px}#d1-b circle.sel{stroke-width:40}
