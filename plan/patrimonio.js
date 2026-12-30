@@ -59,34 +59,14 @@ window.PlanPatrimonio = function (U) {
   function dash(t) {
     var m = metrics(), K = m.K;
     t.innerHTML = '<div class="kpis" id="dk"></div>' + '<div class="grid2">' + card("d1", "Por clase de activo") + (C.evo && C.evo.length > 2 ? card("d2", "Evolución en " + FECHA.slice(6), "", "Índice que da el informe del portal (base 100 el 1 de enero). Pasa el ratón por un punto para ver el valor.") : card("d2", "Reparto geográfico")) + "</div>" +
-      '<div class="g3">' + card("d4", "Peso de cada posición", "", "Sin contar el efectivo. Pasa el ratón por una barra para ver el detalle.") + card("d8", "Agregado por categoría") + (C.dist && C.dist.geo && C.dist.geo.length ? card("d7", "Reparto geográfico", "", "Tal como lo da el informe del portal. Incluye el capital riesgo y el efectivo en Otros, por eso Otros pesa tanto.") : "") + "</div>" + card("i3", "Todas las posiciones", "", NOTA_POS) +
-      "";
+      '<div class="g3" id="g3">' + card("d4", "Peso de cada posición", "", "Debajo de cada producto va su categoría Morningstar; con * las que no están en tu hoja y he asignado por equivalencia. A 3 y 5 años: rentabilidad anualizada en euros que da el portal a 25/12/2026. n.d.: sin dato.") + "<div>" + card("d8", "Agregado por categoría", "", "Porcentaje sobre el total de la cartera.") + (C.dist && C.dist.geo && C.dist.geo.length ? card("d7", "Reparto geográfico", "", "Porcentajes del informe del portal; Otros incluye el capital riesgo y el efectivo. El informe no da la zona de cada producto: al pulsar una zona ves los que invierten en ella según su tipo de fondo.") : "") + "</div></div>";
     document.getElementById("dk").innerHTML = CH.kp("Patrimonio total", eur(m.T), "", "informe del portal, " + FECHA, "#/patrimonio") + CH.kp("Renta variable", eur(K.rv), "", pc(K.rv / m.T * 100) + " del total", "#/patrimonio") + CH.kp("Renta fija y monetario", eur(K.rf), "", pc(K.rf / m.T * 100) + " del total") + CH.kp("Capital riesgo", eur(K.cr), "", pc(K.cr / m.T * 100) + " del total, ilíquido") + CH.kp("Efectivo", eur(K.ef), "", pc(K.ef / m.T * 100) + " del total") + CH.kp("Liquidez accesible", eur(m.liq), "pos", "renta fija, monetario y efectivo");
     document.getElementById("d1-b").innerHTML = CH.donut(ORD.map(function (k) { return { n: NOM[k], v: K[k], c: COL[k] }; }).filter(function (i) { return i.v > 0; }), "Patrimonio");
-    (function () {
-      var d1 = document.getElementById("d1-b"), cur = "";
-      function mark() { Array.prototype.forEach.call(d1.querySelectorAll("[data-tip]"), function (n) { var nm = (n.getAttribute("data-tip") || "").split(": ")[0]; n.classList.toggle("sel", !!cur && nm === cur); }); }
-      d1.addEventListener("click", function (e) {
-        var n = e.target.closest ? e.target.closest("[data-tip]") : null; if (!n) return;
-        var nm = (n.getAttribute("data-tip") || "").split(": ")[0], f = document.getElementById("f-c"); if (!f || ORD.map(function (k) { return NOM[k]; }).indexOf(nm) < 0) return;
-        cur = cur === nm ? "" : nm; f.value = cur; f.dispatchEvent(new Event("change")); mark();
-        var z = document.getElementById("i3"); if (z && cur && z.scrollIntoView) z.scrollIntoView({ behavior: "smooth", block: "nearest" });
-      });
-      var fc = null; setTimeout(function () { fc = document.getElementById("f-c"); if (fc) fc.addEventListener("change", function () { cur = fc.value; mark(); }); }, 0);
-    })();
     if (C.evo && C.evo.length > 2) {
       var e0 = C.evo[0][1], e1 = C.evo[C.evo.length - 1][1], rt = (e1 / e0 - 1) * 100;
       document.getElementById("d2-b").innerHTML = '<p style="margin:0 0 6px"><b>' + (rt >= 0 ? "+" : "") + pc(rt) + "</b> en lo que va de " + FECHA.slice(6) + " según el informe.</p>" + evoSvg(C.evo);
     } else document.getElementById("d2-b").innerHTML = "";
-    if (document.getElementById("d7")) document.getElementById("d7-b").innerHTML = hb(C.dist.geo.map(function (g) { return { n: g[0], v: g[1], c: g[0] === "Otros" ? "#b9b4bd" : "#2a5ca8" }; }));
-    (function () {
-      var MS = { "Amundi Floating Rate Euro Corp": "EUR Corporate Bond - Short Term", "iShares Core S&P 500": "RV USA Cap. Grande Blend", "Xtrackers MSCI World Momentum": "RV Global Cap. Grande Growth", "Invesco QQQ (Nasdaq 100)": "RV USA Cap. Grande Growth", "Renta 4 Renta Fija R": "RF Diversificada Corto Plazo EUR", "Buy & Hold Luxembourg 2 (monetario)": "RF Flexible EUR", "Renta 4 Renta Fija 6 Meses": "Mercado Monetario Estable EUR", "Vanguard Emerging Markets Stock Index": "RV Global Emergente",
-        "Fidelity S&P 500 Index (EUR)": "RV USA Cap. Grande Blend*", "Fidelity S&P 500 Index (EUR cubierto)": "RV USA Cap. Grande Blend*", "Fidelity MSCI World Index": "RV Global Cap. Grande Blend*", "Vanguard Global Stock Index": "RV Global Cap. Grande Blend*", "Amundi MSCI EMU ESG": "RV Zona Euro Cap. Grande*", "iShares EUR Ultrashort Bond": "Sin categoría en tu hoja*", "Cardumen Opportunity Fund I": "Capital riesgo (sin categoría)", "Cardumen DeepTech Fund II": "Capital riesgo (sin categoría)" };
-      var host = document.getElementById("d4-b"), agg = {};
-      POS.forEach(function (p) { if (p.k === "ef") return; var c = (MS[p.n] || "Sin categoría*").replace(/\*$/, ""); agg[c] = (agg[c] || 0) + val(p); });
-      host.innerHTML = hb(POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).slice(0, 10).map(function (p) { var c = MS[p.n] || "Sin categoría*", k = c.replace(/\*$/, ""); return { n: p.n, v: val(p), c: COL[p.k], sub: c }; }), m.T) + CH.legend(ORD.filter(function (k) { return k !== "ef"; }).map(function (k) { return [NOM[k], COL[k]]; })) + '<p class="muted small cn" style="margin:8px 0 0">Debajo de cada producto va su categoría Morningstar (de tu hoja de fondos). Las marcadas con * no están en la hoja y las he asignado por equivalencia.</p>';
-      document.getElementById("d8-b").innerHTML = hb(Object.keys(agg).map(function (k) { var o = null; POS.forEach(function (p) { if (!o && p.k !== "ef" && (MS[p.n] || "Sin categoría*").replace(/\*$/, "") === k) o = p; }); var st = Object.keys(MS).some(function (n) { return MS[n].replace(/\*$/, "") === k && /\*$/.test(MS[n]); }); return { n: k + (st ? "*" : ""), v: agg[k], c: COL[o.k] }; }).sort(function (x, y) { return y.v - x.v; }), m.T) + '<p class="muted small cn" style="margin:8px 0 0">Suma de los productos de cada categoría Morningstar. Con * las categorías que no están en tu hoja y he asignado por equivalencia.</p>';
-    })();
+    cartera3(m.T);
   }
 
   /* ------------------------------------------------------------------ INFORME */
@@ -119,37 +99,56 @@ window.PlanPatrimonio = function (U) {
     document.getElementById("i2-b").innerHTML = '<ul class="ins">' + id.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>";
     document.getElementById("imp").addEventListener("click", function () { window.print(); });
   }
-  function resumen(t) { t.innerHTML = '<div id="r1"></div>'; dash(document.getElementById("r1")); posiciones(null, "wide"); /* El diagnóstico y las ideas (diag) ya no se muestran en la web: van como texto en Claude al subir los informes mensuales */ }
-  var NOTA_POS = "A 3 y 5 años: rentabilidad anualizada en euros que da el portal a 25/12/2026. n.d.: sin dato (el Invesco QQQ no lo da en su ficha, el iShares Ultrashort aún no tiene 5 años y el capital riesgo aún no tiene 3).";
-  function posiciones(t, embed) {
-    var m = metrics(), K = m.K;
-    if (!embed) t.innerHTML = card("i3", "Todas las posiciones", "", "A 3 y 5 años: rentabilidad anualizada en euros que da el portal a 25/12/2026. n.d.: sin dato (el Invesco QQQ no lo da en su ficha, el iShares Ultrashort aún no tiene 5 años y el capital riesgo aún no tiene 3).");
-    var GES = [[/amundi/i, "Amundi", "#0b6ea8"], [/cardumen/i, "Cardumen", "#6b3fa0"], [/renta 4/i, "Renta 4", "#a3173f"], [/ishares/i, "iShares", "#1a1a1a"], [/buy & hold/i, "Buy & Hold", "#2d7a4f"], [/xtrackers/i, "Xtrackers", "#0a3d91"], [/invesco/i, "Invesco", "#1f5fbf"], [/fidelity/i, "Fidelity", "#2e8b3d"], [/vanguard/i, "Vanguard", "#8c1c1c"]];
-    function ges(n) { var r = ["Otra", "#777"]; GES.forEach(function (g) { if (g[0].test(n)) r = [g[1], g[2]]; }); return r; }
-    function ini(g) { var w = g.split(/[ &]+/).filter(Boolean); return (w.length > 1 ? w[0][0] + w[1][0] : g.slice(0, 2)).toUpperCase(); }
-    var DOM = { "Amundi": "amundi.com", "Renta 4": "renta4.es", "iShares": "ishares.com", "Buy & Hold": "buyandhold.es", "Xtrackers": "dws.com", "Invesco": "invesco.com", "Fidelity": "fidelityinternational.com", "Vanguard": "vanguard.com" };
-    function logo(g, c) { var d = DOM[g], i = esc(ini(g)); return '<span class="gl' + (d ? " gi" : "") + '" style="background:' + c + '" title="' + esc(g) + '">' + (d ? '<img src="https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(d) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.className=\'gl\';this.parentNode.textContent=\'' + i + '\'">' : i) + "</span>"; }
-    var all = POS.filter(function (p) { return p.k !== "ef"; }).slice().sort(function (a, b) { return val(b) - val(a); }).map(function (p) { var g = ges(p.n); return { p: p, g: g[0], c: g[1] }; });
-    all.push({ ef: 1, g: "Efectivo", c: "#999" });
-    function uniq(f) { var o = []; all.forEach(function (x) { var v = f(x); if (v && o.indexOf(v) < 0) o.push(v); }); return o; }
-    function sel(id, lbl, vals) { return '<label class="fl"><span class="muted small">' + lbl + '</span><select id="' + id + '"><option value="">Todas</option>' + vals.map(function (v) { return '<option value="' + esc(v) + '">' + esc(v) + "</option>"; }).join("") + "</select></label>"; }
-    var host = document.getElementById("i3-b");
-    host.innerHTML = '<div class="fbar">' + sel("f-g", "Gestora", uniq(function (x) { return x.g; })) + sel("f-t", "Tipo", uniq(function (x) { return x.ef ? "Efectivo" : x.p.t; })) + sel("f-c", "Clase", uniq(function (x) { return x.ef ? NOM.ef : NOM[x.p.k]; })) + sel("f-z", "Grupo", uniq(function (x) { return x.ef ? "Efectivo" : x.p.g; })) + '<input id="f-q" type="search" placeholder="Buscar posición"></div><div id="f-t-out"></div>';
+  function resumen(t) { t.innerHTML = '<div id="r1"></div>'; dash(document.getElementById("r1")); /* El diagnóstico y las ideas (diag) ya no se muestran en la web: van como texto en Claude al subir los informes mensuales */ }
+  /* Posiciones, categorías y zonas: las tres tarjetas comparten un mismo filtro */
+  var GES = [[/amundi/i, "Amundi", "#0b6ea8"], [/cardumen/i, "Cardumen", "#6b3fa0"], [/renta 4/i, "Renta 4", "#a3173f"], [/ishares/i, "iShares", "#1a1a1a"], [/buy & hold/i, "Buy & Hold", "#2d7a4f"], [/xtrackers/i, "Xtrackers", "#0a3d91"], [/invesco/i, "Invesco", "#1f5fbf"], [/fidelity/i, "Fidelity", "#2e8b3d"], [/vanguard/i, "Vanguard", "#8c1c1c"]];
+  var DOM = { "Amundi": "amundi.com", "Renta 4": "renta4.es", "iShares": "ishares.com", "Buy & Hold": "buyandhold.es", "Xtrackers": "dws.com", "Invesco": "invesco.com", "Fidelity": "fidelityinternational.com", "Vanguard": "vanguard.com" };
+  function logo(p) {
+    var g = p.k === "ef" ? ["Efectivo", "#999"] : ["Otra", "#777"]; if (p.k !== "ef") GES.forEach(function (x) { if (x[0].test(p.n)) g = [x[1], x[2]]; });
+    var w = g[0].split(/[ &]+/).filter(Boolean), i = esc((w.length > 1 ? w[0][0] + w[1][0] : g[0].slice(0, 2)).toUpperCase()), d = DOM[g[0]];
+    return '<span class="gl' + (d ? " gi" : "") + '" style="background:' + g[1] + '" title="' + esc(g[0]) + '">' + (d ? '<img src="https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(d) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.className=\'gl\';this.parentNode.textContent=\'' + i + '\'">' : i) + "</span>";
+  }
+  /* categoría Morningstar de tu hoja de fondos; con * las asignadas por equivalencia */
+  var MS = { "Amundi Floating Rate Euro Corp": "EUR Corporate Bond - Short Term", "iShares Core S&P 500": "RV USA Cap. Grande Blend", "Xtrackers MSCI World Momentum": "RV Global Cap. Grande Growth", "Invesco QQQ (Nasdaq 100)": "RV USA Cap. Grande Growth", "Renta 4 Renta Fija R": "RF Diversificada Corto Plazo EUR", "Buy & Hold Luxembourg 2 (monetario)": "RF Flexible EUR", "Renta 4 Renta Fija 6 Meses": "Mercado Monetario Estable EUR", "Vanguard Emerging Markets Stock Index": "RV Global Emergente",
+    "Fidelity S&P 500 Index (EUR)": "RV USA Cap. Grande Blend*", "Fidelity S&P 500 Index (EUR cubierto)": "RV USA Cap. Grande Blend*", "Fidelity MSCI World Index": "RV Global Cap. Grande Blend*", "Vanguard Global Stock Index": "RV Global Cap. Grande Blend*", "Amundi MSCI EMU ESG": "RV Zona Euro Cap. Grande*", "iShares EUR Ultrashort Bond": "Sin categoría en tu hoja*", "Cardumen Opportunity Fund I": "Capital riesgo (sin categoría)", "Cardumen DeepTech Fund II": "Capital riesgo (sin categoría)" };
+  function catDe(p) { return p.k === "ef" ? "Efectivo" : (MS[p.n] || "Sin categoría*").replace(/\*$/, ""); }
+  /* zonas en las que invierte sobre todo cada producto, según su grupo en el portal (el informe no da la zona por producto) */
+  function zonas(p) { return p.k === "cr" || p.k === "ef" ? ["Otros"] : p.k === "rf" ? ["Euro Zona"] : ({ "EEUU": ["USA / Canadá"], "Europa": ["Euro Zona"], "Emergentes": ["Asia", "Latino-américa"], "Global": ["USA / Canadá", "Euro Zona", "Japón", "UK", "Europa no Euro"] }[p.g] || ["Otros"]); }
+  function cartera3(T) {
+    var F = { k: "", c: "", z: "" }, sinO = false, d4 = document.getElementById("d4-b"), d8 = document.getElementById("d8-b"), d7 = document.getElementById("d7-b"), d1 = document.getElementById("d1-b");
+    var L = POS.slice().sort(function (a, b) { return val(b) - val(a); });
+    function pasa(p, no) { return (no === "k" || !F.k || p.k === F.k) && (no === "c" || !F.c || catDe(p) === F.c) && (no === "z" || !F.z || zonas(p).indexOf(F.z) >= 0); }
+    function seg(id, items, cur) { return '<div class="ctl"><div class="seg" role="group">' + items.map(function (i) { return '<button type="button" data-' + id + '="' + i[0] + '" aria-pressed="' + (cur === i[0]) + '" class="' + (cur === i[0] ? "on" : "") + '">' + i[1] + "</button>"; }).join("") + "</div></div>"; }
+    function fila(t, key, lbl, v, mx, c, txt) { return '<button type="button" class="fr' + (F[t] === key ? " on" : F[t] ? " off" : "") + '" data-f="' + t + '" data-v="' + esc(key) + '" aria-pressed="' + (F[t] === key) + '"><span>' + esc(lbl) + '</span><span class="t"><i style="width:' + (mx ? v / mx * 100 : 0).toFixed(1) + "%;background:" + c + '"></i></span><em>' + txt + "</em></button>"; }
     function draw() {
-      var fg = document.getElementById("f-g").value, ft = document.getElementById("f-t").value, fc = document.getElementById("f-c").value, fz = document.getElementById("f-z").value, q = document.getElementById("f-q").value.toLowerCase(), tv = 0, tp = 0;
-      var rows = all.filter(function (x) {
-        var n = x.ef ? "Saldo en cuenta" : x.p.n, t = x.ef ? "Efectivo" : x.p.t, c = x.ef ? NOM.ef : NOM[x.p.k], z = x.ef ? "Efectivo" : x.p.g;
-        return (!fg || x.g === fg) && (!ft || t === ft) && (!fc || c === fc) && (!fz || z === fz) && (!q || n.toLowerCase().indexOf(q) >= 0);
-      }).map(function (x) {
-        var v = x.ef ? K.ef : val(x.p); tv += v; tp += v / m.T * 100;
-        if (x.ef) return ['<span class="pn">' + logo("Efectivo", x.c) + "<span>Saldo en cuenta</span></span>", "Efectivo", NOM.ef, "Efectivo", "", "", eur(v), pc(v / m.T * 100)];
-        var p = x.p;
-        return ['<span class="pn">' + logo(x.g, x.c) + "<span>" + esc(p.n) + '<small class="muted"> ' + esc(x.g) + "</small></span></span>", esc(p.t), esc(NOM[p.k]), esc(p.g), p.r3 != null ? pc(p.r3) : "n.d.", p.r5 != null ? pc(p.r5) : "n.d.", eur(v), pc(v / m.T * 100)];
-      });
-      document.getElementById("f-t-out").innerHTML = table(embed === true ? ["Posición", "A 3 años", "A 5 años", "Valor", "Peso"] : ["Posición", "Tipo", "Clase", "Grupo", "A 3 años", "A 5 años", "Valor", "Peso"], embed === true ? rows.map(function (r) { return [r[0], r[4], r[5], r[6], r[7]]; }) : rows, '<tfoot><tr><th colspan="' + (embed === true ? 3 : 6) + '">' + (rows.length === all.length ? "Total" : "Suma de lo filtrado (" + rows.length + ")") + '</th><th class="num">' + eur(tv) + '</th><th class="num">' + pc(tp, 1) + "</th></tr></tfoot>");
+      var R = L.filter(function (p) { return pasa(p); }), mx = val(L[0]), sv = sum(R.map(val)), act = [];
+      if (F.k) act.push(["k", NOM[F.k]]); if (F.c) act.push(["c", F.c]); if (F.z) act.push(["z", F.z]);
+      d4.innerHTML = '<div class="fchips">' + (act.length ? act.map(function (a) { return '<button type="button" class="fchip" data-q="' + a[0] + '" title="Quitar filtro">' + esc(a[1]) + " ✕</button>"; }).join("") : '<span class="muted small">Pulsa una clase, una categoría o una zona para filtrar.</span>') + "</div>" +
+        '<div class="table-wrap" data-nocx="1"><table class="pos3"><thead><tr><th>Posición</th><th>Peso</th><th></th><th class="num">Valor</th><th class="num">A 3 años</th><th class="num">A 5 años</th></tr></thead><tbody>' +
+        R.map(function (p) { var v = val(p), r = function (x) { return p.k === "ef" ? "-" : x != null ? pc(x) : "n.d."; }; return '<tr><td><span class="pn">' + logo(p) + "<span>" + esc(p.n) + "<small>" + esc(p.k === "ef" ? "Efectivo" : MS[p.n] || "Sin categoría*") + '</small></span></span></td><td class="bw"><span class="t"><i style="width:' + (v / mx * 100).toFixed(1) + "%;background:" + COL[p.k] + '"></i></span></td><td class="num">' + pc(v / T * 100) + '</td><td class="num">' + eur(v) + '</td><td class="num">' + r(p.r3) + '</td><td class="num">' + r(p.r5) + "</td></tr>"; }).join("") +
+        (R.length ? "" : '<tr><td colspan="6" class="muted">Ningún producto cumple los filtros a la vez.</td></tr>') + '</tbody><tfoot><tr><th colspan="2">' + (act.length ? "Suma de lo filtrado (" + R.length + " de " + L.length + ")" : "Total") + '</th><th class="num">' + pc(sv / T * 100) + '</th><th class="num">' + eur(sv) + '</th><th colspan="2"></th></tr></tfoot></table></div>' + CH.legend(ORD.map(function (k) { return [NOM[k], COL[k]]; }));
+      var agg = {}, col = {}, est = {}; L.forEach(function (p) { if (!pasa(p, "c")) return; var c = catDe(p); agg[c] = (agg[c] || 0) + val(p); col[c] = COL[p.k]; if (/\*$/.test(MS[p.n] || (p.k === "ef" ? "" : "*"))) est[c] = 1; });
+      var ks = Object.keys(agg).sort(function (a, b) { return agg[b] - agg[a]; }), m8 = agg[ks[0]] || 1;
+      d8.innerHTML = seg("k", [["", "Todas"], ["rv", "Renta variable"], ["rf", "Renta fija"], ["cr", "Capital riesgo"]], F.k) + (ks.length ? ks.map(function (k) { return fila("c", k, k + (est[k] ? "*" : ""), agg[k], m8, col[k], pc(agg[k] / T * 100)); }).join("") : '<p class="muted small">Sin categorías con estos filtros.</p>');
+      if (d7) {
+        var G = C.dist.geo.filter(function (g) { return !(sinO && g[0] === "Otros"); }), tg = sinO ? sum(G.map(function (g) { return g[1]; })) : 100, mg = Math.max.apply(null, G.map(function (g) { return g[1]; }));
+        d7.innerHTML = seg("o", [["", "Toda la cartera"], ["1", "Sin Otros"]], sinO ? "1" : "") + G.map(function (g) { return fila("z", g[0], g[0], g[1], mg, g[0] === "Otros" ? "#b9b4bd" : "#2a5ca8", pc(g[1] / tg * 100)); }).join("");
+      }
+      Array.prototype.forEach.call(d1.querySelectorAll("[data-tip]"), function (n) { n.classList.toggle("sel", !!F.k && (n.getAttribute("data-tip") || "").split(": ")[0] === NOM[F.k]); });
     }
-    ["f-g", "f-t", "f-c", "f-z"].forEach(function (id) { document.getElementById(id).addEventListener("change", draw); });
-    document.getElementById("f-q").addEventListener("input", draw);
+    d1.addEventListener("click", function (e) {
+      var n = e.target.closest && e.target.closest("[data-tip]"); if (!n) return; var nm = (n.getAttribute("data-tip") || "").split(": ")[0], k = "";
+      ORD.forEach(function (x) { if (NOM[x] === nm) k = x; }); if (!k) return; F.k = F.k === k ? "" : k; F.c = ""; draw();
+    });
+    document.getElementById("g3").addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-f")) { var t = b.getAttribute("data-f"), v = b.getAttribute("data-v"); F[t] = F[t] === v ? "" : v; }
+      else if (b.hasAttribute("data-k")) { F.k = b.getAttribute("data-k"); F.c = ""; }
+      else if (b.hasAttribute("data-o")) { sinO = !!b.getAttribute("data-o"); if (sinO && F.z === "Otros") F.z = ""; }
+      else if (b.hasAttribute("data-q")) F[b.getAttribute("data-q")] = "";
+      else return;
+      draw();
+    });
     draw();
   }
 
@@ -349,7 +348,7 @@ window.PlanPatrimonio = function (U) {
       '<div class="rowx" style="margin:0 0 12px;justify-content:flex-end' + (key === "vivienda" ? ";display:none" : "") + '" id="ptog">' + tipoCr() + '</div><div id="ptab"></div>' +
       '<p class="foot">Datos del informe completo del portal de Renta 4 a ' + FECHA + ' (archivo datos.cartera.js, no se actualizan solos). Orientativo, no es asesoramiento personalizado.</p>';
     var h = document.getElementById("ptab");
-    function go() { CH.tipOn(); ({ resumen: resumen, posiciones: posiciones, aportaciones: function (x) { proy(x, "ap"); }, futuro: proyecciones, vivienda: function (x) { vivienda(x, dec ? "decidir" : "plan"); } })[key](h); }
+    function go() { CH.tipOn(); ({ resumen: resumen, aportaciones: function (x) { proy(x, "ap"); }, futuro: proyecciones, vivienda: function (x) { vivienda(x, dec ? "decidir" : "plan"); } })[key](h); }
     document.getElementById("ptog").addEventListener("click", function (e) { var c = e.target.getAttribute && e.target.getAttribute("data-cr"); if (!c) return; var s = sty(); s.cr = c; save("plan_dash", s); document.getElementById("ptog").innerHTML = tipoCr(); go(); });
     go();
   }
