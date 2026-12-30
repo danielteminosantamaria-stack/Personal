@@ -1,0 +1,19 @@
+/* LETRA DE TODA LA WEB. Se carga la última y manda sobre las demás hojas.
+   Una familia (Inter, incluida en plan/letra) y seis tamaños:
+   26 título de página · 22 cifras clave · 16 título de tarjeta o sección · 14 subtítulos y pestañas · 13 texto, tablas, botones y campos · 12 notas, cabeceras de tabla, leyendas y gráficos.
+   Para cambiar un tamaño, cámbialo aquí. El texto de los gráficos mide 12 px reales: letra.js calcula --k. */
+@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(letra/inter-latin-ext-wght-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-display:swap;font-weight:100 900;src:url(letra/inter-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+:root{--t1:26px;--t2:22px;--t3:16px;--t4:14px;--t5:13px;--t6:12px}
+body,button,input,select,textarea,svg text{font-family:Inter,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+main#app{font-size:var(--t5);line-height:1.5;font-variant-numeric:tabular-nums}
+main#app :not(svg):not(svg *){font-size:inherit!important}
+main#app h1:not(svg *){font-size:var(--t1)!important}
+main#app .kpi>b:not(svg *),main#app .scc>b:not(svg *),main#app .pres b:not(svg *),main#app .herokpi b:not(svg *){font-size:var(--t2)!important;line-height:1.25}
+main#app h2:not(svg *){font-size:var(--t3)!important}
+main#app h3:not(svg *),main#app .mtabs a:not(svg *){font-size:var(--t4)!important}
+main#app small:not(svg *),main#app .small:not(svg *),main#app .cn:not(svg *),main#app thead th:not(svg *),main#app .leg:not(svg *),main#app label:not(svg *),main#app .kpi em:not(svg *),main#app .kpi>span:not(svg *),main#app .scc em:not(svg *),main#app .scc>span:not(svg *),main#app .pres em:not(svg *),main#app .pg0:not(svg *),main#app .foot:not(svg *),main#app .muted.small:not(svg *),main#app .pill:not(svg *),main#app .badge:not(svg *),main#app .tag:not(svg *),main#app .fchip:not(svg *){font-size:var(--t6)!important}
+main#app .gl:not(svg *){font-size:11px!important}
+main#app svg text{font-size:calc(12px*var(--k,1))!important}
+header.site nav a{font-size:var(--t5)}header.site .ngt{font-size:var(--t6)}header.site .brand{font-size:var(--t4)}
+main#app .crd .seg button:not(svg *){font-size:var(--t6)!important}

@@ -105,7 +105,7 @@ window.PlanMeses = function (U) {
         series.forEach(function (s, si) {
           var v = s.v[ci], x = cx - (ns * (bw + 2) - 2) / 2 + si * (bw + 2), yy = y(Math.max(v, 0)), h = Math.max(1, Math.abs(y(v) - y(0)));
           bars += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (s.cf ? s.cf(v) : s.c) + '" data-tip="' + at(c + " · " + s.n + ": " + eur(v)) + '" tabindex="0"' + (o.go ? ' data-go="#/' + RT + '/m' + (ci + 1) + '"' : "") + "/>";
-          if (o.labels && bw > 20) lbl += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (v >= 0 ? yy - 4 : yy + h + 12).toFixed(1) + '" font-size="10.5" fill="' + DIM + '" text-anchor="middle">' + k(v) + "</text>";
+          if (o.labels && bw > 20) lbl += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (v >= 0 ? yy - 4 : yy + h + 3).toFixed(1) + '"' + (v >= 0 ? "" : ' dominant-baseline="hanging"') + ' font-size="10.5" fill="' + DIM + '" text-anchor="middle">' + k(v) + "</text>";
         });
       }
       if (!o.step || ci % o.step === 0 || ci === cats.length - 1 && cats.length % o.step === 1) lbl += '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="' + DIM + '" text-anchor="middle">' + esc(c) + "</text>";
@@ -198,10 +198,10 @@ window.PlanMeses = function (U) {
       var top = y(Math.max(a, b)), h = Math.max(1.5, Math.abs(y(a) - y(b)));
       out += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + top.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + s.c + '" data-tip="' + at(s.n + ": " + (s.v < 0 && s.t !== "tot" ? "-" : "") + eur(Math.abs(s.v), 2)) + '" tabindex="0"/>';
       out += '<text x="' + cx.toFixed(1) + '" y="' + (top - 4).toFixed(1) + '" font-size="10.5" fill="' + DIM + '" text-anchor="middle">' + k(s.v) + "</text>";
-      out += '<text x="' + cx.toFixed(1) + '" y="' + (H - 24) + '" font-size="11" fill="' + DIM + '" text-anchor="middle">' + esc(lab.length > 11 ? lab.slice(0, 10) + "…" : lab) + "</text>";
+      out += '<text x="' + cx.toFixed(1) + '" y="' + (H - 26 + (idx % 2 ? 16 : 0)) + '" font-size="11" fill="' + DIM + '" text-anchor="middle">' + esc(lab.length > 11 ? lab.slice(0, 10) + "…" : lab) + "</text>";
       if (idx < steps.length - 1 && s.t !== "tot") out += "";
     });
-    return '<svg class="ch" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cascada de ingresos a ahorro">' + out + "</svg>";
+    return '<svg class="ch wf" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Cascada de ingresos a ahorro">' + out + "</svg>";
   }
 
   function diverging(items, la, lb) {

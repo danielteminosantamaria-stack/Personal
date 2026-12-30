@@ -296,3 +296,6 @@ svg.gx text.s{font-size:11.5px}
 @media(min-width:1401px) and (max-width:1800px){.pos3{font-size:12.5px}.pos3 td,.pos3 th{padding:5px 4px}.pos3 .bw{min-width:40px;width:9%}}.pos3 .pn>span:last-child{white-space:normal;min-width:120px}.pos3 thead th{white-space:nowrap}
 .pyh{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:stretch}
 @media(max-width:1400px){.pyh{grid-template-columns:minmax(0,1fr)}.pyh svg.gx{max-width:760px}}
+.crd{margin-top:10px}.crd .seg button,.card .crd .seg button:last-child{padding:3px 10px!important}#d4 .ctl{margin-bottom:4px}
+.mcols>h1,.mcols>.sub{column-span:all}svg.ch{overflow:visible}main#app .cn a,main#app .foot a{color:var(--brand)}
+.segg.uno{grid-template-columns:minmax(0,1fr)!important}
