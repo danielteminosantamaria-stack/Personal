@@ -299,3 +299,5 @@ svg.gx text.s{font-size:11.5px}
 .crd{margin-top:10px}.crd .seg button,.card .crd .seg button:last-child{padding:3px 10px!important}#d4 .ctl{margin-bottom:4px}
 .mcols>h1,.mcols>.sub{column-span:all}svg.ch{overflow:visible}main#app .cn a,main#app .foot a{color:var(--brand)}
 .segg.uno{grid-template-columns:minmax(0,1fr)!important}
+.vres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.vres2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin-top:14px}.vres>.card,.vres2>.card{margin:0}.vres td.num{white-space:nowrap}.vres td{padding-left:4px;padding-right:4px}
+.vres tfoot th{padding-left:4px;padding-right:4px}.vres2 td:first-child{white-space:nowrap;padding-left:4px}

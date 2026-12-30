@@ -34,53 +34,52 @@ window.PlanVivienda = function (U, PY) {
     return E;
   }
 
-  /* ------------------------------------------------------------------ PLAN */
+  /* ------------------------------------------------------------------ PLAN: solo el resumen de lo decidido en «Decidir y simular» */
   function plan(host) {
-    var P = PY.loadP(), base = scen(null), H = base.H, e = H.ent, need = PE + GE, ahAct = P.cart + P.eme, cq = PY.cuotas(S), h = "";
-    var pend = cq.pendC, falta = pend + need, resto = Math.max(0, need - H.cap - H.capA - base.uc);
-    var hasta = S.M && S.M.nombres ? S.M.nombres[S.cer - 1].slice(0, 3) + " 2026" : "";
-    h += '<div class="kpis">' + CH.kp("Pagado hasta hoy", eur(cq.pagado), "", "reserva, firma y " + cq.pag + " de 24 cuotas") + CH.kp("Te falta por pagar", eur(falta), "neg", cq.pend + " cuotas (" + eur(pend) + ") + escritura (" + eur(PE) + ") + gastos (~" + eur(GE) + ")") +
-      CH.kp("Cuota de la hipoteca", eur(base.qB + base.qA), base.pct <= 35 ? "pos" : "neg", pc(base.pct, 0) + " de tus ingresos" + (base.qA ? " (incluye " + eur(base.qA) + " a la familia)" : "")) +
-      CH.kp("Patrimonio a fin de 2031", eur(base.pat), "pos", "cartera, ahorro y piso menos deuda, con la cartera al " + f1(H.rent || 0) + " % anual") + "</div>";
+    var P = PY.loadP(), H0 = PY.loadH(), op = escList().filter(sameOpt)[0] || null, vin = op ? +op.vin || 0 : 0, base = scen(vin ? { H: { cost: H0.cost + vin / 12 } } : null), H = base.H, e = H.ent, need = PE + GE, ahAct = P.cart + P.eme;
+    var ap = op ? H.cap * (+op.ap || 0) / 100 : 0, coste = base.it + vin * H.plazo + ap, resto = Math.max(0, need - H.cap - H.capA - base.uc), nom = op ? op.n || "Opción sin nombre" : "Reparto a tu medida";
+    var h = '<div class="kpis" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + CH.kp("Cuota total al mes", eur(base.qB + base.qA), base.pct <= 35 ? "pos" : "neg", pc(base.pct, 0) + " de tus ingresos") +
+      CH.kp("Cartera que pones", eur(base.uc), "", "en la escritura, " + lab(e)) + CH.kp("Coste de financiarlo", eur(coste), "", "intereses" + (vin || ap ? ", vinculación y apertura" : " del banco") + " en " + H.plazo + " años") +
+      CH.kp("Mes más apretado", eur(base.tight), base.tight >= 0 ? "" : "neg", "lo que te queda para ahorrar") + CH.kp("Patrimonio a fin de 2031", eur(base.pat - ap), "pos", "con la cartera al " + f1(H.rent || 0) + " % anual") + "</div>";
 
-    var segsAll = [{ n: "Hipoteca del banco", v: H.cap, c: C_B }, { n: "Préstamo familiar (tipo 0 %)", v: H.capA, c: C_G }, { n: "Tu cartera", v: base.uc, c: C_A }, { n: "Del ahorro de estos meses", v: resto, c: C_GR }], segs = segsAll.filter(function (x) { return x.v > 0; });
+    function r2(a, b) { return "<tr><td>" + a + '</td><td class="num">' + b + "</td></tr>"; }
+    var dec = r2("Hipoteca del banco", eur(H.cap)) + r2("TAE y plazo", f1(H.tae) + " % · " + H.plazo + " años") + r2("Cuota del banco", eur(base.qB)) +
+      r2("Préstamo familiar", H.capA ? eur(H.capA) + " al 0 %" : "sin tramo") + (H.capA ? r2("Devolución a la familia", eur(base.qA) + " · " + H.plazoA + " años") : "") + (vin ? r2("Vinculación", eur(vin) + " al año") : "") + (ap ? r2("Comisión de apertura", eur(ap)) : "") + r2("Comunidad, IBI y seguro", eur(H0.cost) + " al mes");
+    var c0 = card("Tu decisión: " + esc(nom), '<div class="table-wrap"><table data-nocx="1"><tbody>' + dec + "</tbody></table></div>");
+
+    var segs = [{ n: "Hipoteca del banco", v: H.cap, c: C_B }, { n: "Préstamo familiar", v: H.capA, c: C_G }, { n: "Tu cartera", v: base.uc, c: C_A }, { n: "Ahorro de estos meses", v: resto, c: C_GR }].filter(function (x) { return x.v > 0; });
     var tot = sum(segs.map(function (x) { return x.v; })) || 1;
     var bar = '<div class="ybar">' + segs.map(function (s) { return '<span style="width:' + (s.v / tot * 100).toFixed(2) + "%;background:" + s.c + '" data-tip="' + at(s.n + ": " + eur(s.v) + " (" + pc(s.v / tot * 100, 0) + ")") + '" tabindex="0"></span>'; }).join("") + "</div>";
-    var lst = segsAll.map(function (s) { return '<div class="hb"><span>' + esc(s.n) + '</span><div class="t"><span style="width:' + (s.v / tot * 100).toFixed(1) + "%;background:" + s.c + '"></span></div><em>' + (s.v > 0 ? eur(s.v) : "0 € · sin tramo") + " · " + pc(s.v / tot * 100, 0) + "</em></div>"; }).join("");
-    var ESCP = escList(), chips = ESCP.map(function (x, i) { var nm = esc(x.n || "Opción " + (i + 1)) + " (" + eur(x.cf) + " familia, " + eur(x.cb) + " banco)"; return sameOpt(x) ? '<span class="pill">En uso: ' + nm + "</span>" : '<button class="btn ghost" type="button" data-use="' + i + '">Usar ' + nm + "</button>"; }).join(" ");
-    var c1 = card("De dónde sale el dinero de la escritura", bar + lst + '<p class="muted small" style="margin:12px 0 6px">Cambia el reparto entre familia y banco con una de tus opciones, o ajústalo a tu gusto en <a href="#/patrimonio/decidir">Decidir y simular</a>:</p><div class="chips">' + chips + "</div>", "Escritura de " + eur(PE) + " más ~" + eur(GE) + " de gastos en " + lab(e) + ". Las " + cq.pend + " cuotas que quedan salen de tus ingresos hasta " + lab(P.mm - 1) + ". Según el contrato, los gastos de escritura, registro, AJD e IVA son tuyos; plusvalía y obra nueva los paga la promotora." + (e < P.mm - 1 ? " Ojo: el contrato exige tener pagado todo el precio para recibir las llaves, así que si escrituras antes de esa fecha las " + (P.mm - 1 - e) + " cuotas que queden (" + eur((P.mm - 1 - e) * 2337.5) + ") hay que adelantarlas junto a la escritura." : ""));
+    var org = '<table data-nocx="1" style="margin-top:8px"><tbody>' + segs.map(function (s) { return "<tr><td>" + '<i class="sw" style="background:' + s.c + '"></i>' + s.n + '</td><td class="num">' + eur(s.v) + '</td><td class="num">' + pc(s.v / tot * 100, 0) + "</td></tr>"; }).join("") + "</tbody><tfoot><tr><th>Escritura y gastos</th><th class=\"num\">" + eur(tot) + '</th><th class="num">100%</th></tr></tfoot></table>';
+    var c1 = card("De dónde sale el dinero de la escritura", bar + org);
 
-    var tae2 = scen({ H: { tae: H.tae + 2 } }), s1 = scen({ ingf: (base.M.ing0 - P.s2) / base.M.ing0 }), ch = [];
-    var colch = 6 * (base.vida + base.qB + base.qA + H.cost);
-    ch.push([base.pct <= 35 ? 2 : base.pct <= 40 ? 1 : 0, "Esfuerzo: la cuota es el " + pc(base.pct, 0) + " de tus ingresos (el banco suele pedir menos del 35 %)."]);
-    ch.push([base.tight >= ahAct ? 2 : base.tight >= 0 ? 1 : 0, "Mes más apretado desde la escritura: te quedan " + eur(base.tight) + " para ahorrar, frente a " + eur(ahAct) + " que ahorras ahora."]);
-    ch.push([base.cartE >= colch ? 2 : base.cartE >= colch / 2 ? 1 : 0, "Colchón: tras la escritura tu cartera es de " + eur(base.cartE) + "; seis meses de vida y cuotas son " + eur(colch) + "."]);
-    ch.push([tae2.pct <= 40 ? 2 : tae2.pct <= 45 ? 1 : 0, "Si el tipo sube 2 puntos (" + f1(H.tae + 2) + " %), la cuota pasa a " + eur(tae2.qB + tae2.qA) + " y es el " + pc(tae2.pct, 0) + " de tus ingresos."]);
-    ch.push([s1.tight >= 0 ? 2 : s1.tight >= -500 ? 1 : 0, "Con un solo sueldo, el mes más apretado sería de " + eur(s1.tight) + (s1.tight < 0 ? ": habría que tirar de la cartera." : ": llegas sin tocar la cartera.")]);
-    var nOk = ch.filter(function (x) { return x[0] === 2; }).length;
-    var c2 = card("¿Aguanta tu plan?", '<ul class="ins">' + ch.map(function (x) { return "<li>" + dot(x[0]) + x[1] + "</li>"; }).join("") + "</ul>", nOk + " de " + ch.length + " comprobaciones en verde. Compara otras opciones en «Decidir y simular».");
-    h += '<div class="grid2">' + c1 + c2 + "</div>";
-
-    var ev = [[-3, "Nov 2025", "Reserva y firma del contrato: " + eur(37400), 1], [-2, "Dic 2025 a " + (hasta || "hoy"), cq.pag + " cuotas pagadas de " + eur(2337.5) + " = " + eur(cq.pag * 2337.5), 1]];
-    if (cq.pend) ev.push([-1, "Hasta " + lab(P.mm - 1), cq.pend + " cuotas pendientes = " + eur(pend) + ". Luego dejas de pagarlas", 0]);
-    ev.push([5, "Jun 2027", "Fin de obra previsto según el contrato (2.º trimestre de 2027). Desde el aviso tienes 30 días para recibir las llaves y formalizar la hipoteca; el plazo máximo de entrega es el 1.er trimestre de 2028", 0]);
-    ev.push([e, lab(e), "Escritura y llaves: " + eur(need) + ", de los que financias " + eur(H.cap + H.capA) + " y pones " + eur(base.uc) + " de cartera", 0], [H.fin, lab(H.fin), "Último mes de alquiler (" + eur(P.alq) + ")", 0]);
-    if (H.capA > 0) ev.push([e + H.plazoA * 12, lab(e + H.plazoA * 12), "Terminas de devolver el préstamo familiar: se liberan " + eur(base.qA) + " al mes", 0]);
-    ev.push([e + H.plazo * 12, lab(e + H.plazo * 12), "Última cuota de la hipoteca", 0]);
-    ev.sort(function (a, b) { return a[0] - b[0]; });
-    h += card("Calendario", '<div class="table-wrap"><table><thead><tr><th>Cuándo</th><th>Qué pasa</th><th>Estado</th></tr></thead><tbody>' + ev.map(function (r) { return "<tr><td>" + r[1] + "</td><td>" + r[2] + "</td><td>" + (r[3] ? dot(2) + "Hecho" : "Pendiente") + "</td></tr>"; }).join("") + "</tbody></table></div>",
-      "Se actualiza con los meses que vas cerrando en la hoja" + (hasta ? " (ahora hasta " + esc(hasta) + ")" : "") + ". Las fechas futuras salen de los supuestos de «Decidir y simular».");
+    var tae2 = scen({ H: { tae: H.tae + 2, cost: H.cost } }), s1 = scen({ H: { cost: H.cost }, ingf: (base.M.ing0 - P.s2) / base.M.ing0 }), colch = 6 * (base.vida + base.qB + base.qA + H.cost);
+    var ch = [[base.pct <= 35 ? 2 : base.pct <= 40 ? 1 : 0, "Cuota sobre ingresos (tope 35 %)", pc(base.pct, 0)],
+      [base.tight >= ahAct ? 2 : base.tight >= 0 ? 1 : 0, "Mes más apretado (ahora " + eur(ahAct) + ")", eur(base.tight)],
+      [base.cartE >= colch ? 2 : base.cartE >= colch / 2 ? 1 : 0, "Colchón (6 meses: " + eur(colch) + ")", eur(base.cartE)],
+      [tae2.pct <= 40 ? 2 : tae2.pct <= 45 ? 1 : 0, "Cuota si el tipo sube 2 puntos", eur(tae2.qB + tae2.qA) + " · " + pc(tae2.pct, 0)],
+      [s1.tight >= 0 ? 2 : s1.tight >= -500 ? 1 : 0, "Mes más apretado con un sueldo", eur(s1.tight)]];
+    var c2 = card("¿Aguanta?", '<div class="table-wrap"><table data-nocx="1"><tbody>' + ch.map(function (x) { return r2(dot(x[0]) + x[1], x[2]); }).join("") + "</tbody></table></div>", ch.filter(function (x) { return x[0] === 2; }).length + " de " + ch.length + " comprobaciones en verde.");
+    h += '<div class="vres">' + c0 + c1 + c2 + "</div>";
 
     var m36 = base.m.slice(0, 36), l36 = m36.map(function (o, i) { return lab(i); });
-    var cpay = card("Lo que pagas de vivienda cada mes", CH.vbar(l36, [{ n: "Cuota de obra", c: C_V, v: m36.map(function (o) { return o.mens; }) }, { n: "Alquiler", c: C_AL, v: m36.map(function (o) { return o.alq; }) }, { n: "Hipoteca del banco", c: C_B, v: m36.map(function (o) { return o.cuotaB; }) }, { n: "Devolución familiar", c: C_G, v: m36.map(function (o) { return o.cuotaA; }) }, { n: "Comunidad, IBI y seguro", c: C_GR, v: m36.map(function (o) { return o.cost; }) }], { stack: true, step: 3, w: 700, h: 250, half: true, aria: "Vivienda por mes" }) +
-      CH.legend([["Cuota de obra", C_V], ["Alquiler", C_AL], ["Hipoteca", C_B], ["Familiar", C_G], ["Comunidad, IBI, seguro", C_GR]]), "Los meses con alquiler e hipoteca a la vez son los más caros.");
-    var lb = base.m.map(function (o, i) { return lab(i); });
-    var cpat = card("Cómo evoluciona tu dinero", CH.lines(lb, [{ n: "Patrimonio neto", c: C_POS, v: base.m.map(function (o) { return Math.round(o.pat); }), nodots: true }, { n: "Cartera", c: C_A, v: base.m.map(function (o) { return Math.round(o.cart); }), nodots: true }, { n: "Deuda", c: C_NEG, v: base.m.map(function (o) { return Math.round(o.deuda); }), nodots: true }], { names: lb, w: 700, h: 250, half: true, aria: "Patrimonio, cartera y deuda" }) +
-      CH.legend([["Patrimonio neto", C_POS], ["Cartera", C_A], ["Deuda", C_NEG]]), "La cartera baja en " + lab(e) + " por lo que uses de entrada.");
-    h += '<div class="grid2">' + cpay + cpat + "</div>";
-    host.innerHTML = head("Dónde estás, cuánto te falta y si el plan aguanta. Para cambiar de opción o simular, ve a «Decidir y simular».") + tabs("plan") + '<div id="vp">' + h + "</div>";
-    document.getElementById("vp").addEventListener("click", function (ev) { var b = ev.target.closest && ev.target.closest("button[data-use]"); if (!b) return; var x = escList()[+b.getAttribute("data-use")]; if (x) { applyOpt(x); plan(host); } });
+    var cpay = card("Lo que pagas de vivienda cada mes", CH.vbar(l36, [{ n: "Cuota de obra", c: C_V, v: m36.map(function (o) { return o.mens; }) }, { n: "Alquiler", c: C_AL, v: m36.map(function (o) { return o.alq; }) }, { n: "Hipoteca del banco", c: C_B, v: m36.map(function (o) { return o.cuotaB; }) }, { n: "Devolución familiar", c: C_G, v: m36.map(function (o) { return o.cuotaA; }) }, { n: "Comunidad, IBI y seguro", c: C_GR, v: m36.map(function (o) { return o.cost; }) }], { stack: true, step: 3, w: 700, h: 230, half: true, aria: "Vivienda por mes" }) +
+      CH.legend([["Cuota de obra", C_V], ["Alquiler", C_AL], ["Hipoteca", C_B], ["Familiar", C_G], ["Comunidad, IBI, seguro", C_GR]]));
+    var fe = [[e, "Escritura y llaves"], [H.fin, "Último mes de alquiler"]];
+    if (H.capA > 0) fe.push([e + H.plazoA * 12, "Terminas de devolver a la familia: liberas " + eur(base.qA) + " al mes"]);
+    fe.push([e + H.plazo * 12, "Última cuota de la hipoteca"]); fe.sort(function (a, b) { return a[0] - b[0]; });
+    var cfe = card("Fechas de tu decisión", '<div class="table-wrap"><table data-nocx="1"><tbody>' + fe.map(function (x) { return "<tr><td>" + lab(x[0]) + "</td><td>" + x[1] + "</td></tr>"; }).join("") + "</tbody></table></div>", 'Todo esto sale de <a href="#/patrimonio/decidir">Decidir y simular</a>: si cambias algo allí, este resumen cambia solo.');
+    h += '<div class="vres2">' + cpay + cfe + "</div>";
+    host.innerHTML = head("Resumen de lo que has decidido en «Decidir y simular».") + tabs("plan") + '<div id="vp">' + h + "</div>";
     if (CH.tipOn) CH.tipOn();
+  }
+  /* pagos ya hechos, lo pendiente y fechas del contrato: se consulta en «Decidir y simular» */
+  function contrato() {
+    var P = PY.loadP(), H = PY.loadH(), cq = PY.cuotas(S), e = H.ent, hasta = S.M && S.M.nombres ? S.M.nombres[S.cer - 1].slice(0, 3) + " 2026" : "hoy";
+    var ev = [["Nov 2025", "Reserva y firma del contrato: " + eur(37400), 1], ["Dic 2025 a " + hasta, cq.pag + " cuotas pagadas de " + eur(2337.5) + " = " + eur(cq.pag * 2337.5), 1]];
+    if (cq.pend) ev.push(["Hasta " + lab(P.mm - 1), cq.pend + " cuotas pendientes = " + eur(cq.pendC), 0]);
+    ev.push(["Jun 2027", "Fin de obra previsto según el contrato (2.º trimestre de 2027). Desde el aviso tienes 30 días para recibir las llaves y formalizar la hipoteca; el plazo máximo de entrega es el 1.er trimestre de 2028", 0], [lab(e), "Escritura (" + eur(PE) + ") y gastos (~" + eur(GE) + ")", 0]);
+    return '<details class="how"><summary>Pagos y fechas del contrato: pagado ' + eur(cq.pagado) + ", falta " + eur(cq.pendC + PE + GE) + '</summary><div class="table-wrap"><table data-nocx="1"><thead><tr><th>Cuándo</th><th>Qué pasa</th><th>Estado</th></tr></thead><tbody>' + ev.map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + (r[2] ? dot(2) + "Hecho" : "Pendiente") + "</td></tr>"; }).join("") + '</tbody></table></div><p class="muted small cn">Según el contrato, los gastos de escritura, registro, AJD e IVA son tuyos; plusvalía y obra nueva los paga la promotora.' + (e < P.mm - 1 ? " Ojo: el contrato exige tener pagado todo el precio para recibir las llaves, así que si escrituras antes de " + lab(P.mm - 1) + " las " + (P.mm - 1 - e) + " cuotas que queden (" + eur((P.mm - 1 - e) * 2337.5) + ") hay que adelantarlas junto a la escritura." : "") + "</p></details>";
   }
 
   /* ------------------------------------------------------------------ DECIDIR */
@@ -138,7 +137,7 @@ window.PlanVivienda = function (U, PY) {
       '<div id="s-opc"><div class="card"><div class="chead"><h2>Opciones de financiación</h2><div class="ctl"><button class="btn ghost" id="o-add" type="button">Añadir en blanco</button></div></div><div class="chips" style="margin:0 0 10px"><span class="muted small" style="align-self:center">Añadir con un clic:</span><button class="btn ghost" type="button" data-add="solo">Solo banco</button><button class="btn ghost" type="button" data-add="f50">Familia 50.000 €</button><button class="btn ghost" type="button" data-add="f100">Familia 100.000 €</button><button class="btn ghost" type="button" data-add="f150">Familia 150.000 €</button><button class="btn ghost" type="button" data-add="mejor">La mejor combinación</button><button class="btn ghost" type="button" data-add="dup">Duplicar la última</button></div><div class="table-wrap"><table class="etab otab" data-nocx="1"><thead><tr><th></th>' + ESC.map(function (e, i) { return '<th class="num"><i class="sw" style="background:' + OC[i % 5] + '"></i>Opción ' + (i + 1) + "</th>"; }).join("") + "</tr></thead><tbody>" + inRows + '</tbody><tbody id="d-out"></tbody><tfoot id="d-ft"></tfoot></table></div><div id="d-sum"></div><div id="d-evo"></div></div></div>' +
       spl + '<div id="s-pesa"><div class="card"><div class="chead"><h2>Qué decisión pesa más</h2></div><div id="s-pesa-b"></div></div></div>' +
       '<div id="s-opt"><div class="card"><div class="chead"><h2>Mejor combinación para tu patrimonio</h2></div><div class="form sm">' + field("k-maxp", "Cuota máxima sobre tus ingresos (%)", K.maxp, "El banco suele pedir menos del 35 %") + field("k-mint", "Ahorro mínimo en el mes más apretado (€)", K.mint, "0 = no puedes quedarte en negativo ningún mes") + field("k-col", "Colchón mínimo en cartera tras la escritura (meses)", K.col, "Meses de gastos y cuotas que quieres tener a mano") + '</div><div id="s-opt-b"></div></div></div>' +
-      casa + '<div id="s-sim"><div class="card"><div class="chead"><h2>Amortizar o invertir</h2></div>' + inp + '<div id="d-sim"></div></div></div><div id="d-cp"></div><div id="s-bus">' + buscar + "</div></div>";
+      casa + '<div id="d-con">' + contrato() + '</div><div id="s-sim"><div class="card"><div class="chead"><h2>Amortizar o invertir</h2></div>' + inp + '<div id="d-sim"></div></div></div><div id="d-cp"></div><div id="s-bus">' + buscar + "</div></div>";
     var vd = document.getElementById("vd");
     function eRead() { ESC.forEach(function (e, i) { OF.forEach(function (f) { var el = document.getElementById("o-" + i + "-" + f[0]); if (!el) return; e[f[0]] = f[2] ? el.value : num("o-" + i + "-" + f[0]); }); e.pl = Math.max(1, e.pl); e.pf = Math.max(1, e.pf); }); save("plan_esc27", ESC); }
     function rentNow() { return num("z-r"); }
@@ -282,7 +281,7 @@ window.PlanVivienda = function (U, PY) {
       else if (/^k-/.test(id)) { K.maxp = num("k-maxp"); K.mint = num("k-mint"); K.col = num("k-col"); save("plan_spl", K); heavy(); }
       else if (/^h-/.test(id)) { var Hh = PY.loadH(); Hh.cost = num("h-cost"); var u = String(document.getElementById("h-uc").value).trim(); Hh.uc = u === "" ? null : num("h-uc"); PY.saveH(Hh); all(); }
     });
-    vd.addEventListener("change", function (e) { var id = e.target.id; if (id === "h-ent" || id === "h-fin") { var Hh = PY.loadH(); Hh[id === "h-ent" ? "ent" : "fin"] = +e.target.value; PY.saveH(Hh); all(); } });
+    vd.addEventListener("change", function (e) { var id = e.target.id; if (id === "h-ent" || id === "h-fin") { var Hh = PY.loadH(); Hh[id === "h-ent" ? "ent" : "fin"] = +e.target.value; PY.saveH(Hh); all(); var dc = document.getElementById("d-con"), ab = dc.firstChild.open; dc.innerHTML = contrato(); dc.firstChild.open = ab; } });
     function syncSliders() { var H = PY.loadH(); [["sp-capA", H.capA], ["sp-plazoA", H.plazoA], ["sp-capB", H.cap], ["sp-plazoB", H.plazo], ["sp-tae", H.tae]].forEach(function (x) { document.getElementById(x[0]).value = x[1]; }); }
     vd.addEventListener("click", function (e) {
       var c = e.target.closest && e.target.closest("td.cell");
