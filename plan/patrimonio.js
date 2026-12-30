@@ -268,7 +268,7 @@ window.PlanPatrimonio = function (U) {
   }
   /* barras apiladas con el total arriba y el peso dentro de cada tramo */
   function gapi(o) {
-    var W = o.W || ancho(0.5), H = o.H || 300, pl = 46, pr = 8, pt = 24, pb = 28, n = o.cats.length, tot = o.cats.map(function (c, i) { return sum(o.series.map(function (s) { return Math.max(0, s.v[i]); })); }), T = escala(0, Math.max.apply(null, tot), 5), hi = T[T.length - 1], pasoX = (W - pl - pr) / n, bw = Math.min(o.W ? 96 : 58, pasoX * 0.62);
+    var W = o.W || ancho(0.5), H = o.H || 300, pl = 46, pr = 8, pt = 24, pb = 28, n = o.cats.length, tot = o.cats.map(function (c, i) { return sum(o.series.map(function (s) { return Math.max(0, s.v[i]); })); }), T = escala(0, Math.max.apply(null, tot), 5), hi = T[T.length - 1], pasoX = (W - pl - pr) / n, bw = Math.min(o.W ? 96 : 58, pasoX * (n > 8 ? 0.84 : 0.62));
     function y(v) { return pt + (hi - v) / hi * (H - pt - pb); }
     var g = T.map(function (t) { return '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" stroke="#eceaee"/><text x="' + (pl - 8) + '" y="' + (y(t) + 4).toFixed(1) + '" text-anchor="end">' + kk0(t) + "</text>"; }).join("");
     o.cats.forEach(function (c, i) {
@@ -357,22 +357,22 @@ window.PlanPatrimonio = function (U) {
     var VS = [["res", "Resultado"], ["ano", "Año a año"], ["mas", "Aportar más o menos"], ["cap", "Capacidad y tasa de inversión"]];
     if (!VS.some(function (v) { return v[0] === P.v; })) P.v = "res";
 
-    /* ---- Proyección cartera: solo la cartera, a medio plazo (1 a 5 años) ---- */
+    /* ---- Proyección cartera: solo la cartera, a 1, 2, 3, 4, 5 y 10 años ---- */
     function medio() {
       var Q = store("plan_pcart", { a: 5, sc: "5", ap: ap0, real: 0 }); if (APS.indexOf(Q.ap) < 0) Q.ap = ap0; 
       var OK = { lim: 0, casa: 0 }, a = Q.a, RS = SC.map(function (e) { return simula(act, e[0], Q.ap, OK); }), js = SC.map(function (e) { return e[0]; }).indexOf(Q.sc), R = RS[js], scn = SC[js][1], y = R.Y.slice(0, a), fin = Y0 - 1 + a;
       function f(v, q) { return dfl(v, q); }
       function kk(r, k) { var t = 0; r.z.forEach(function (b, j) { if (R.z[j].k === k) t += b; }); return t; }
       var hoyZ = { z: R.ini }, hoy = R.cart[0], v = f(R.cart[ix(a)], a), ap = sum(y.map(function (r) { return r.ap * r.n; })), rend = sum(y.map(function (r) { return r.rend; })), ult = y[a - 1];
-      var ctl = '<div class="card pyc"><div class="ctl">' + seg("a", "Plazo", [1, 2, 3, 4, 5].map(function (n) { return [n, n + (n > 1 ? " años" : " año")]; }), a) + seg("sc", "Rentabilidad", SC, Q.sc) + '</div><div class="ctl">' + seg("ap", "Plan al mes", APS.map(function (x) { return [x, eur(x)]; }), Q.ap) + "</div></div>";
+      var ctl = '<div class="card pyc"><div class="ctl">' + seg("a", "Plazo", [1, 2, 3, 4, 5, 10].map(function (n) { return [n, n + (n > 1 ? " años" : " año")]; }), a) + seg("sc", "Rentabilidad", SC, Q.sc) + '</div><div class="ctl">' + seg("ap", "Plan al mes", APS.map(function (x) { return [x, eur(x)]; }), Q.ap) + "</div></div>";
       var frase = "Tu cartera de hoy más " + eur(Q.ap) + " al mes con tu reparto actual entre productos. No tiene en cuenta la compra de la vivienda.";
       var kp = '<div class="kpis" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + CH.kp("Cartera a finales de " + fin, eur(v), "pos", "entre " + eur(f(RS[0].cart[ix(a)], a)) + " y " + eur(f(RS[2].cart[ix(a)], a))) + CH.kp("Cartera hoy", eur(hoy), "", "a " + esc(FECHA)) + CH.kp("Aportarás", eur(ap), "", eur(ap / ix(a)) + " al mes de media") + CH.kp("Rentabilidad que suma", "+" + eur(rend), "", "escenario " + scn.toLowerCase()) + CH.kp("Peso de la renta variable", pc(kk(hoyZ, "rv") / hoy * 100, 0) + " → " + pc(kk(ult, "rv") / ult.c1 * 100, 0), "", "de hoy a " + fin) + "</div>";
       var labs = [], i; for (i = 0; i <= ix(a); i++) labs.push(i ? MN[(i - 1 + OFF) % 12].slice(0, 3) + " " + String(Y0 + Math.floor((i - 1 + OFF) / 12)).slice(2) : "Hoy");
       function vals(X) { return X.cart.slice(0, ix(a) + 1).map(Math.round); }
-      var tk = [[0, "Hoy"]]; for (i = 1; i <= ix(a); i++) if ((a === 1 ? (i + OFF) % 3 === 0 : (i + OFF) % 12 === 0) && (i > ix(a) * 0.12 || a === 1)) tk.push([i, a === 1 ? labs[i] : "dic " + (Y0 - 1 + (i + OFF) / 12)]);
+      var tk = [[0, "Hoy"]]; for (i = 1; i <= ix(a); i++) if ((a === 1 ? (i + OFF) % 3 === 0 : (i + OFF) % (a > 5 ? 24 : 12) === 0) && (i > ix(a) * 0.12 || a === 1)) tk.push([i, a === 1 ? labs[i] : "dic " + (Y0 - 1 + (i + OFF) / 12)]);
       var eje = ["Hoy"].concat(y.map(function (r) { return String(r.y); })), ps = [hoyZ].concat(y), KS = ["rf", "rv", "cr", "ef"];
       var s2 = KS.map(function (k) { return { n: NOM[k], c: COL[k], o: k === "ef", v: ps.map(function (r, q) { return Math.round(f(kk(r, k), q)); }) }; });
-      var b = "", hecha = caja("De qué estará hecha", gapi({ H: 250, W: ancho(0.44), cats: eje, series: s2, aria: "Cartera por clase de activo cada año" }) + CH.legend(KS.map(function (k) { return [NOM[k], COL[k]]; })), "A 31 de diciembre de cada año, escenario " + scn.toLowerCase() + ".");
+      var b = "", hecha = caja("De qué estará hecha", gapi({ H: a > 5 ? 340 : 250, W: ancho(0.44), cats: eje, series: s2, aria: "Cartera por clase de activo cada año" }) + CH.legend(KS.map(function (k) { return [NOM[k], COL[k]]; })), "A 31 de diciembre de cada año, escenario " + scn.toLowerCase() + ".");
       /* aportar otras cantidades: referencia, el plan de hoy */
       var CN = APS.slice(); if (Q.otra > 0 && CN.indexOf(Q.otra) < 0) CN.push(Q.otra); if (CN.indexOf(Q.ap) < 0) CN.push(Q.ap); CN.sort(function (m, n) { return n - m; });
       var MAS = ["#6aa9dc", "#2f7fc1", "#0b4f8a"], MENOS = ["#d39a55", "#b3641c", "#7a4a1e"], XC = CN.map(function (t) { var q = APS.indexOf(t), z = APS.indexOf(ap0); return { t: t, R: simula(act, Q.sc, t, OK), c: t === ap0 ? "#a3173f" : q < 0 ? "#6a4ce2" : q > z ? MAS[Math.min(2, q - z - 1)] : MENOS[Math.min(2, z - q - 1)] }; }), XR = XC.filter(function (x) { return x.t === ap0; })[0];
