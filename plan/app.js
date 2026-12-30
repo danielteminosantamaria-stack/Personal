@@ -124,6 +124,8 @@
   document.addEventListener("click", go); document.addEventListener("keydown", go);
   window.addEventListener("hashchange", route);
   if (!window.FIN) { app.innerHTML = '<p class="err">No se han podido cargar los datos.</p>'; return; }
+  /* rentabilidad a 3 y 5 años: manda la hoja de fondos del Drive (datos.fondos.js) en los productos que están en ella; el resto, la del portal */
+  if (window.CARTERA && window.FONDOS) window.CARTERA.pos.forEach(function (p) { var x = window.FONDOS.r[p.n]; if (!x) return; if (x.r3 != null) p.r3 = x.r3; if (x.r5 != null) p.r5 = x.r5; });
   D = window.FIN; D.mes = window.PLAN_MES || null;
   if (D.mes) D.fuente = "Drive, hoja Finanzas mensuales (Cash Flow Summary, presupuesto mensual y categorías)";
   start();

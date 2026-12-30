@@ -77,3 +77,6 @@ Revisar a mano en cada actualización, porque el PDF no lo trae: `RENT` y `RENT_
 Sale de la hoja "Copia de 1 - Monetarios" (id `1BEau51M3rb5KIORD7ZK1xkPumevAPEy80cC_6qIiqAQ`, solo lectura). Guardar los rangos
 `'1- Monetarios'!A1:AZ200` y `'1- Monetarios'!AZ1:DO200` en dos JSON y lanzar `python3 -I plan/herramientas/leer_fondos.py a.json b.json`
 después de `leer_informe.py` (compara precios con el informe). Si se añade un producto a la hoja, poner su ISIN en el script. Subir `?v=` de `datos.fondos.js`.
+
+La rentabilidad a 3 y 5 años (y con ella todas las proyecciones) sale también de esa hoja en los productos que están en ella; `RENT` en
+`leer_informe.py` solo se usa para los demás. Decidido por el usuario el 30/12/2026.

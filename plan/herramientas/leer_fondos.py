@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rentabilidad a 1 mes y del año (YTD) de los productos de la cartera, desde la hoja "Copia de 1 - Monetarios".
+"""Rentabilidad a 1 mes, del año (YTD) y anualizada a 3 y 5 años de los productos de la cartera, desde la hoja "Copia de 1 - Monetarios".
 
 Uso:  python3 -I plan/herramientas/leer_fondos.py valores.json [otro_rango.json ...]
 
@@ -41,6 +41,8 @@ def main(rutas):
         g = a or g
         if g.startswith("Rentabilidad Acumulada"):
             if b == "1 M": col["m"] = i
+            elif b == "3 A": col["r3"] = i
+            elif b == "5 A": col["r5"] = i
             elif re.fullmatch(r"20\d\d", b): col["y"], anio = i, b
     c_vl = filas[1].index("Precio VL"); c_f = filas[1].index("Fecha")
     t = open(os.path.join(AQUI, "..", "datos.aportes.js"), encoding="utf-8").read()
@@ -56,9 +58,12 @@ def main(rutas):
         m, y = pct(f[col["m"]]), pct(f[col["y"]])
         if m is None or y is None: print("AVISO: sin dato:", n); continue
         out[n] = {"m": m, "y": y, "f": f[c_f]}
+        for k in ("r3", "r5"):
+            v = pct(f[col[k]])
+            if v is not None: out[n][k] = v
     faltan = [n for n in foto["u"] if n not in out]
     with open(os.path.join(AQUI, "..", "datos.fondos.js"), "w", encoding="utf-8") as fh:
-        fh.write('/* Rentabilidad a 1 mes (m) y del año (y), en %, y fecha del precio (f). De la hoja "Copia de 1 - Monetarios"; lo genera herramientas/leer_fondos.py */\n'
+        fh.write('/* Rentabilidad a 1 mes (m), del año (y) y anualizada a 3 y 5 años (r3, r5), en %, y fecha del precio (f). De la hoja "Copia de 1 - Monetarios"; lo genera herramientas/leer_fondos.py */\n'
                  "window.FONDOS = " + json.dumps({"anio": anio, "r": out}, ensure_ascii=False, indent=1) + ";\n")
     print("Con dato:", len(out)); [print("  ", n, x) for n, x in out.items()]
     print("Sin dato en la hoja:", ", ".join(faltan))
