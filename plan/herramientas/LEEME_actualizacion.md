@@ -72,3 +72,8 @@ Sin tocar código, todas las proyecciones (cartera, patrimonio, vivienda, próxi
 - usar ingresos y gastos reales en los meses cerrados de 2027, y desde 2028 los 12 últimos meses (reales más previstos).
 Revisar a mano en cada actualización, porque el PDF no lo trae: `RENT` y `RENT_FECHA` (rentabilidad a 3 y 5 años de cada producto),
 `COSTES` (llamadas de capital de Cardumen) y `plan` en `datos.cartera.js` si cambian las aportaciones.
+
+## Rentabilidad a 1 mes y del año (tabla de posiciones)
+Sale de la hoja "Copia de 1 - Monetarios" (id `1BEau51M3rb5KIORD7ZK1xkPumevAPEy80cC_6qIiqAQ`, solo lectura). Guardar los rangos
+`'1- Monetarios'!A1:AZ200` y `'1- Monetarios'!AZ1:DO200` en dos JSON y lanzar `python3 -I plan/herramientas/leer_fondos.py a.json b.json`
+después de `leer_informe.py` (compara precios con el informe). Si se añade un producto a la hoja, poner su ISIN en el script. Subir `?v=` de `datos.fondos.js`.
