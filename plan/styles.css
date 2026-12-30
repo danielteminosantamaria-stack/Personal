@@ -301,3 +301,6 @@ svg.gx text.s{font-size:11.5px}
 .segg.uno{grid-template-columns:minmax(0,1fr)!important}
 .vres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.vres2{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px;margin-top:14px}.vres>.card,.vres2>.card{margin:0}.vres td.num{white-space:nowrap}.vres td{padding-left:4px;padding-right:4px}
 .vres tfoot th{padding-left:4px;padding-right:4px}.vres2 td:first-child{white-space:nowrap;padding-left:4px}
+.pyw .scg{grid-template-columns:repeat(6,minmax(0,1fr))}.pct table{margin-top:6px}.pct th,.pct td{padding:5px 4px!important;white-space:nowrap}
+.pct th,.pct td{padding:5px 3px!important}
+.pct td:first-child{white-space:normal}
