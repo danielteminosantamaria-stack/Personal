@@ -272,3 +272,6 @@ table.esc td,table.esc th{padding:7px 5px;font-size:12.5px}table.esc td.cell b{f
 .pgt td{padding-top:4px;padding-bottom:4px}.pgt tr.gh td{font-weight:600;background:#f6f5f7}.pgt tr:not(.gh) td:first-child{padding-left:30px}
 @media(max-width:1000px){.pgs{column-count:1}}
 @media(max-width:560px){.pres{grid-template-columns:1fr 1fr}.pres>div:nth-child(3){border-left:0;padding-left:0}.pgr{grid-template-columns:minmax(0,1fr) 56px 56px 66px;gap:6px}.pgr .t{display:none}.pgr.h>span:first-child{grid-column:auto}.ctl .cg{flex-wrap:wrap}}
+.pyc .ctl{gap:8px 22px;margin:0 0 9px}.pyc .ctl:last-child{margin:0}.pyf{margin:12px 0 4px;font-size:14px}.pyw .scg{margin:10px 0}.pyg{align-items:stretch}.pyw>.how{margin-top:12px}
+.vsub{margin:0 0 12px}.vsub .seg{background:#f3f2f4;border-radius:999px;padding:3px;gap:0}.vsub .seg a{padding:5px 14px;font-size:13px;border-radius:999px;color:#5b5860;text-decoration:none}.vsub .seg a.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.16)}
+.pyg svg.ch{overflow:visible}.pyg .card{padding-left:26px;padding-right:26px}

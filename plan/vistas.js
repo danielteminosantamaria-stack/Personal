@@ -1,4 +1,4 @@
-/* Mes a mes 2026: las páginas largas se dividen en secciones con un selector arriba, para ver una cosa cada vez sin bajar. */
+/* 2026: las páginas largas se dividen en secciones con un selector arriba, para ver una cosa cada vez sin bajar. */
 (function () {
   var busy = false, mo, t;
   var CORTO = { "Cómo va el mes": "El mes", "En qué se va el dinero": "En qué se va", "Ahorro e ingresos": "Ahorro e ingresos", "Este mes dentro del año": "En el año", "Análisis del año mes a mes": "Año mes a mes", "Presupuesto, ahorro y reparto": "Presupuesto y reparto" };

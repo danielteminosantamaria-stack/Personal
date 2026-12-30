@@ -12,7 +12,7 @@
   function prog(l, v, mx, col, right, go) { var p = mx ? Math.max(0, Math.min(100, v / mx * 100)) : 0; return '<div class="prg"' + (go ? ' data-go="' + go + '" tabindex="0"' : "") + '><div class="pt"><span>' + l + "</span><em>" + right + '</em></div><div class="t"><span style="width:' + p.toFixed(1) + "%;background:" + col + '"></span></div></div>'; }
 
   function pmInit() {
-    var U = function () { return { esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM, an: function () { return AN; }, py: function () { return PY; } }; };
+    var U = function () { return { esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM, an: function () { return AN; }, py: function () { return PY; }, vv: function () { return VV; } }; };
     if (!PM && window.PlanMeses) PM = window.PlanMeses({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save });
     SM = PM && D.mes ? PM.derive(D.mes) : null;
     if (!PM) return;
@@ -54,7 +54,7 @@
     h += '<h2 class="sec">Secciones</h2><div class="tiles">' +
       tile("#/resumen", "€", "#a3173f", "Cada mes", "Mes a mes", "ingresos, gastos, presupuesto y ahorro") +
       tile("#/patrimonio", "◎", "#1f7a4d", "Lo que tienes", "Patrimonio", "tu cartera, posiciones y aportaciones") +
-      tile("#/vivienda", "⌂", "#14a38b", "Compra", "Vivienda 17G", "entrega " + esc(D.piso.entrega) + ", pagos e hipoteca") + "</div>";
+      tile("#/patrimonio/vivienda", "⌂", "#14a38b", "Compra", "Vivienda 17G", "entrega " + esc(D.piso.entrega) + ", pagos e hipoteca") + "</div>";
     if (S) h += '<h2 class="sec">Ir a un mes</h2>' + PM.tabs(S, -2);
     h += '<p class="foot">Datos reales de tu hoja de Drive (' + esc(D.fuente) + ") y del portal de Renta 4 (" + (window.CARTERA ? esc(window.CARTERA.fecha) : "") + "). Orientativo, no es asesoramiento personalizado.</p>";
     app.innerHTML = h;
@@ -66,7 +66,7 @@
 
   // ---------- mes a mes ----------
   function resumenMes(idx) {
-    app.innerHTML = '<p class="crumb"><a href="#/resumen">Mes a mes 2026</a></p>' + (PM ? PM.tabs(SM, idx) : "") + '<div id="mhost"></div>';
+    app.innerHTML = '<p class="crumb"><a href="#/resumen">2026</a></p>' + (PM ? PM.tabs(SM, idx) : "") + '<div id="mhost"></div>';
     var host = document.getElementById("mhost");
     if (!SM) { host.innerHTML = '<div class="card"><p style="margin:0">Faltan los datos mensuales (<code>datos.mes.js</code>).</p></div>'; return; }
     PM.mes(host, SM, idx);
@@ -74,23 +74,20 @@
   function resumen(sub) {
     pmInit();
     if (!SM) { sinDatos("Faltan los datos mensuales (datos.mes.js)."); return; }
-    if (sub === "total") { app.innerHTML = '<p class="crumb"><a href="#/resumen">Mes a mes 2026</a></p>' + PM.tabs(SM, -2) + '<div id="thost"></div>'; if (PY) PY.total(document.getElementById("thost"), SM); return; }
+    if (sub === "total") { app.innerHTML = '<p class="crumb"><a href="#/resumen">2026</a></p>' + PM.tabs(SM, -2) + '<div id="thost"></div>'; if (PY) PY.total(document.getElementById("thost"), SM); return; }
     var mm = /^m(\d{1,2})$/.exec(sub || "");
     if (mm && +mm[1] >= 1 && +mm[1] <= 12) { resumenMes(+mm[1] - 1); return; }
     var c = SM.cer, ing = sum(SM.ing.slice(0, c)) / c, gas = sum(SM.gas.slice(0, c)) / c, ah = ing - gas, tasa = ing ? ah / ing * 100 : 0;
-    app.innerHTML = "<h1>Mes a mes</h1><p class=\"sub\">Meses cerrados: " + c + " de 2026. " + esc(D.fuente) + "</p>" + PM.tabs(SM, -1) +
+    app.innerHTML = "<h1>2026</h1><p class=\"sub\">Meses cerrados: " + c + " de 2026. " + esc(D.fuente) + "</p>" + PM.tabs(SM, -1) +
       '<div class="kpis">' + kpi("Ingresos medios al mes", eur(ing)) + kpi("Gastos medios al mes", eur(gas)) + kpi("Ahorro medio al mes", eur(ah), ah >= 0 ? "pos" : "neg") + kpi("Tasa de ahorro", pc(tasa), tasa >= 0 ? "pos" : "neg") + "</div>";
     PM.general(app, SM);
     if (PN) PN.toc(app);
   }
 
   // ---------- el resto de secciones ----------
-  function viviendaPage(sub) {
-    pmInit(); var map = { resumen: "plan", flujo: "plan", finanzas: "plan", split: "decidir", simulador: "decidir" };
-    if (!sub || map[sub]) { location.replace("#/vivienda/" + (map[sub] || "plan")); return; }
-    if (VV && SM) VV.page(app, sub, SM); else sinDatos("No se ha podido cargar la página de vivienda.");
-  }
-  function proyeccionPage(sub) { pmInit(); if (sub === "hipoteca") { location.replace("#/vivienda/decidir"); return; } if (PY && SM) PY.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección."); }
+  /* Vivienda es una pestaña de Patrimonio; los enlaces antiguos llevan allí */
+  function viviendaPage(sub) { location.replace("#/patrimonio/" + ({ decidir: 1, split: 1, simulador: 1 }[sub] ? "decidir" : "vivienda")); }
+  function proyeccionPage(sub) { pmInit(); if (sub === "hipoteca") { location.replace("#/patrimonio/decidir"); return; } if (PY && SM) PY.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección."); }
   function anosPage(sub) { pmInit(); if (AN && SM) AN.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección por años."); }
   function patrimonioPage(sub) { pmInit(); if (PT) PT.page(app, sub); else sinDatos("No se ha podido cargar la página de patrimonio."); }
   function futuroPage(sub) { pmInit(); if (PH) PH.page(app, sub, {}); else sinDatos("No se ha podido cargar la página de futuro."); }
@@ -98,12 +95,12 @@
   function route() {
     if (!D) return;
     if (!(location.hash || "").replace(/^#\/?/, "")) { location.replace("#/resumen"); return; }
-    var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "";
+    var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "", viv = h === "patrimonio" && (parts[1] === "vivienda" || parts[1] === "decidir");
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
-    app.classList.toggle("mgrid", h === "resumen" || h === "anos" || h === "patrimonio");
+    app.classList.toggle("mgrid", h === "resumen" || h === "anos" || (h === "patrimonio" && !viv));
     ({ resumen: resumen, vivienda: viviendaPage, proyeccion: proyeccionPage, anos: anosPage, patrimonio: patrimonioPage,
       jubilacion: function () { location.replace("#/"); }, herramientas: function () { location.replace("#/"); }, futuro: function () { location.replace("#/"); }, cartera: function () { location.replace("#/patrimonio"); } }[h] || function () { location.replace("#/resumen"); })(parts[1]);
-    if (h === "resumen" || h === "patrimonio") { var w = null; Array.prototype.forEach.call(app.children, function (e) { if (e.tagName === "DIV" && !e.className) w = e; }); while (w && w.children.length === 1 && w.firstElementChild.tagName === "DIV" && !w.firstElementChild.className) w = w.firstElementChild; if (w && w.tagName === "DIV" && !w.className) w.classList.add("mcols"); }
+    if (h === "resumen" || (h === "patrimonio" && !viv && parts[1] !== "futuro")) { var w = null; Array.prototype.forEach.call(app.children, function (e) { if (e.tagName === "DIV" && !e.className) w = e; }); while (w && w.children.length === 1 && w.firstElementChild.tagName === "DIV" && !w.firstElementChild.className) w = w.firstElementChild; if (w && w.tagName === "DIV" && !w.className) w.classList.add("mcols"); }
     window.scrollTo(0, 0);
   }
   function start() {

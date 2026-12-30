@@ -13,10 +13,12 @@ window.PlanVivienda = function (U, PY) {
   function card(title, body, note, ctl) { return '<div class="card"><div class="chead"><h2>' + title + '</h2><div class="ctl">' + (ctl || "") + "</div></div>" + body + (note ? '<p class="muted small cn">' + note + "</p>" : "") + "</div>"; }
   function lab(i) { return MN[i % 12] + " " + (2027 + Math.floor(i / 12)); }
   function selMes(id, label, val, n) { var o = "", i; for (i = 0; i < n; i++) o += '<option value="' + i + '"' + (i === val ? " selected" : "") + ">" + lab(i) + "</option>"; return '<div><label for="' + id + '">' + label + '</label><select id="' + id + '">' + o + "</select></div>"; }
+  var EMB = false;
   function tabs(act) {
+    if (EMB) return '<div class="ctl vsub"><div class="cg"><small>17G · Torres Dúo Bulevar</small><div class="seg">' + [["vivienda", "Plan", "plan"], ["decidir", "Decidir y simular", "decidir"]].map(function (t) { return '<a href="#/patrimonio/' + t[0] + '" class="' + (t[2] === act ? "on" : "") + '">' + t[1] + "</a>"; }).join("") + "</div></div></div>";
     return '<div class="mtabs" role="tablist">' + [["plan", "Plan"], ["decidir", "Decidir y simular"]].map(function (t) { return '<a role="tab" href="#/vivienda/' + t[0] + '" class="' + (t[0] === act ? "on" : "") + '">' + t[1] + "</a>"; }).join("") + "</div>";
   }
-  function head(sub) { return '<div class="phead"><small>Planes</small><h1>Vivienda 17G · Torres Dúo Bulevar</h1><p>' + sub + "</p></div>"; }
+  function head(sub) { return EMB ? "" : '<div class="phead"><small>Planes</small><h1>Vivienda 17G · Torres Dúo Bulevar</h1><p>' + sub + "</p></div>"; }
   function dot(k) { return '<span style="color:' + (k === 2 ? C_POS : k === 1 ? "#b97800" : C_NEG) + ';font-weight:700">' + (k === 2 ? "✓" : k === 1 ? "!" : "✗") + "</span> "; }
   function f1(v) { return String(v).replace(".", ","); }
 
@@ -39,14 +41,14 @@ window.PlanVivienda = function (U, PY) {
     var hasta = S.M && S.M.nombres ? S.M.nombres[S.cer - 1].slice(0, 3) + " 2026" : "";
     h += '<div class="kpis">' + CH.kp("Pagado hasta hoy", eur(cq.pagado), "", "reserva, firma y " + cq.pag + " de 24 cuotas") + CH.kp("Te falta por pagar", eur(falta), "neg", cq.pend + " cuotas (" + eur(pend) + ") + escritura (" + eur(PE) + ") + gastos (~" + eur(GE) + ")") +
       CH.kp("Cuota de la hipoteca", eur(base.qB + base.qA), base.pct <= 35 ? "pos" : "neg", pc(base.pct, 0) + " de tus ingresos" + (base.qA ? " (incluye " + eur(base.qA) + " a la familia)" : "")) +
-      CH.kp("Patrimonio a fin de 2031", eur(base.pat), "pos", "cartera, ahorro y piso menos deuda") + "</div>";
+      CH.kp("Patrimonio a fin de 2031", eur(base.pat), "pos", "cartera, ahorro y piso menos deuda, con la cartera al " + f1(H.rent || 0) + " % anual") + "</div>";
 
     var segsAll = [{ n: "Hipoteca del banco", v: H.cap, c: C_B }, { n: "Préstamo familiar (tipo 0 %)", v: H.capA, c: C_G }, { n: "Tu cartera", v: base.uc, c: C_A }, { n: "Del ahorro de estos meses", v: resto, c: C_GR }], segs = segsAll.filter(function (x) { return x.v > 0; });
     var tot = sum(segs.map(function (x) { return x.v; })) || 1;
     var bar = '<div class="ybar">' + segs.map(function (s) { return '<span style="width:' + (s.v / tot * 100).toFixed(2) + "%;background:" + s.c + '" data-tip="' + at(s.n + ": " + eur(s.v) + " (" + pc(s.v / tot * 100, 0) + ")") + '" tabindex="0"></span>'; }).join("") + "</div>";
     var lst = segsAll.map(function (s) { return '<div class="hb"><span>' + esc(s.n) + '</span><div class="t"><span style="width:' + (s.v / tot * 100).toFixed(1) + "%;background:" + s.c + '"></span></div><em>' + (s.v > 0 ? eur(s.v) : "0 € · sin tramo") + " · " + pc(s.v / tot * 100, 0) + "</em></div>"; }).join("");
     var ESCP = escList(), chips = ESCP.map(function (x, i) { var nm = esc(x.n || "Opción " + (i + 1)) + " (" + eur(x.cf) + " familia, " + eur(x.cb) + " banco)"; return sameOpt(x) ? '<span class="pill">En uso: ' + nm + "</span>" : '<button class="btn ghost" type="button" data-use="' + i + '">Usar ' + nm + "</button>"; }).join(" ");
-    var c1 = card("De dónde sale el dinero de la escritura", bar + lst + '<p class="muted small" style="margin:12px 0 6px">Cambia el reparto entre familia y banco con una de tus opciones, o ajústalo a tu gusto en <a href="#/vivienda/decidir">Decidir y simular</a>:</p><div class="chips">' + chips + "</div>", "Escritura de " + eur(PE) + " más ~" + eur(GE) + " de gastos en " + lab(e) + ". Las " + cq.pend + " cuotas que quedan salen de tus ingresos hasta " + lab(P.mm - 1) + ". Según el contrato, los gastos de escritura, registro, AJD e IVA son tuyos; plusvalía y obra nueva los paga la promotora." + (e < P.mm - 1 ? " Ojo: el contrato exige tener pagado todo el precio para recibir las llaves, así que si escrituras antes de esa fecha las " + (P.mm - 1 - e) + " cuotas que queden (" + eur((P.mm - 1 - e) * 2337.5) + ") hay que adelantarlas junto a la escritura." : ""));
+    var c1 = card("De dónde sale el dinero de la escritura", bar + lst + '<p class="muted small" style="margin:12px 0 6px">Cambia el reparto entre familia y banco con una de tus opciones, o ajústalo a tu gusto en <a href="#/patrimonio/decidir">Decidir y simular</a>:</p><div class="chips">' + chips + "</div>", "Escritura de " + eur(PE) + " más ~" + eur(GE) + " de gastos en " + lab(e) + ". Las " + cq.pend + " cuotas que quedan salen de tus ingresos hasta " + lab(P.mm - 1) + ". Según el contrato, los gastos de escritura, registro, AJD e IVA son tuyos; plusvalía y obra nueva los paga la promotora." + (e < P.mm - 1 ? " Ojo: el contrato exige tener pagado todo el precio para recibir las llaves, así que si escrituras antes de esa fecha las " + (P.mm - 1 - e) + " cuotas que queden (" + eur((P.mm - 1 - e) * 2337.5) + ") hay que adelantarlas junto a la escritura." : ""));
 
     var tae2 = scen({ H: { tae: H.tae + 2 } }), s1 = scen({ ingf: (base.M.ing0 - P.s2) / base.M.ing0 }), ch = [];
     var colch = 6 * (base.vida + base.qB + base.qA + H.cost);
@@ -311,8 +313,8 @@ window.PlanVivienda = function (U, PY) {
     if (CH.tipOn) CH.tipOn();
   }
 
-  function page(host, sub, S2) {
-    S = S2;
+  function page(host, sub, S2, emb) {
+    S = S2; EMB = !!emb;
     if (sub === "decidir") decidir(host); else plan(host);
   }
   return { page: page };

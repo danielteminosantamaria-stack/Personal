@@ -48,7 +48,7 @@ window.PlanAnos = function (U, PY) {
       '<div class="form">' + field("a-cap", "Hipoteca del banco (€)", H.cap) + field("a-tae", "TAE (%)", H.tae) + field("a-pl", "Plazo (años)", H.plazo) + field("a-ca", "Préstamo familiar sin interés (€)", H.capA, "0 si no hay") + field("a-pa", "Devolución familiar (años)", H.plazoA) +
       field("a-uc", "Cartera que usarías para la casa (€)", H.uc == null ? "" : H.uc, "Vacío: lo que falta tras banco y familiar. Se descuenta de tu cartera en el mes de la escritura") + selMes("a-ent", "Entrega y escritura", H.ent, 36) + selMes("a-fin", "Último mes de alquiler", H.fin, 36) +
       field("a-cost", "Comunidad, IBI y seguro (€ al mes)", H.cost) + field("a-rent", "Rentabilidad anual de la cartera (%)", H.rent, "0 significa que solo cuenta lo que aportas") + field("a-ig", "Subida anual de ingresos (%)", H.ig) + field("a-vr", "Revalorización anual de la vivienda (%)", H.vr) + "</div>" +
-      '<p class="muted small cn">Estos supuestos son los mismos que usan <a href="#/vivienda/decidir">Vivienda</a> y <a href="#/patrimonio/futuro">Patrimonio hasta 2031</a>: si cambias uno aquí, cambia en todas. Los ingresos y gastos de vida se editan en <a href="#/proyeccion/gastos">Gastos de 2027</a>.</p>', ""));
+      '<p class="muted small cn">Estos supuestos son los mismos que usan <a href="#/patrimonio/decidir">Vivienda</a> y <a href="#/patrimonio/futuro">Patrimonio hasta 2031</a>: si cambias uno aquí, cambia en todas. Los ingresos y gastos de vida se editan en <a href="#/proyeccion/gastos">Gastos de 2027</a>.</p>', ""));
     host.addEventListener("input", function (e) { if (/^a-/.test(e.target.id)) onChange(); });
     host.addEventListener("change", function (e) { if (/^a-/.test(e.target.id)) onChange(); });
   }
