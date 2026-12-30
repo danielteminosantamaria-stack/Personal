@@ -31,13 +31,13 @@ window.PlanPatrimonio = function (U) {
     var W = 700, H = 210, pl = 44, pr = 14, pt = 14, pb = 28, v = evo.map(function (e) { return e[1]; }), lo = Math.floor(Math.min.apply(null, v)), hi = Math.ceil(Math.max.apply(null, v));
     function x(i) { return pl + i / (evo.length - 1) * (W - pl - pr); }
     function y(q) { return pt + (hi - q) / ((hi - lo) || 1) * (H - pt - pb); }
-    var o = "", q;
+    var o = "", q, YR = +FECHA.slice(6), ini = new Date(YR, 0, 1), LD = evo[evo.length - 1][0].split("/"), DT = Math.max(1, Math.round((new Date(YR, +LD[1] - 1, +LD[0]) - ini) / 864e5));
     for (q = lo; q <= hi; q++) o += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(q).toFixed(1) + '" y2="' + y(q).toFixed(1) + '" stroke="#ece9ee"/><text x="' + (pl - 6) + '" y="' + (y(q) + 4).toFixed(1) + '" font-size="11.5" fill="#6b6570" text-anchor="end">' + q + "</text>";
-    ["ene", "abr", "jul", "oct"].forEach(function (m, i) { var d = i * 91 / 359; o += '<text x="' + (pl + d * (W - pl - pr)).toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="#6b6570">' + m + "</text>"; });
-    function xd(e) { var p = e[0].split("/"), d = new Date(2026, +p[1] - 1, +p[0]), ini = new Date(2026, 0, 1); return pl + Math.round((d - ini) / 864e5) / 359 * (W - pl - pr); }
+    (DT > 200 ? [["ene", 0], ["abr", 3], ["jul", 6], ["oct", 9]] : DT > 60 ? [0, 1, 2, 3, 4, 5, 6].map(function (n) { return [["ene", "feb", "mar", "abr", "may", "jun", "jul"][n], n]; }) : [["ene", 0]]).forEach(function (z) { var m = z[0], d = Math.round((new Date(YR, z[1], 1) - ini) / 864e5) / DT; if (d > 1) return; o += '<text x="' + (pl + d * (W - pl - pr)).toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="#6b6570">' + m + "</text>"; });
+    function xd(e) { var p = e[0].split("/"), d = new Date(YR, +p[1] - 1, +p[0]); return pl + Math.round((d - ini) / 864e5) / DT * (W - pl - pr); }
     o += '<polyline fill="none" stroke="#a3173f" stroke-width="2.5" stroke-linejoin="round" points="' + evo.map(function (e) { return xd(e).toFixed(1) + "," + y(e[1]).toFixed(1); }).join(" ") + '"/>';
-    evo.forEach(function (e) { o += '<circle cx="' + xd(e).toFixed(1) + '" cy="' + y(e[1]).toFixed(1) + '" r="4" fill="#a3173f" data-tip="' + at(e[0] + "/2026: " + String(e[1]).replace(".", ",")) + '" tabindex="0"/>'; });
-    return '<svg class="ch" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Evolución en 2026, índice base 100">' + o + "</svg>";
+    evo.forEach(function (e) { o += '<circle cx="' + xd(e).toFixed(1) + '" cy="' + y(e[1]).toFixed(1) + '" r="4" fill="#a3173f" data-tip="' + at(e[0] + "/" + YR + ": " + String(e[1]).replace(".", ",")) + '" tabindex="0"/>'; });
+    return '<svg class="ch" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Evolución en ' + YR + ', índice base 100">' + o + "</svg>";
   }
   function badge(c, t) { return '<span class="badge ' + c + '">' + t + "</span>"; }
   function num(id) { var e = document.getElementById(id); return e ? (parseFloat(String(e.value).replace(",", ".")) || 0) : 0; }
@@ -58,7 +58,7 @@ window.PlanPatrimonio = function (U) {
   /* ------------------------------------------------------------------ DASHBOARD */
   function dash(t) {
     var m = metrics(), K = m.K;
-    t.innerHTML = '<div class="kpis" id="dk"></div>' + '<div class="grid2">' + card("d1", "Por clase de activo") + (C.evo && C.evo.length > 2 ? card("d2", "Evolución en 2026", "", "Índice que da el informe del portal (base 100 el 1 de enero). Pasa el ratón por un punto para ver el valor.") : card("d2", "Reparto geográfico")) + "</div>" +
+    t.innerHTML = '<div class="kpis" id="dk"></div>' + '<div class="grid2">' + card("d1", "Por clase de activo") + (C.evo && C.evo.length > 2 ? card("d2", "Evolución en " + FECHA.slice(6), "", "Índice que da el informe del portal (base 100 el 1 de enero). Pasa el ratón por un punto para ver el valor.") : card("d2", "Reparto geográfico")) + "</div>" +
       '<div class="g3">' + card("d4", "Peso de cada posición", "", "Sin contar el efectivo. Pasa el ratón por una barra para ver el detalle.") + card("d8", "Agregado por categoría") + (C.dist && C.dist.geo && C.dist.geo.length ? card("d7", "Reparto geográfico", "", "Tal como lo da el informe del portal. Incluye el capital riesgo y el efectivo en Otros, por eso Otros pesa tanto.") : "") + "</div>" + card("i3", "Todas las posiciones", "", NOTA_POS) +
       "";
     document.getElementById("dk").innerHTML = CH.kp("Patrimonio total", eur(m.T), "", "informe del portal, " + FECHA, "#/patrimonio") + CH.kp("Renta variable", eur(K.rv), "", pc(K.rv / m.T * 100) + " del total", "#/patrimonio") + CH.kp("Renta fija y monetario", eur(K.rf), "", pc(K.rf / m.T * 100) + " del total") + CH.kp("Capital riesgo", eur(K.cr), "", pc(K.cr / m.T * 100) + " del total, ilíquido") + CH.kp("Efectivo", eur(K.ef), "", pc(K.ef / m.T * 100) + " del total") + CH.kp("Liquidez accesible", eur(m.liq), "pos", "renta fija, monetario y efectivo");
@@ -76,7 +76,7 @@ window.PlanPatrimonio = function (U) {
     })();
     if (C.evo && C.evo.length > 2) {
       var e0 = C.evo[0][1], e1 = C.evo[C.evo.length - 1][1], rt = (e1 / e0 - 1) * 100;
-      document.getElementById("d2-b").innerHTML = '<p style="margin:0 0 6px"><b>' + (rt >= 0 ? "+" : "") + pc(rt) + "</b> en lo que va de 2026 según el informe.</p>" + evoSvg(C.evo);
+      document.getElementById("d2-b").innerHTML = '<p style="margin:0 0 6px"><b>' + (rt >= 0 ? "+" : "") + pc(rt) + "</b> en lo que va de " + FECHA.slice(6) + " según el informe.</p>" + evoSvg(C.evo);
     } else document.getElementById("d2-b").innerHTML = "";
     if (document.getElementById("d7")) document.getElementById("d7-b").innerHTML = hb(C.dist.geo.map(function (g) { return { n: g[0], v: g[1], c: g[0] === "Otros" ? "#b9b4bd" : "#2a5ca8" }; }));
     (function () {
@@ -162,7 +162,7 @@ window.PlanPatrimonio = function (U) {
     function byName(n) { var r = null; POS.forEach(function (p) { if (p.n === n) r = p; }); return r; }
     function tasa(p, modo) { if (!p || modo === "0") return 0; var r3 = p.r3, r5 = p.r5; if (modo === "3") return r3 != null ? r3 : 0; var r = r5 != null ? r5 : (r3 != null ? r3 : null); if (r == null) return 0; return modo === "5m" && p.k === "rv" ? r - 4 : r; }
     var full = '<div class="pwrap">' + card("ap1", "Tu plan de aportaciones real") +
-      card("seg", "Seguimiento de aportaciones desde 2027", "", "Empezamos el seguimiento en enero de 2027. Apunta cada mes lo que aportas de verdad (cartera y emergencia juntas) y verás cuánto llevas frente a lo previsto. Los importes se guardan en este navegador.") + "</div>";
+      card("seg", "Seguimiento de aportaciones desde 2027", "", "Se calcula solo con el informe de Renta 4 de cada mes: participaciones nuevas de cada producto por su precio medio del mes, más lo que cambia el saldo de la cuenta. Es una estimación: puede variar unos euros respecto al importe exacto, y los intereses o dividendos cobrados cuentan como saldo.") + "</div>";
     t.innerHTML = full;
     var mm = metrics(), metaE = 6 * mm.gas, actE = mm.cob * mm.gas, mesE = PLAN.ef + PLAN.rf, pcE = metaE ? Math.min(100, actE / metaE * 100) : 0, falta = Math.max(0, metaE - actE);
     var COL = ["#2a5ca8", "#4a7fc7", "#6f9ad6", "#93b4e2", "#b7cdee", "#1f7a4d"], grp = [], gi = {};
@@ -178,27 +178,41 @@ window.PlanPatrimonio = function (U) {
     var pl = '<p style="margin:0 0 4px">Aportas <b>' + eur(apBase) + "</b> al mes (" + eur(apBase * 12) + " al año). Abajo ves a qué producto va cada parte y con qué frecuencia.</p>";
     function rfmt(r) { return r != null ? pc(r) : "n.d."; }
     if (!PM) document.getElementById("ap1-b").innerHTML = emc;
+    /* Aportaciones de cada mes, calculadas comparando los informes de Renta 4 (datos.aportes.js) */
+    function aportesMes() {
+      var F = (window.APORTES || []).slice().sort(function (a, b) { return a.m < b.m ? -1 : 1; }), out = {};
+      F.forEach(function (f, i) {
+        if (!i) return; var a = F[i - 1], p = {}, inv = 0;
+        Object.keys(a.u).concat(Object.keys(f.u)).forEach(function (n) {
+          if (p[n] != null) return; var x = a.u[n], y = f.u[n], v;
+          if ((a.c && a.c[n] != null) || (f.c && f.c[n] != null)) v = ((f.c || {})[n] || 0) - ((a.c || {})[n] || 0);
+          else { var du = (y ? y[0] : 0) - (x ? x[0] : 0); v = Math.abs(du) < 1e-6 ? 0 : du * (x && y ? (x[1] + y[1]) / 2 : (y || x)[1]); }
+          p[n] = v; inv += v;
+        });
+        var q = a.m.split("-"), r = f.m.split("-"), nm = (+r[0] - +q[0]) * 12 + (+r[1] - +q[1]);
+        out[f.m] = { inv: inv, sal: f.s - a.s, tot: inv + f.s - a.s, p: p, nm: nm, f: f.f, desde: a.f };
+      });
+      return { F: F, m: out };
+    }
     function seguimiento() {
       var el = document.getElementById("seg-b"); if (!el) return;
-      var MES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"], A = store("plan_ap27", []);
-      if (!(A instanceof Array)) A = [];
-      function calc() {
-        var acu = 0, pre = 0, n = 0, rows = MES.map(function (m, i) {
-          var v = A[i], has = v != null && v !== "" && !isNaN(+v); pre += apBase; if (has) { acu += +v; n++; }
-          var dif = has ? +v - apBase : null;
-          return [m.slice(0, 3) + " 2027", eur(apBase), '<input type="number" min="0" step="50" inputmode="decimal" data-m="' + i + '" value="' + (has ? v : "") + '" placeholder="pendiente">', has ? '<span class="' + (dif >= 0 ? "pos" : "neg") + '">' + (dif >= 0 ? "+" : "") + eur(dif) + "</span>" : "-", has ? eur(acu) : "-"];
-        });
-        return { rows: rows, acu: acu, n: n, prev: apBase * n };
+      var A = aportesMes(), F = A.F, ult = F.length ? F[F.length - 1] : null, Y = Math.max(2027, ult ? +ult.m.slice(0, 4) : 2027), MES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+      function sg(v) { return Math.abs(v) < 0.5 ? "-" : '<span class="' + (v > 0 ? "pos" : "neg") + '">' + (v > 0 ? "+" : "") + eur(v) + "</span>"; }
+      var acu = 0, prev = 0, pr = {}, hechos = Object.keys(A.m).filter(function (k) { return k >= "2027-01"; }).sort(), last = hechos.length ? A.m[hechos[hechos.length - 1]] : null, filas = [];
+      hechos.forEach(function (k) { Object.keys(A.m[k].p).forEach(function (n) { pr[n] = (pr[n] || 0) + A.m[k].p[n]; }); });
+      var y, i; for (y = 2027; y <= Y; y++) for (i = 0; i < 12; i++) {
+        var k = y + "-" + (i < 9 ? "0" : "") + (i + 1), d = A.m[k], falta = !d && hechos.length && k < hechos[hechos.length - 1];
+        if (d) { acu += d.tot; prev += apBase * d.nm; }
+        if (y < Y) continue;
+        filas.push([MES[i] + " " + y + (d && d.nm > 1 ? ' <small class="muted">(' + d.nm + " meses)</small>" : ""), eur(apBase * (d ? d.nm : 1)), d ? "<b>" + eur(d.tot) + "</b>" : '<span class="muted">' + (falta ? "sin informe" : "pendiente") + "</span>", d ? sg(d.tot - apBase * d.nm) : "-", d ? "<b>" + eur(acu) + "</b>" : "-", d ? eur(prev) : "-"]);
       }
-      function draw() {
-        var c = calc(), dif = c.acu - c.prev;
-        el.innerHTML = '<div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))">' + CH.kp("Aportado en 2027", eur(c.acu), "", c.n ? c.n + (c.n === 1 ? " mes apuntado" : " meses apuntados") : "todavía sin meses apuntados") + CH.kp("Frente a lo previsto", c.n ? (dif >= 0 ? "+" : "") + eur(dif) : "-", c.n ? (dif >= 0 ? "pos" : "neg") : "", "sobre los meses apuntados") + "</div>" +
-          table(["Mes", "Previsto", "Aportado", "Diferencia", "Acumulado"], c.rows);
-        Array.prototype.forEach.call(el.querySelectorAll("input[data-m]"), function (inp) {
-          inp.addEventListener("change", function () { var i = +inp.getAttribute("data-m"); A[i] = inp.value === "" ? null : +inp.value; save("plan_ap27", A); draw(); });
-        });
-      }
-      draw();
+      var plan = {}; C.plan.forEach(function (x) { plan[x.p || x.n] = (plan[x.p || x.n] || 0) + x.v; });
+      var ns = Object.keys(plan); Object.keys(pr).forEach(function (n) { if (Math.abs(pr[n]) >= 0.5 && ns.indexOf(n) < 0) ns.push(n); });
+      ns.sort(function (a, b) { return (pr[b] || 0) - (pr[a] || 0) || (plan[b] || 0) - (plan[a] || 0); });
+      var sal = 0; hechos.forEach(function (k) { sal += A.m[k].sal; });
+      var fp = ns.map(function (n) { return [esc(n), plan[n] ? eur(plan[n]) : "-", last ? sg(last.p[n] || 0) : "-", last ? "<b>" + eur(pr[n] || 0) + "</b>" : "-"]; }).concat([["Saldo en cuenta (variación)", "-", last ? sg(last.sal) : "-", last ? "<b>" + eur(sal) + "</b>" : "-"]]);
+      el.innerHTML = '<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + CH.kp("Acumulado aportado", eur(acu), "", "desde enero de 2027") + CH.kp("Acumulado previsto", eur(prev), "", hechos.length ? "a " + eur(apBase) + " al mes" : "empieza con el informe de enero") + CH.kp("Diferencia", last ? (acu >= prev ? "+" : "") + eur(acu - prev) : "-", last ? (acu >= prev ? "pos" : "neg") : "", "aportado menos previsto") + CH.kp("Último mes", last ? eur(last.tot) : "-", "", last ? "del " + esc(last.desde) + " al " + esc(last.f) : "punto de partida: informe del " + esc(ult ? ult.f : FECHA)) + "</div>" +
+        '<div class="segg" data-nocx="1"><div>' + table(["Mes", "Previsto", "Aportado", "Diferencia", "Acum. aportado", "Acum. previsto"], filas) + '</div><div>' + table(["Por producto", "Plan al mes", "Último mes", "Acumulado"], fp) + "</div></div>";
     }
     function desglose() {
       var el = document.getElementById("ad-b"); if (!el) return;

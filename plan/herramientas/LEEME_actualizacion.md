@@ -50,3 +50,12 @@ Los supuestos que escribes en la web (hipoteca, cartera para la casa, sueldos de
 conservan al actualizar los datos.
 Los elementos con borde al pasar el ratón (cifras de Hoy, barras de los gráficos de meses, cifras de Patrimonio) son enlaces:
 al pulsarlos llevan a la pantalla con el detalle.
+
+## Seguimiento de aportaciones (automático)
+`leer_informe.py` guarda además una foto del mes en `plan/datos.aportes.js`: participaciones, precio y saldo. La web compara
+cada foto con la anterior: aportación = participaciones nuevas x precio medio de los dos informes + variación del saldo.
+- Punto de partida: informe del 26/12/2026 (mes 2026-12).
+- Un informe con fecha del 1 al 10 se guarda como cierre del mes anterior. Para forzar el mes: `--mes 2027-01`.
+- Repetir un mes sustituye su foto. Si falta un mes, el siguiente recoge los dos y se compara con el doble de lo previsto.
+- Capital riesgo: no se mira por participaciones sino por `COSTES`. Si hay llamada de capital, actualizar `COSTES` antes.
+- Subir también `?v=` de `datos.aportes.js` en `plan/index.html`.

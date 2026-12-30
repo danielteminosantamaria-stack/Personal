@@ -2,7 +2,9 @@
 """Lee el "Informe completo" del portal de Renta 4 (PDF, tipo Agregado) y
 regenera plan/datos.cartera.js.
 
-Uso:   python3 plan/herramientas/leer_informe.py informePatrimonio.pdf
+Uso:   python3 plan/herramientas/leer_informe.py informePatrimonio.pdf [--mes 2027-01]
+
+También guarda la foto del mes en plan/datos.aportes.js (seguimiento de aportaciones).
 
 Conserva el bloque "plan" (aportaciones) y los costes de Cardumen del archivo
 actual. Avisa de cualquier posición que no sepa clasificar: en ese caso añade
@@ -158,6 +160,55 @@ def valor_eur(linea):
     return num(nums[-2])
 
 
+def unidades(linea):
+    """Participaciones o títulos de una fila y su precio en EUR (valoración EUR ÷ participaciones)."""
+    u, precio, vdiv, veur, _ = [num(x) for x in linea.split()[-5:]]
+    if min(abs(u * precio - vdiv), abs(u * precio - veur)) > max(1.0, veur * 0.01):
+        sys.exit("No cuadran participaciones x precio en: " + linea)
+    return u, veur / u
+
+
+APORTES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "datos.aportes.js")
+
+
+def mes_de(fecha, forzado=None):
+    """Mes al que pertenece un informe. Hasta el día 10 cuenta como cierre del mes anterior."""
+    if forzado:
+        return forzado
+    d, m, y = (int(x) for x in fecha.split("/"))
+    if d <= 10:
+        m -= 1
+        if m == 0:
+            m, y = 12, y - 1
+    return f"{y}-{m:02d}"
+
+
+def guarda_foto(fecha, uds, pos, forzado=None, ruta=APORTES):
+    """Guarda la foto del mes (participaciones, precio y saldo). La web calcula las aportaciones comparando fotos."""
+    fotos = []
+    if os.path.exists(ruta):
+        t = open(ruta, encoding="utf-8").read()
+        fotos = json.loads(t[t.index("APORTES = ") + 10:t.rindex("]") + 1])
+    mes = mes_de(fecha, forzado)
+    previa = [f for f in fotos if f["m"] < mes]
+    nueva = {"m": mes, "f": fecha, "s": round(sum(p["v"] for p in pos if p["k"] == "ef"), 2),
+             "u": {n: [round(u, 6), round(px, 6)] for n, (u, px) in uds.items()},
+             "c": {p["n"]: p["c"] for p in pos if p["k"] == "cr" and "c" in p}}
+    if previa:
+        a = max(previa, key=lambda f: f["m"])
+        for n in nueva["c"]:
+            if n in a["u"] and n in nueva["u"] and nueva["c"][n] == a["c"].get(n):
+                v0, v1 = (x[0] * x[1] for x in (a["u"][n], nueva["u"][n]))
+                if abs(v1 / v0 - 1) > 0.1:
+                    print(f"AVISO: {n} pasa de {v0:,.0f} a {v1:,.0f}. Si hubo una llamada de capital, actualiza COSTES y vuelve a lanzarlo.")
+    fotos = sorted([f for f in fotos if f["m"] != mes] + [nueva], key=lambda f: f["m"])
+    with open(ruta, "w", encoding="utf-8") as fh:
+        fh.write("/* Una foto por mes del informe de Renta 4: m mes, f fecha del informe, s saldo en cuenta, u producto: [participaciones, precio en EUR], c coste del capital riesgo.\n"
+                 "   La genera herramientas/leer_informe.py. Aportación = participaciones nuevas x precio medio + variación del saldo. */\n"
+                 "window.APORTES = " + json.dumps(fotos, ensure_ascii=False, indent=1) + ";\n")
+    print("Foto de aportaciones guardada en el mes", mes, "| meses:", ", ".join(f["m"] for f in fotos))
+
+
 def evolucion(page):
     """Evolución del gráfico (índice base 100): lee la línea azul del PDF.
     Devuelve [["dd/mm", valor], ...] con un punto por cada vértice de la línea."""
@@ -176,11 +227,12 @@ def evolucion(page):
     pts = [seg[0]["pts"][0]] + [l["pts"][1] for l in seg]
     x0, x1 = pts[0][0], pts[-1][0]
     import datetime
-    d0 = datetime.date(2026, 1, 1)
+    ejes = re.findall(r"(\d{2})/(\d{2})/(\d{2})", page.extract_text() or "")
+    f0, f1 = (datetime.date(2000 + int(y), int(m), int(d)) for d, m, y in (ejes[0], ejes[-1]))
     out = []
     for x, y in pts:
-        dia = round((x - x0) / (x1 - x0) * 359)
-        f = d0 + datetime.timedelta(days=dia)
+        dia = round((x - x0) / (x1 - x0) * (f1 - f0).days)
+        f = f0 + datetime.timedelta(days=dia)
         out.append([f.strftime("%d/%m"), round(v2 + (y - y2) * k, 2)])
     return out
 
@@ -200,7 +252,7 @@ def distribucion(p3):
     return {"activo": toma(ACT), "geo": toma(GEO)}
 
 
-def main(ruta):
+def main(ruta, mes=None):
     with pdfplumber.open(ruta) as pdf:
         t = texto(pdf)
         evo = evolucion(pdf.pages[0])
@@ -210,11 +262,12 @@ def main(ruta):
     d, mo, y = m[-1]
     fecha = f"{d}/{mo}/20{y}"
     s = secciones(t)
-    pos = []
+    pos, uds = [], {}
     for tipo, clave, etiqueta in (("ETF", "etf", "ETF"), ("Fondo", "fon", "Fondo"), ("Capital riesgo", "cr", "Capital riesgo")):
         for nombre_bruto in parsea(s[clave]):
             limpio, k, g = clasifica(nombre_bruto)
             pos.append({"n": limpio, "t": etiqueta, "k": k, "g": g, "v": round(valor_eur(nombre_bruto), 2)})
+            uds[limpio] = unidades(nombre_bruto)
     sal = re.search(r"Liquidado/Disponible\s+(-?\d[\d.]*,\d+)", s["sal"])
     if sal:
         pos.append({"n": "Saldo en cuenta", "t": "Efectivo", "k": "ef", "g": "Efectivo", "v": num(sal.group(1))})
@@ -246,6 +299,7 @@ def main(ruta):
 """
     cuerpo = "window.CARTERA = " + json.dumps({"fecha": fecha, "plan": plan, "pos": pos, "dist": dist, "evo": evo}, ensure_ascii=False, indent=1) + ";\n"
     open(DEST, "w", encoding="utf-8").write(cab + cuerpo)
+    guarda_foto(fecha, uds, pos, mes)
     print(f"Cartera a {fecha}: {len(pos)} posiciones, total {total:,.2f} €".replace(",", "X").replace(".", ",").replace("X", "."))
     print("Evolución:", evo[-1] if evo else "no leída", "| geográfica:", sum(x[1] for x in dist["geo"]), "%")
 
@@ -253,4 +307,4 @@ def main(ruta):
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    main(sys.argv[1])
+    main(sys.argv[1], sys.argv[3] if len(sys.argv) > 3 and sys.argv[2] == "--mes" else None)

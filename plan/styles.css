@@ -275,3 +275,5 @@ table.esc td,table.esc th{padding:7px 5px;font-size:12.5px}table.esc td.cell b{f
 .pyc .ctl{gap:8px 22px;margin:0 0 9px}.pyc .ctl:last-child{margin:0}.pyf{margin:12px 0 4px;font-size:14px}.pyw .scg{margin:10px 0}.pyg{align-items:stretch}.pyw>.how{margin-top:12px}
 .vsub{margin:0 0 12px}.vsub .seg{background:#f3f2f4;border-radius:999px;padding:3px;gap:0}.vsub .seg a{padding:5px 14px;font-size:13px;border-radius:999px;color:#5b5860;text-decoration:none}.vsub .seg a.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.16)}
 .pyg svg.ch{overflow:visible}.pyg .card{padding-left:26px;padding-right:26px}
+.segg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:32px;align-items:start}#seg-b .segg table{max-width:none}#seg-b .kpis{max-width:none}#seg-b th,#seg-b td{padding:5px 8px}
+#seg-b .segg td:first-child{white-space:normal}#seg-b .segg table{font-size:12.5px}#seg-b .segg th,#seg-b .segg td{padding:5px 6px}
