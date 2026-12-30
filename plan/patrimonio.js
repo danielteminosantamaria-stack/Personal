@@ -265,7 +265,7 @@ window.PlanPatrimonio = function (U) {
   }
   /* barras apiladas con el total arriba y el peso dentro de cada tramo */
   function gapi(o) {
-    var W = 700, H = 300, pl = 46, pr = 8, pt = 24, pb = 28, n = o.cats.length, tot = o.cats.map(function (c, i) { return sum(o.series.map(function (s) { return Math.max(0, s.v[i]); })); }), T = escala(0, Math.max.apply(null, tot), 5), hi = T[T.length - 1], pasoX = (W - pl - pr) / n, bw = Math.min(58, pasoX * 0.62);
+    var W = o.W || 700, H = o.H || 300, pl = 46, pr = 8, pt = 24, pb = 28, n = o.cats.length, tot = o.cats.map(function (c, i) { return sum(o.series.map(function (s) { return Math.max(0, s.v[i]); })); }), T = escala(0, Math.max.apply(null, tot), 5), hi = T[T.length - 1], pasoX = (W - pl - pr) / n, bw = Math.min(o.W ? 96 : 58, pasoX * 0.62);
     function y(v) { return pt + (hi - v) / hi * (H - pt - pb); }
     var g = T.map(function (t) { return '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" stroke="#eceaee"/><text x="' + (pl - 8) + '" y="' + (y(t) + 4).toFixed(1) + '" text-anchor="end">' + kk0(t) + "</text>"; }).join("");
     o.cats.forEach(function (c, i) {
@@ -348,7 +348,7 @@ window.PlanPatrimonio = function (U) {
     /* ---- Proyección cartera: solo la cartera, a medio plazo (1 a 5 años) ---- */
     function medio() {
       var Q = store("plan_pcart", { a: 5, sc: "5", ap: ap0, real: 0 }); if (APS.indexOf(Q.ap) < 0) Q.ap = ap0; 
-      var OK = { lim: 0, casa: 0 }, a = Q.a, RS = SC.map(function (e) { return simula(act, e[0], Q.ap, OK); }), js = SC.map(function (e) { return e[0]; }).indexOf(Q.sc), R = RS[js], scn = SC[js][1], R0 = simula(act, "0", Q.ap, OK), y = R.Y.slice(0, a), fin = 2026 + a;
+      var OK = { lim: 0, casa: 0 }, a = Q.a, RS = SC.map(function (e) { return simula(act, e[0], Q.ap, OK); }), js = SC.map(function (e) { return e[0]; }).indexOf(Q.sc), R = RS[js], scn = SC[js][1], y = R.Y.slice(0, a), fin = 2026 + a;
       function f(v, q) { return dfl(v, q); }
       function kk(r, k) { var t = 0; r.z.forEach(function (b, j) { if (R.z[j].k === k) t += b; }); return t; }
       var hoyZ = { z: R.ini }, hoy = R.cart[0], v = f(R.cart[a * 12], a), ap = sum(y.map(function (r) { return r.ap * 12; })), rend = sum(y.map(function (r) { return r.rend; })), ult = y[a - 1];
@@ -358,11 +358,9 @@ window.PlanPatrimonio = function (U) {
       var labs = [], i; for (i = 0; i <= a * 12; i++) labs.push(i ? MN[(i - 1) % 12].slice(0, 3) + " " + String(2027 + Math.floor((i - 1) / 12)).slice(2) : "Hoy");
       function vals(X) { return X.cart.slice(0, a * 12 + 1).map(Math.round); }
       var tk = [[0, "Hoy"]]; for (i = 1; i <= a * 12; i++) if (a === 1 ? i % 3 === 0 : i % 12 === 0) tk.push([i, a === 1 ? labs[i] : "dic " + (2026 + i / 12)]);
-      var s1 = [{ n: "Optimista", c: SC[2][2], v: vals(RS[2]) }, { n: "Base", c: SC[1][2], v: vals(RS[1]) }, { n: "Pesimista", c: "#d9822b", v: vals(RS[0]) }, { n: "Sin rentabilidad", e: "Sin rentab.", c: "#7c8798", dash: 1, v: vals(R0) }];
-      s1.forEach(function (x) { if (x.n === scn) x.w = 3.2; });
       var eje = ["Hoy"].concat(y.map(function (r) { return String(r.y); })), ps = [hoyZ].concat(y), KS = ["rf", "rv", "cr", "ef"];
       var s2 = KS.map(function (k) { return { n: NOM[k], c: COL[k], o: k === "ef", v: ps.map(function (r, q) { return Math.round(f(kk(r, k), q)); }) }; });
-      var b = '<div class="grid2 pyg">' + caja("Evolución de la cartera", glin({ labs: labs, ticks: tk, series: s1, banda: { hi: s1[0].v, lo: s1[2].v, c: SC[1][2] }, aria: "Evolución de la cartera por escenario" }), "La banda va del escenario pesimista al optimista. La escala no empieza en cero, para que se vean las diferencias.") + caja("De qué estará hecha", gapi({ cats: eje, series: s2, aria: "Cartera por clase de activo cada año" }) + CH.legend(KS.map(function (k) { return [NOM[k], COL[k]]; })), "A 31 de diciembre de cada año, escenario " + scn.toLowerCase() + ".") + "</div>";
+      var b = caja("De qué estará hecha", gapi({ W: 1300, H: 290, cats: eje, series: s2, aria: "Cartera por clase de activo cada año" }) + CH.legend(KS.map(function (k) { return [NOM[k], COL[k]]; })), "A 31 de diciembre de cada año, escenario " + scn.toLowerCase() + ".");
       /* aportar otras cantidades: referencia, el plan de hoy */
       var CN = APS.slice(); if (Q.otra > 0 && CN.indexOf(Q.otra) < 0) CN.push(Q.otra); if (CN.indexOf(Q.ap) < 0) CN.push(Q.ap); CN.sort(function (m, n) { return n - m; });
       var MAS = ["#6aa9dc", "#2f7fc1", "#0b4f8a"], MENOS = ["#d39a55", "#b3641c", "#7a4a1e"], XC = CN.map(function (t) { var q = APS.indexOf(t), z = APS.indexOf(ap0); return { t: t, R: simula(act, Q.sc, t, OK), c: t === ap0 ? "#a3173f" : q < 0 ? "#6a4ce2" : q > z ? MAS[Math.min(2, q - z - 1)] : MENOS[Math.min(2, z - q - 1)] }; }), XR = XC.filter(function (x) { return x.t === ap0; })[0];
