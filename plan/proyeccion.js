@@ -178,7 +178,7 @@ window.PlanProyeccion = function (U) {
     host.insertAdjacentHTML("beforeend", card("Supuestos de la hipoteca", inp + '<p class="muted small cn">Ingresos y gasto de vida salen de la proyección de 2027: ' + eur(ingM) + " de ingresos al mes y " + eur(vida) + " al mes de vida sin piso ni alquiler. Cámbialos en la pestaña de gastos. La cuota se calcula con cuota constante y el TAE como tipo anual. <a href=\"#/patrimonio/decidir\">Prueba amortizar, estrés de tipos y plazos en el Simulador</a>.</p>", "") + '<div class="card" id="e-card"><div class="chead"><h2>Comparar escenarios de financiación</h2><div class="ctl"><button class="btn ghost" id="e-add" type="button">Añadir escenario</button></div></div><div id="e-box"></div><div id="e-res"></div></div><div id="h-out"></div>');
     var out = document.getElementById("h-out");
     var ESC = store("plan_esc27", null);
-    if (!ESC || !ESC.length) ESC = [{ n: "Split familiar", cb: 150000, tae: 3, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3, pl: 30, cf: 0, pf: 5 }, { n: "Banco y familiar a 10 años", cb: 200000, tae: 3, pl: 25, cf: 50000, pf: 10 }];
+    if (!ESC || !ESC.length) ESC = [{ n: "Padres y banco", cb: 150000, tae: 3, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3, pl: 30, cf: 0, pf: 5 }, { n: "Padres a 10 años", cb: 200000, tae: 3, pl: 25, cf: 50000, pf: 10 }];
         function eHtml() {
       var cols = ESC.map(function (e, i) {
         function f(k, lab, v) { return '<div><label for="e-' + i + "-" + k + '">' + lab + '</label><input id="e-' + i + "-" + k + '" inputmode="decimal" value="' + esc(v) + '"></div>'; }

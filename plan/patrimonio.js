@@ -304,7 +304,7 @@ window.PlanPatrimonio = function (U) {
   function proyecciones(h, solo) {
     var PYm = U.py && U.py(), S = U.S;
     if (!PYm || !PYm.model || !S) { h.innerHTML = '<div class="card"><p style="margin:0">Faltan los datos mensuales para proyectar.</p></div>'; return; }
-    var DEF = [{ n: "Split familiar", cb: 150000, tae: 3, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3, pl: 30, cf: 0, pf: 5 }, { n: "Banco y familiar a 10 años", cb: 200000, tae: 3, pl: 25, cf: 50000, pf: 10 }];
+    var DEF = [{ n: "Padres y banco", cb: 150000, tae: 3, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3, pl: 30, cf: 0, pf: 5 }, { n: "Padres a 10 años", cb: 200000, tae: 3, pl: 25, cf: 50000, pf: 10 }];
     var L = store("plan_esc27", null); if (!L || !L.length) L = DEF;
     var H0 = PYm.loadH(), MN = PYm.MN, T0 = PYm.t0(), OFF = T0 % 12, Y0 = 2027 + (T0 - OFF) / 12, NM = (Y0 - 2027) * 12 + 120, ap0 = PLAN.rv + PLAN.rf + PLAN.ef, OC = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#6a4ce2"];
     var SC = [["p", "Pesimista", "#d9822b"], ["b", "Base", "#a3173f"], ["o", "Optimista", "#1f7a4d"], ["5", "Anualizada 5 años", "#6a4ce2"], ["3", "Anualizada 3 años", "#257de0"]];

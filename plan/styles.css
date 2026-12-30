@@ -304,3 +304,10 @@ svg.gx text.s{font-size:11.5px}
 .pyw .scg{grid-template-columns:repeat(6,minmax(0,1fr))}.pct table{margin-top:6px}.pct th,.pct td{padding:5px 4px!important;white-space:nowrap}
 .pct th,.pct td{padding:5px 3px!important}
 .pct td:first-child{white-space:normal}
+.vtop{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:14px;align-items:start}.vtop>.card,.vder>.card{margin:0}.vder .kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 12px}#vv>.card,#vv>.grid2{margin-top:14px}#vv>.grid2>.card{margin:0}.vh{margin:0 0 8px}
+#vv .ybar span{color:#fff;font-size:12px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.vtop h3{margin:16px 0 4px}.vc{display:grid;grid-template-columns:104px minmax(0,1fr) 118px;gap:12px;align-items:center;padding:5px 0}.vc label{margin:0}.vc input[type=range]{width:100%;accent-color:var(--brand)}.vn{display:flex;align-items:center;gap:6px}.vn input{width:78px;text-align:right;padding:5px 8px;border:1px solid #d9d5dc;border-radius:8px;background:#fff}.vn i{font-style:normal;font-size:12px;color:var(--mut)}
+.vfa td small,#v-esc td small{display:block;color:var(--mut)}.vfa tbody tr:not(.vb) td{border-bottom:0;padding-bottom:2px}.vfa .vb td{padding-top:4px;padding-bottom:12px}.vfa .vb .ybar{height:20px;border-radius:6px}.vfa .vb:hover td{background:none}.va{margin-top:12px;list-style:none;padding-left:0}
+.vpa .von{background:#f3f1f5}.vg .vcl{cursor:pointer}.vg .vcl:hover{background:#f3f1f5}.vg .vcl.on{background:var(--brand);color:#fff;border-radius:6px}.vbt{white-space:nowrap}
+.vizq{display:grid;gap:14px}.vizq>.card{margin:0}.vfa th,.vfa td{padding-left:6px;padding-right:6px}.vfa .vb td{padding-top:2px;padding-bottom:8px}.vfa .vb .ybar{margin:0}.vfa td.num{white-space:nowrap}.vfa tbody tr:not(.vb) td{padding-top:7px}#v-fas>.leg{margin-top:10px}
+.vtop{align-items:stretch}.vizq{align-content:start}.vder{display:flex;flex-direction:column}.vder>.card{flex:1}.vizq table td,.vizq table th{padding:6px}.vfa .vb .ybar{height:26px}.vfa .vb td{padding-bottom:12px}
