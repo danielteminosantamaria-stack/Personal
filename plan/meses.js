@@ -233,10 +233,10 @@ window.PlanMeses = function (U) {
   function mount(host, title, controls, render, note) {
     var id = "c" + (++uid), state = {}, el = document.createElement("div");
     controls.forEach(function (c) { state[c.k] = c.def; });
-    el.className = "card" + (/partida|Lectura|calor/i.test(title) ? " wide" : ""); el.innerHTML = '<div class="chead"><h2>' + title + '</h2><div class="ctl"></div></div><div class="cb"></div>' + (note ? '<p class="muted small cn">' + note + "</p>" : "");
+    el.className = "card" + (/partida|Lectura|calor|^Presupuesto frente a real$/i.test(title) ? " wide" : ""); el.innerHTML = '<div class="chead"><h2>' + title + '</h2><div class="ctl"></div></div><div class="cb"></div>' + (note ? '<p class="muted small cn">' + note + "</p>" : "");
     host.appendChild(el);
     var ctl = el.querySelector(".ctl"), body = el.querySelector(".cb");
-    function draw() { ctl.innerHTML = controls.map(function (c) { return seg(c.k, c.opts, state[c.k]); }).join(""); body.innerHTML = render(state); }
+    function draw() { ctl.innerHTML = controls.map(function (c) { var q = seg(c.k, c.opts, state[c.k]); return controls.length > 1 ? '<div class="cg"><small>' + (c.l || (c.k === "v" ? "Ver como" : "Agrupar")) + "</small>" + q + "</div>" : q; }).join(""); body.innerHTML = render(state); }
     el.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-k]"); if (b && el.contains(b)) { state[b.getAttribute("data-k")] = b.getAttribute("data-v"); draw(); } });
     draw();
     return el;
@@ -322,6 +322,24 @@ window.PlanMeses = function (U) {
     return items.map(function (i) { return '<div class="hb" data-tip="' + at(i.n + ": " + eur(i.v, 2) + " (" + pc(i.v / base * 100) + " de los ingresos)") + '" tabindex="0"><span>' + esc(i.n) + '</span><div class="t"><span style="width:' + (Math.abs(i.v) / mx * 100).toFixed(1) + "%;background:" + i.c + '"></span></div><em>' + pc(i.v / base * 100) + "</em></div>"; }).join("");
   }
 
+  // Partidas ordenadas por grupo, con subtotal; las que no tienen gasto van juntas en una línea
+  function porBloques(S, m, tabla) {
+    var gs = S.grupos.map(function (g, gi) {
+      var ps = S.pp.filter(function (p) { return p.gi === gi && (p.v[m] > 0 || p.b[m] > 0); }).map(function (p) { return { n: p.n, r: p.v[m], b: p.b[m] }; }).sort(function (a, b) { return b.r - a.r || b.b - a.b; });
+      return { n: g, c: CAT[gi % 8], r: S.gt[gi][m], b: S.pgt[gi][m], ps: ps };
+    }).filter(function (g) { return g.ps.length; }).sort(function (a, b) { return b.r - a.r; });
+    if (tabla) return '<div class="table-wrap" data-nocx="1"><table class="pgt"><thead><tr><th>Partida</th><th class="num">Real</th><th class="num">Presupuesto</th><th class="num">Desvío</th><th class="num">%</th></tr></thead><tbody>' + gs.map(function (g) {
+      return '<tr class="gh"><td><i class="sw" style="background:' + g.c + '"></i>' + esc(g.n) + '</td><td class="num">' + eur(g.r) + '</td><td class="num">' + eur(g.b) + '</td><td class="num">' + dev(g.r, g.b, false) + '</td><td class="num">' + devp(g.r, g.b, false) + "</td></tr>" +
+        g.ps.map(function (p) { return "<tr><td>" + esc(p.n) + '</td><td class="num">' + eur(p.r) + '</td><td class="num">' + eur(p.b) + '</td><td class="num">' + dev(p.r, p.b, false) + '</td><td class="num">' + devp(p.r, p.b, false) + "</td></tr>"; }).join("");
+    }).join("") + "</tbody></table></div>";
+    return '<div class="pgs">' + gs.map(function (g) {
+      var con = g.ps.filter(function (p) { return p.r > 0; }), sin = g.ps.filter(function (p) { return !(p.r > 0); });
+      var mx = Math.max.apply(null, con.map(function (p) { return Math.max(p.r, p.b); }).concat([1]));
+      return '<section class="pg"><div class="pgr h"><span><i class="sw" style="background:' + g.c + '"></i>' + esc(g.n) + "</span><span></span><span>" + eur(g.r) + "</span><span>" + eur(g.b) + "</span><span>" + dev(g.r, g.b, false) + "</span></div>" +
+        con.map(function (p) { return '<div class="pgr"><span>' + esc(p.n) + '</span><span class="t"><i style="width:' + (p.r / mx * 100).toFixed(1) + "%;background:" + g.c + '"></i><u style="left:' + (p.b / mx * 100).toFixed(1) + '%"></u></span><span>' + eur(p.r) + "</span><span>" + eur(p.b) + "</span><span>" + dev(p.r, p.b, false) + "</span></div>"; }).join("") +
+        (sin.length ? '<p class="pg0">Sin gasto este mes: ' + sin.map(function (p) { return esc(p.n) + " (" + eur(p.b) + ")"; }).join(", ") + "</p>" : "") + "</section>";
+    }).join("") + '</div><p class="muted small cn">Columnas: gasto real, presupuesto y desvío. La barra es lo gastado, a escala dentro de cada grupo, y la marca vertical es el presupuesto.</p>';
+  }
   function mesPresupuesto(host, S, m, inc) {
     var nom = S.M.nombres[m];
     mount(host, "Presupuesto frente a real", [
@@ -329,14 +347,14 @@ window.PlanMeses = function (U) {
       { k: "v", def: "barras", opts: [["barras", "Barras"], ["tabla", "Tabla"]] }
     ], function (s) {
       var res = [["Ingresos", S.pi[m], S.ing[m], true], ["Gastos", S.pg[m], S.gas[m], false], ["Ahorro e inversión", S.siP[m], S.si[m], true], ["Saldo tras ahorrar", S.leftP[m], S.left[m], true]];
-      var head = '<div class="table-wrap"><table><thead><tr><th></th><th class="num">Presupuesto</th><th class="num">Real</th><th class="num">Desvío</th></tr></thead><tbody>' + res.map(function (r) { return "<tr><td>" + r[0] + '</td><td class="num">' + eur(r[1]) + '</td><td class="num">' + eur(r[2]) + '</td><td class="num">' + dev(r[2], r[1], r[3]) + "</td></tr>"; }).join("") + "</tbody></table></div>";
+      var head = '<div class="pres">' + res.map(function (r) { return "<div><small>" + r[0] + "</small><b>" + eur(r[2]) + "</b><em>de " + eur(r[1]) + " · " + (Math.abs(r[2] - r[1]) < 0.5 ? "en presupuesto" : dev(r[2], r[1], r[3])) + "</em></div>"; }).join("") + "</div>";
+      if (s.n === "partidas") return head + porBloques(S, m, s.v === "tabla");
       var its = s.n === "grupos" ? S.grupos.map(function (g, gi) { return { n: g, c: CAT[gi % 8], real: S.gt[gi][m], bud: S.pgt[gi][m] }; }) : S.pp.map(function (p) { return { n: p.n, c: CAT[p.gi % 8], real: p.v[m], bud: p.b[m] }; });
       its = its.filter(function (i) { return i.real > 0 || i.bud > 0; }).sort(function (a, b) { return Math.max(b.real, b.bud) - Math.max(a.real, a.bud); });
       var body;
       if (s.v === "tabla") body = '<div class="table-wrap"><table><thead><tr><th>Concepto</th><th class="num">Presupuesto</th><th class="num">Real</th><th class="num">Desvío</th><th class="num">%</th></tr></thead><tbody>' + its.map(function (i) { return "<tr><td><i class=\"sw\" style=\"background:" + i.c + '"></i>' + esc(i.n) + '</td><td class="num">' + eur(i.bud, 2) + '</td><td class="num">' + eur(i.real, 2) + '</td><td class="num">' + dev(i.real, i.bud, false) + '</td><td class="num">' + devp(i.real, i.bud, false) + "</td></tr>"; }).join("") + "</tbody></table></div>";
-      else if (s.n === "grupos") body = vbar(its.map(function (i) { return SHORT[i.n] || i.n; }), [{ n: "Presupuesto", c: C_MEDIA, v: its.map(function (i) { return i.bud; }) }, { n: nom, c: C_GAS, v: its.map(function (i) { return i.real; }) }], { labels: true, w: 1000, h: 170, aria: "Presupuesto frente a real por grupo" }) + legend([["Presupuesto", C_MEDIA], ["Real", C_GAS]]);
-      else body = '<p class="muted small" style="margin:0 0 8px">La barra es lo gastado y la marca vertical es el presupuesto.</p>' + budBars(its.map(function (i) { i.up = false; return i; }));
-      return head + '<div style="height:16px"></div>' + body;
+      else body = vbar(its.map(function (i) { return SHORT[i.n] || i.n; }), [{ n: "Presupuesto", c: C_MEDIA, v: its.map(function (i) { return i.bud; }) }, { n: nom, c: C_GAS, v: its.map(function (i) { return i.real; }) }], { labels: true, w: 1000, h: 170, aria: "Presupuesto frente a real por grupo" }) + legend([["Presupuesto", C_MEDIA], ["Real", C_GAS]]);
+      return head + body;
     }, inc ? "Mes incompleto: el real de ingresos y el saldo no son comparables todavía." : "");
   }
 

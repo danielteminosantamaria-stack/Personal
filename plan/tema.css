@@ -101,3 +101,4 @@ tr:hover td{background:rgba(10,10,10,.03)}
 .crumb{font-size:13px}
 nav a{font-weight:500}nav a.on{font-weight:500}
 .brand{font-size:14.5px;gap:9px;white-space:nowrap}.brand b{white-space:nowrap}.brand em{display:inline}
+@media screen and (max-width:820px){header.site{position:static;width:auto;overflow:visible}header.site .wrap{padding:12px 14px 6px}header.site nav{display:flex;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:4px}header.site nav .ngt{display:none}header.site nav a{white-space:nowrap;flex:none}main#app{margin:0;padding:14px 12px;border-left:0;border-right:0;border-radius:0}main#app .mtabs{top:0}}
