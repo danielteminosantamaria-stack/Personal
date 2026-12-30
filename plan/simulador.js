@@ -15,7 +15,7 @@ window.PlanVivienda = function (U, PY) {
   function selMes(id, label, val, n) { var o = "", i; for (i = 0; i < n; i++) o += '<option value="' + i + '"' + (i === val ? " selected" : "") + ">" + lab(i) + "</option>"; return '<div><label for="' + id + '">' + label + '</label><select id="' + id + '">' + o + "</select></div>"; }
   var EMB = false;
   function tabs(act) {
-    if (EMB) return '<div class="ctl vsub"><div class="cg"><small>17G · Torres Dúo Bulevar</small><div class="seg">' + [["vivienda", "Plan", "plan"], ["decidir", "Decidir y simular", "decidir"]].map(function (t) { return '<a href="#/patrimonio/' + t[0] + '" class="' + (t[2] === act ? "on" : "") + '">' + t[1] + "</a>"; }).join("") + "</div></div></div>";
+    if (EMB) return '<div class="ctl vsub"><div class="cg"><div class="seg">' + [["vivienda", "Plan", "plan"], ["decidir", "Decidir y simular", "decidir"]].map(function (t) { return '<a href="#/patrimonio/' + t[0] + '" class="' + (t[2] === act ? "on" : "") + '">' + t[1] + "</a>"; }).join("") + "</div></div></div>";
     return '<div class="mtabs" role="tablist">' + [["plan", "Plan"], ["decidir", "Decidir y simular"]].map(function (t) { return '<a role="tab" href="#/vivienda/' + t[0] + '" class="' + (t[0] === act ? "on" : "") + '">' + t[1] + "</a>"; }).join("") + "</div>";
   }
   function head(sub) { return EMB ? "" : '<div class="phead"><small>Planes</small><h1>Vivienda 17G · Torres Dúo Bulevar</h1><p>' + sub + "</p></div>"; }
