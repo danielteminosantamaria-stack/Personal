@@ -240,9 +240,9 @@ window.PlanPatrimonio = function (U) {
   }
 
   /* ------------------------------------------------------------------ página */
-  var TABS = [["resumen", "Resumen"], ["aportaciones", "Aportaciones"], ["futuro", "Proyecciones"], ["vivienda", "Vivienda"]];
+  var TABS = [["resumen", "Resumen"], ["aportaciones", "Aportaciones"], ["cartera", "Proyección cartera"], ["futuro", "Proyecciones"], ["vivienda", "Vivienda"]];
   /* ------------------------------------------------------------------ PROYECCIONES: un solo cálculo, con la opción de vivienda elegida arriba */
-  function proyecciones(h) {
+  function proyecciones(h, solo) {
     var PYm = U.py && U.py(), S = U.S;
     if (!PYm || !PYm.model || !S) { h.innerHTML = '<div class="card"><p style="margin:0">Faltan los datos mensuales para proyectar.</p></div>'; return; }
     var DEF = [{ n: "Split familiar", cb: 150000, tae: 3, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3, pl: 30, cf: 0, pf: 5 }, { n: "Banco y familiar a 10 años", cb: 200000, tae: 3, pl: 25, cf: 50000, pf: 10 }];
@@ -265,7 +265,8 @@ window.PlanPatrimonio = function (U) {
       return (memo[i] = PYm.model(S, { n: NM, H: H }));
     }
     /* cartera: cada producto con su rentabilidad; la entrada de la casa sale primero del efectivo y el monetario */
-    function simula(i, sc, ap) {
+    function simula(i, sc, ap, ok) {
+      ok = ok || { lim: P.lim, casa: 1 };
       var M = casa(i), ef = 0, z = [], k, y, cart = [], pat = [], libre = 0, Y = [], ent = M.H.ent;
       POS.forEach(function (p) { if (p.k === "ef") ef += val(p); else z.push({ n: p.n, k: p.k, b: val(p), r: p.k === "cr" ? 0 : tasaP(p, sc), w: 0, ap: 0 }); });
       z.push({ n: "Efectivo", k: "ef", b: ef, r: 0, w: 0, ap: 0 });
@@ -273,26 +274,56 @@ window.PlanPatrimonio = function (U) {
       z.forEach(function (q) { q.g = Math.pow(1 + q.r / 100, 1 / 12) - 1; });
       function tot() { return sum(z.map(function (q) { return q.b; })); }
       function saca(imp, f) { var g = z.filter(f), t = sum(g.map(function (q) { return q.b; })), u = Math.min(t, imp); if (t > 0) g.forEach(function (q) { q.b -= u * q.b / t; }); return imp - u; }
+      var ini0 = z.map(function (q) { return q.b; });
       cart.push(tot()); pat.push(tot() + 67787.5);
       for (y = 0; y < NM / 12; y++) {
-        var ms = M.m.slice(y * 12, y * 12 + 12), cap = sum(ms.map(function (o) { return o.ahorro; })) / 12, real = P.lim ? Math.max(0, Math.min(ap, cap)) : ap, r = { y: 2027 + y, c0: tot(), ing: sum(ms.map(function (o) { return o.ing; })) / 12, viv: sum(ms.map(function (o) { return o.viv; })) / 12, vida: sum(ms.map(function (o) { return o.vida; })) / 12, cap: cap, ap: real, uso: 0 };
+        var ms = M.m.slice(y * 12, y * 12 + 12), cap = sum(ms.map(function (o) { return o.ahorro; })) / 12, real = ok.lim ? Math.max(0, Math.min(ap, cap)) : ap, r = { y: 2027 + y, c0: tot(), ing: sum(ms.map(function (o) { return o.ing; })) / 12, viv: sum(ms.map(function (o) { return o.viv; })) / 12, vida: sum(ms.map(function (o) { return o.vida; })) / 12, cap: cap, ap: real, uso: 0 };
         for (k = 0; k < 12; k++) {
           var o = ms[k];
           z.forEach(function (q) { q.b = q.b * (1 + q.g) + real * q.w; q.ap += real * q.w; });
           libre += o.ahorro - real;
-          if (y * 12 + k === ent) { var f = saca(M.uc, function (q) { return q.k === "ef"; }); f = saca(f, function (q) { return q.k === "rf"; }); f = saca(f, function (q) { return q.k === "rv"; }); r.uso = M.uc - f; libre += M.H.cap + M.H.capA + r.uso - M.need; }
+          if (ok.casa && y * 12 + k === ent) { var f = saca(M.uc, function (q) { return q.k === "ef"; }); f = saca(f, function (q) { return q.k === "rf"; }); f = saca(f, function (q) { return q.k === "rv"; }); r.uso = M.uc - f; libre += M.H.cap + M.H.capA + r.uso - M.need; }
           cart.push(tot()); pat.push(tot() + libre + o.valor - o.deuda);
         }
-        r.c1 = tot(); r.libre = libre; r.pat = pat[pat.length - 1]; r.deuda = ms[11].deuda; r.rend = r.c1 - r.c0 - real * 12 + r.uso; Y.push(r);
+        r.z = z.map(function (q) { return q.b; }); r.c1 = tot(); r.libre = libre; r.pat = pat[pat.length - 1]; r.deuda = ms[11].deuda; r.rend = r.c1 - r.c0 - real * 12 + r.uso; Y.push(r);
       }
-      return { M: M, cart: cart, pat: pat, Y: Y, z: z };
+      return { M: M, cart: cart, pat: pat, Y: Y, z: z, ini: ini0 };
     }
     function tasaMedia(sc, key) { var a = 0, b = 0; if (key === "c") C.plan.forEach(function (x) { var q = null; POS.forEach(function (p) { if (p.n === x.p) q = p; }); b += x.v; a += x.v * (q ? tasaP(q, sc) : 0); }); else POS.forEach(function (p) { var v = val(p); b += v; if (p.k !== "cr" && p.k !== "ef") a += v * tasaP(p, sc); }); return b ? a / b : 0; }
     function med(R, a) { return sum(R.Y.slice(0, a).map(function (r) { return r.ap; })) / a; }
     function sgn(v, base) { return Math.abs(v) < 1 ? "-" : '<span class="' + (v > 0 ? "pos" : "neg") + '">' + (v > 0 ? "+" : "") + eur(v) + "</span>"; }
     function seg(id, l, items, cur) { return '<div class="cg"><small>' + l + '</small><div class="seg" role="group">' + items.map(function (i) { return '<button type="button" data-p="' + id + '" data-v="' + esc(i[0]) + '" aria-pressed="' + (String(cur) === String(i[0])) + '" class="' + (String(cur) === String(i[0]) ? "on" : "") + '">' + esc(i[1]) + "</button>"; }).join("") + "</div></div>"; }
     function caja(t, b, n) { return '<div class="card"><div class="chead"><h2>' + t + "</h2></div>" + b + (n ? '<p class="muted small cn">' + n + "</p>" : "") + "</div>"; }
-    var VS = [["res", "Resultado"], ["ano", "Año a año"], ["mas", "Aportar más o menos"], ["cap", "Capacidad y tasa de inversión"], ["prod", "Producto a producto"]];
+    var VS = [["res", "Resultado"], ["ano", "Año a año"], ["mas", "Aportar más o menos"], ["cap", "Capacidad y tasa de inversión"]];
+    if (!VS.some(function (v) { return v[0] === P.v; })) P.v = "res";
+
+    /* ---- Proyección cartera: solo la cartera, a medio plazo (1 a 5 años) ---- */
+    function medio() {
+      var Q = store("plan_pcart", { a: 5, casa: 1, sc: "5", ap: ap0, real: 0 }); if (APS.indexOf(Q.ap) < 0) Q.ap = ap0; P.real = Q.real;
+      var OK = { lim: Q.casa, casa: Q.casa }, a = Q.a, RS = SC.map(function (e) { return simula(act, e[0], Q.ap, OK); }), js = SC.map(function (e) { return e[0]; }).indexOf(Q.sc), R = RS[js], scn = SC[js][1], R0 = simula(act, "0", Q.ap, OK), y = R.Y.slice(0, a), fin = 2026 + a;
+      function f(v, q) { return dfl(v, q); }
+      function kk(r, k) { var t = 0; r.z.forEach(function (b, j) { if (R.z[j].k === k) t += b; }); return t; }
+      var hoyZ = { z: R.ini }, hoy = R.cart[0], v = f(R.cart[a * 12], a), ap = sum(y.map(function (r) { return r.ap * 12; })), uso = sum(y.map(function (r) { return r.uso; })), rend = sum(y.map(function (r) { return r.rend; })), ult = y[a - 1];
+      var ctl = '<div class="card pyc"><div class="ctl">' + seg("a", "Plazo", [1, 2, 3, 4, 5].map(function (n) { return [n, n + (n > 1 ? " años" : " año")]; }), a) + seg("sc", "Rentabilidad", SC, Q.sc) + seg("real", "Importes", [[0, "Euros de cada año"], [1, "Euros de hoy"]], Q.real) + '</div><div class="ctl">' + seg("casa", "Vivienda", [[1, "Con la entrada de la casa"], [0, "Sin tocar la cartera"]], Q.casa) + seg("ap", "Plan al mes", APS.map(function (x) { return [x, eur(x)]; }), Q.ap) + "</div></div>";
+      var frase = Q.casa ? "Cuenta con sacar " + eur(R.M.uc) + " en " + MN[R.M.H.ent % 12].toLowerCase() + " de " + (2027 + Math.floor(R.M.H.ent / 12)) + " para la escritura y con aportar cada año lo que tu capacidad permita, según la opción que usas en Vivienda (" + esc(OP[act].n) + ")." : "Supone que aportas siempre " + eur(Q.ap) + " al mes y que no sacas nada para la casa.";
+      var kp = '<div class="kpis" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + CH.kp("Cartera a finales de " + fin, eur(v), "pos", "entre " + eur(f(RS[0].cart[a * 12], a)) + " y " + eur(f(RS[2].cart[a * 12], a))) + CH.kp("Cartera hoy", eur(hoy), "", "a " + esc(FECHA)) + CH.kp("Aportarás", eur(ap), "", eur(ap / a / 12) + " al mes de media" + (Q.real ? ", en euros de cada año" : "")) + CH.kp("Rentabilidad que suma", "+" + eur(rend), "", "escenario " + scn.toLowerCase() + (Q.real ? ", en euros de cada año" : "")) + CH.kp("Peso de la renta variable", pc(kk(hoyZ, "rv") / hoy * 100, 0) + " → " + pc(kk(ult, "rv") / ult.c1 * 100, 0), "", "de hoy a " + fin) + "</div>";
+      var labs = [], i; for (i = 0; i <= a * 12; i++) labs.push(i ? MN[(i - 1) % 12].slice(0, 3) + " " + String(2027 + Math.floor((i - 1) / 12)).slice(2) : "Hoy");
+      var s1 = [{ n: "Sin rentabilidad", c: "#2a5ca8", R: R0 }].concat(SC.map(function (e, j) { return { n: e[1], c: e[2], R: RS[j] }; })).map(function (s) { return { n: s.n, c: s.c, nodots: true, v: s.R.cart.slice(0, a * 12 + 1).map(function (x, q) { return Math.round(f(x, q / 12)); }) }; });
+      var eje = ["Hoy"].concat(y.map(function (r) { return String(r.y); })), ps = [hoyZ].concat(y), KS = ["rf", "rv", "cr", "ef"];
+      var s2 = KS.map(function (k) { return { n: NOM[k], c: COL[k], v: ps.map(function (r, q) { return Math.round(f(kk(r, k), q)); }) }; });
+      var b = '<div class="grid2 pyg">' + caja("Evolución de la cartera", CH.lines(labs, s1, { aria: "Evolución de la cartera", half: true }) + CH.legend(s1.map(function (x) { return [x.n, x.c]; })), Q.casa && R.M.H.ent < a * 12 ? "La bajada es la entrada de la casa." : "") + caja("De qué estará hecha", CH.vbar(eje, s2, { stack: true, half: true, aria: "Cartera por clase de activo cada año" }) + CH.legend(KS.map(function (k) { return [NOM[k], COL[k]]; })), "A 31 de diciembre de cada año, escenario " + scn.toLowerCase() + ".") + "</div>";
+      b += caja("Año a año", table(["Año", "Empiezas con", "Aportas", "Sacas para la casa", "Rentabilidad", "Terminas con", "Pesimista a optimista", "Renta variable", "Renta fija", "Capital riesgo", "Efectivo"], y.map(function (r, q) {
+        return [String(r.y), eur(f(r.c0, q)), "+" + eur(f(r.ap * 12, q + 1)), r.uso ? '<span class="neg">−' + eur(f(r.uso, q + 1)) + "</span>" : "-", "+" + eur(f(r.rend, q + 1)), "<b>" + eur(f(r.c1, q + 1)) + "</b>", eur(f(RS[0].Y[q].c1, q + 1)) + " a " + eur(f(RS[2].Y[q].c1, q + 1))].concat(["rv", "rf", "cr", "ef"].map(function (k) { return pc(kk(r, k) / r.c1 * 100, 0); }));
+      })), "Pesos a 31 de diciembre." + (Q.real ? " En euros de hoy las filas no suman exacto, porque cada importe se descuenta a su fecha." : ""));
+      var ix = R.z.map(function (q, j) { return j; }).filter(function (j) { return R.ini[j] > 0 || R.z[j].w > 0; }).sort(function (m, n) { return ult.z[n] - ult.z[m]; });
+      b += caja("Producto a producto a finales de " + fin, '<div data-nocx="1">' + table(["Producto", "Hoy", "Aportas al mes", "Rent. supuesta", "Pesimista", "Base", "Optimista", "Peso hoy", "Peso en " + fin], ix.map(function (j) {
+        var q = R.z[j]; return ['<i class="sw" style="background:' + COL[q.k] + '"></i>' + esc(q.n), eur(R.ini[j]), q.w ? eur(ap / a / 12 * q.w) : "-", pc(q.r)].concat(RS.map(function (r, s) { return (s === js ? "<b>" : "") + eur(f(r.Y[a - 1].z[j], a)) + (s === js ? "</b>" : ""); }), [pc(R.ini[j] / hoy * 100), pc(ult.z[j] / ult.c1 * 100)]);
+      })) + "</div>", "Rentabilidad supuesta: la anualizada pasada de cada producto en el escenario " + scn.toLowerCase() + "; 0 % en efectivo, Cardumen y productos sin dato. No tiene por qué repetirse. " + (Q.casa ? "La entrada de la casa sale primero del efectivo y del monetario, y por eso esos productos bajan." : ""));
+      h.innerHTML = '<div class="pyw">' + ctl + '<p class="pyf">' + frase + "</p>" + kp + b + '<p class="muted small cn">Con la opción «Con la entrada de la casa» usa el mismo cálculo que <a href="#/patrimonio/futuro">Proyecciones</a>, donde puedes comparar opciones de vivienda y ver hasta 10 años.</p></div>';
+      if (CH.tipOn) CH.tipOn();
+      h.onclick = function (ev) { var t = ev.target.closest && ev.target.closest("[data-p]"); if (!t || !h.contains(t)) return; var k = t.getAttribute("data-p"), x = t.getAttribute("data-v"); Q[k] = k === "sc" ? x : +x; save("plan_pcart", Q); medio(); };
+    }
+    if (solo) { medio(); return; }
 
     function draw() {
       var O = OP[io], a = P.anos, scn = SC.filter(function (x) { return x[0] === P.sc; })[0][1], R = simula(io, P.sc, P.ap), eje = [], i, b = "";
@@ -325,9 +356,6 @@ window.PlanPatrimonio = function (U) {
         b += '<div class="grid2 pyg">' + caja("Capacidad y aportación de cada mes", CH.lines(labs, [{ n: "Capacidad", c: "#2a5ca8", nodots: true, v: mm.map(function (o) { return Math.round(o.ahorro); }) }, { n: "Aportación", c: "#a3173f", nodots: true, v: apm.map(Math.round) }], { aria: "Capacidad y aportación", half: true }) + CH.legend([["Capacidad (lo que te queda tras vivir y pagar la vivienda)", "#2a5ca8"], ["Aportación", "#a3173f"]])) +
           caja("Tasa de inversión de cada mes", CH.lines(labs, [{ n: "Máximo posible", c: "#2a5ca8", nodots: true, v: mm.map(function (o) { return o.ing ? Math.round(o.ahorro / o.ing * 1000) / 10 : 0; }) }, { n: "Tasa de inversión", c: "#a3173f", nodots: true, v: mm.map(function (o, q) { return o.ing ? Math.round(apm[q] / o.ing * 1000) / 10 : 0; }) }], { aria: "Tasa de inversión", half: true, fmt: pct }) + CH.legend([["Máximo posible (capacidad ÷ ingresos)", "#2a5ca8"], ["Tasa de inversión (aportación ÷ ingresos)", "#a3173f"]])) + "</div>";
         b += caja("Media de cada año", '<div data-nocx="1">' + table(["Año", "Ingresos al mes", "Vida diaria", "Vivienda", "Capacidad", "Aportas", "Tasa de inversión", "Sobra o falta frente al plan"], R.Y.slice(0, a).map(function (r) { return [String(r.y), eur(r.ing), eur(r.vida), eur(r.viv), eur(r.cap), eur(r.ap), pc(r.ing ? r.ap / r.ing * 100 : 0), sgn(r.cap - P.ap)]; })) + "</div>", "En euros de cada año, media al mes.");
-      } else {
-        var Z = SC.map(function (e) { return simula(io, e[0], P.ap).z; });
-        b += caja("Producto a producto, a 10 años", table(["Producto", "Aportarás", "Rent. pesimista", "Rent. base", "Rent. optimista", "Pesimista", "Base", "Optimista"], Z[1].map(function (q, j) { return [q, j]; }).filter(function (x) { return x[0].w > 0; }).sort(function (x, y) { return y[0].b - x[0].b; }).map(function (x) { var j = x[1]; return [esc(x[0].n), eur(x[0].ap)].concat(Z.map(function (q) { return pc(q[j].r); }), Z.map(function (q, s) { return (s === 1 ? "<b>" : "") + eur(dfl(q[j].b, 10)) + (s === 1 ? "</b>" : ""); })); })), "Solo los productos a los que aportas, con lo que ya tienes en cada uno y lo que sacas para la casa ya descontado. Vivienda: " + esc(O.n) + ".");
       }
       h.innerHTML = '<div class="pyw">' + ctl + '<p class="pyf">' + frase + "</p>" + '<div class="seg vs-bar" role="group" aria-label="Secciones">' + VS.map(function (v) { return '<button type="button" data-p="v" data-v="' + v[0] + '" aria-pressed="' + (P.v === v[0]) + '" class="' + (P.v === v[0] ? "on" : "") + '">' + v[1] + "</button>"; }).join("") + "</div>" + b +
         '<details class="how"><summary>Cómo se calcula</summary><p class="muted small cn" style="margin:8px 0 0">Cada producto crece con su rentabilidad anualizada pasada, sin impuestos. <b>Base</b>: la de 5 años. <b>Pesimista</b>: la de 5 años menos 4 puntos en renta variable. <b>Optimista</b>: la de 3 años. El efectivo, Cardumen y los productos sin dato, al 0 %. No tiene por qué repetirse. La entrada de la casa sale primero del efectivo y del monetario, y después de la renta variable. «Lo que puedas pagar» limita la aportación de cada año a tu capacidad media de ese año. Lo que sobra se queda en efectivo al 0 %. Los ingresos suben un ' + String(H0.ig || 0).replace(".", ",") + " % al año y la vida diaria un " + String(PYm.loadP().infl).replace(".", ",") + " %: se cambian en <a href=\"#/anos\">supuestos</a> y en la página 2027. «Euros de hoy» descuenta un " + INF + " % de inflación al año.</p></details></div>";
@@ -348,7 +376,7 @@ window.PlanPatrimonio = function (U) {
       '<div class="rowx" style="margin:0 0 12px;justify-content:flex-end' + (key === "vivienda" ? ";display:none" : "") + '" id="ptog">' + tipoCr() + '</div><div id="ptab"></div>' +
       '<p class="foot">Datos del informe completo del portal de Renta 4 a ' + FECHA + ' (archivo datos.cartera.js, no se actualizan solos). Orientativo, no es asesoramiento personalizado.</p>';
     var h = document.getElementById("ptab");
-    function go() { CH.tipOn(); ({ resumen: resumen, aportaciones: function (x) { proy(x, "ap"); }, futuro: proyecciones, vivienda: function (x) { vivienda(x, dec ? "decidir" : "plan"); } })[key](h); }
+    function go() { CH.tipOn(); ({ resumen: resumen, aportaciones: function (x) { proy(x, "ap"); }, cartera: function (x) { proyecciones(x, true); }, futuro: function (x) { proyecciones(x); }, vivienda: function (x) { vivienda(x, dec ? "decidir" : "plan"); } })[key](h); }
     document.getElementById("ptog").addEventListener("click", function (e) { var c = e.target.getAttribute && e.target.getAttribute("data-cr"); if (!c) return; var s = sty(); s.cr = c; save("plan_dash", s); document.getElementById("ptog").innerHTML = tipoCr(); go(); });
     go();
   }
