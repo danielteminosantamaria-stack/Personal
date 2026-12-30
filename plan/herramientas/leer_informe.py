@@ -37,7 +37,7 @@ CLAS = [
 ]
 # rentabilidad anualizada a 3 y 5 años (%) que da Fondotop (Morningstar) en Tus fondos y planes > Rentabilidad, leída el 27/12/2026.
 # Los ETF se leen de la ficha de cada ETF (Tu cuenta > ETFs > pinchar el ETF > Rentabilidad). Invesco QQQ no da 3 ni 5 años en su ficha y el capital riesgo aún no tiene 3 años; quedan sin dato.
-RENT_FECHA = "27/12/2026"
+RENT_FECHA = "25/12/2026"  # cambiar al actualizar RENT; la web enseña esta fecha
 RENT = {
     "Renta 4 Renta Fija 6 Meses": [2.84, 2.24],
     "Renta 4 Renta Fija R": [3.05, 1.45],
@@ -297,7 +297,7 @@ def main(ruta, mes=None):
    n nombre, t tipo, k clase (rv renta variable, rf renta fija y monetario, cr capital riesgo, ef efectivo), g grupo, v valor de mercado, c coste (solo capital riesgo).
    dist: reparto por tipo de activo y geográfico que da el informe. evo: evolución (índice base 100 desde el 1 de enero) que da el informe. */
 """
-    cuerpo = "window.CARTERA = " + json.dumps({"fecha": fecha, "plan": plan, "pos": pos, "dist": dist, "evo": evo}, ensure_ascii=False, indent=1) + ";\n"
+    cuerpo = "window.CARTERA = " + json.dumps({"fecha": fecha, "rfecha": RENT_FECHA, "plan": plan, "pos": pos, "dist": dist, "evo": evo}, ensure_ascii=False, indent=1) + ";\n"
     open(DEST, "w", encoding="utf-8").write(cab + cuerpo)
     guarda_foto(fecha, uds, pos, mes)
     print(f"Cartera a {fecha}: {len(pos)} posiciones, total {total:,.2f} €".replace(",", "X").replace(".", ",").replace("X", "."))

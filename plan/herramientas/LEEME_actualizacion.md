@@ -64,3 +64,11 @@ cada foto con la anterior: aportación = participaciones nuevas x precio medio d
 La página 2027 tiene Previsión, Resumen, Total año y los 12 meses. Mientras un mes no tiene datos enseña lo previsto. Para cargar
 datos reales: mismo JSON con los valores de 2027 y `actualizar_datos.py /tmp/entrada.json --anio 2027`. Escribe
 `plan/datos.mes27.js` (subir su `?v=`). Un mes con movimientos pasa a la página completa, igual que en 2026.
+
+## Recálculo mensual de las proyecciones
+Con cada actualización se cargan las dos cosas: informe de Renta 4 (`leer_informe.py`) y hoja (`actualizar_datos.py --anio 2027`).
+Sin tocar código, todas las proyecciones (cartera, patrimonio, vivienda, próximos años) pasan a:
+- arrancar en la fecha del informe (`t0` en `proyeccion.js`; hasta el día 10 cuenta como cierre del mes anterior) y proyectar solo los meses que quedan;
+- usar ingresos y gastos reales en los meses cerrados de 2027, y desde 2028 los 12 últimos meses (reales más previstos).
+Revisar a mano en cada actualización, porque el PDF no lo trae: `RENT` y `RENT_FECHA` (rentabilidad a 3 y 5 años de cada producto),
+`COSTES` (llamadas de capital de Cardumen) y `plan` en `datos.cartera.js` si cambian las aportaciones.

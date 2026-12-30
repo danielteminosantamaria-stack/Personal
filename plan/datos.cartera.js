@@ -4,6 +4,7 @@
    dist: reparto por tipo de activo y geográfico que da el informe. evo: evolución (índice base 100 desde el 1 de enero) que da el informe. */
 window.CARTERA = {
  "fecha": "26/12/2026",
+ "rfecha": "25/12/2026",
  "plan": [
   {
    "n": "Fidelity MSCI World Index",

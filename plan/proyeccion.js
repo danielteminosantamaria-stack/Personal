@@ -289,6 +289,15 @@ window.PlanProyeccion = function (U) {
   function ucEff(H) { return H.uc == null ? ucGap(H) : Math.max(0, H.uc); }
 
   /* ------------------------------------------------------------------ MODELO ÚNICO 2027 a 2031 (60 meses) */
+  /* meses que ya han pasado desde enero de 2027 según la fecha del último informe de la cartera (hasta el día 10 cuenta como cierre del mes anterior) */
+  function t0() { var f = String((window.CARTERA && window.CARTERA.fecha) || "").split("/"); if (f.length < 3) return 0; return Math.max(0, (+f[2] - 2027) * 12 + +f[1] - (+f[0] <= 10 ? 1 : 0)); }
+  /* meses cerrados de 2027 de la hoja: ingresos y vida diaria (sin mensualidad del piso ni alquiler) */
+  function reales() {
+    var M = window.PLAN_MES_27, o = { n: 0, ing: [], vida: [] }, m; if (!M) return o; o.n = M.cerrado || 0;
+    var vh = M.gastos["Vivienda y hogar"] || {}, me = vh[MENS] || [], al = vh[ALQ] || [];
+    for (m = 0; m < o.n; m++) { o.ing[m] = sum(Object.keys(M.ingresos).map(function (k) { return M.ingresos[k][m] || 0; })); o.vida[m] = sum(Object.keys(M.gastos).map(function (g) { return sum(Object.keys(M.gastos[g]).map(function (p) { return M.gastos[g][p][m] || 0; })); })) - (me[m] || 0) - (al[m] || 0); }
+    return o;
+  }
   function model(S, ov) {
     var B = base(S), P = loadP(), H = loadH(), R = calc(P, B, S), NMo = (ov && ov.n) || 60, m = [], i, k, kk;
     ov = ov || {}; if (ov.H) { H = JSON.parse(JSON.stringify(H)); for (kk in ov.H) H[kk] = ov.H[kk]; }
@@ -297,20 +306,23 @@ window.PlanProyeccion = function (U) {
     ing0 *= (ov.ingf || 1); cart0 *= (ov.cartf || 1);
     var g = Math.pow(1 + H.rent / 100, 1 / 12) - 1, rb = H.tae / 100 / 12;
     var spl = ov.rentC != null, gC = spl ? Math.pow(1 + ov.rentC / 100, 1 / 12) - 1 : g, bH = cart0, bC = 0, bal = cart0, libre = 0, balB = H.cap, balA = H.capA, pag = PAGADO0, vidaM = []; for (k = 0; k < 12; k++) vidaM[k] = sum(R.gr.map(function (x) { return x.v[k]; }));
+    /* con meses cerrados de 2027: ese mes usa lo real, y desde 2028 se parte de los 12 últimos meses (reales más previstos) */
+    var T0 = t0(), RL = reales(), vidaN = vidaM.map(function (v, q) { return q < RL.n ? RL.vida[q] : v; }), ingN = RL.n ? ing0 * (12 - RL.n) / 12 + sum(RL.ing) * (ov.ingf || 1) / 12 : ing0;
     for (i = 0; i < NMo; i++) {
       var y = 2027 + Math.floor(i / 12), mm = i % 12, yi = y - 2027, hay = i >= H.ent, infl = Math.pow(1 + P.infl / 100, yi), o = { i: i, y: y, mm: mm };
-      o.ing = ing0 * Math.pow(1 + H.ig / 100, yi); o.vida = vidaM[mm] * infl + (ov.gx || 0);
+      o.ing = yi === 0 ? (mm < RL.n ? RL.ing[mm] * (ov.ingf || 1) : ing0) : ingN * Math.pow(1 + H.ig / 100, yi); o.vida = vidaN[mm] * infl + (ov.gx || 0);
       o.mens = y === 2027 && mm < P.mm ? P.mens : 0; o.alq = i <= H.fin ? P.alq * (1 + P.alqpc / 100) : 0;
       o.cuotaB = 0; o.intB = 0; o.capB = 0;
       if (hay && balB > 0.5 && i < H.ent + H.plazo * 12) { o.cuotaB = qB; o.intB = balB * rb; o.capB = Math.min(balB, qB - o.intB); balB -= o.capB; }
       o.cuotaA = hay && balA > 0.5 && i < H.ent + H.plazoA * 12 ? Math.min(qA, balA) : 0; balA -= o.cuotaA;
       o.cost = hay ? H.cost * infl : 0;
       o.viv = o.mens + o.alq + o.cuotaB + o.cuotaA + o.cost;
-      o.aport = P.cart + P.eme + (ov.ac || 0); o.uso = 0;
-      if (spl) { o.rend = bH * g + bC * gC; bH = bH * (1 + g); bC = bC * (1 + gC) + o.aport; bal = bH + bC; } else { o.rend = bal * g; bal = bal * (1 + g) + o.aport; }
-      o.ahorro = o.ing - o.vida - o.viv; o.left = o.ahorro - o.aport; libre += o.left;
+      o.aport = i < T0 ? 0 : P.cart + P.eme + (ov.ac || 0); o.uso = 0;
+      /* antes de la fecha del informe la cartera ya está contada en el saldo de partida */
+      if (i < T0) o.rend = 0; else if (spl) { o.rend = bH * g + bC * gC; bH = bH * (1 + g); bC = bC * (1 + gC) + o.aport; bal = bH + bC; } else { o.rend = bal * g; bal = bal * (1 + g) + o.aport; }
+      o.ahorro = o.ing - o.vida - o.viv; o.left = o.ahorro - o.aport; if (i >= T0) libre += o.left;
       if (i < H.ent) pag += o.mens;
-      if (i === H.ent) { o.uso = uc; if (spl) { var tk = Math.min(bH, uc); bH -= tk; bC -= uc - tk; bal = bH + bC; } else bal -= uc; o.escr = H.cap + H.capA + uc - need; libre += o.escr; }
+      if (i === H.ent && i >= T0) { o.uso = uc; if (spl) { var tk = Math.min(bH, uc); bH -= tk; bC -= uc - tk; bal = bH + bC; } else bal -= uc; o.escr = H.cap + H.capA + uc - need; libre += o.escr; }
       o.cart = bal; o.libre = libre; o.valor = hay ? PRECIO * Math.pow(1 + H.vr / 100, (i - H.ent) / 12) : pag; o.deudaB = hay ? balB : 0; o.deudaA = hay ? balA : 0; o.deuda = o.deudaB + o.deudaA;
       o.pat = o.cart + o.libre + o.valor - o.deuda; m.push(o);
     }
@@ -385,5 +397,5 @@ window.PlanProyeccion = function (U) {
     n = Math.min(24, n); return { pag: n, pend: 24 - n, pagado: 37400 + n * 2337.5, pendC: (24 - n) * 2337.5 };
   }
   function previs(S) { var B = base(S), R = calc(loadP(), B, S); R.B = B; return R; }
-  return { previs: previs, cuotas: cuotas, total: total, page: page, model: model, loadH: loadH, saveH: saveH, loadP: loadP, ucEff: ucEff, ucGap: ucGap, qH: qH, MN: MN, PE: PE, GE: GE };
+  return { t0: t0, previs: previs, cuotas: cuotas, total: total, page: page, model: model, loadH: loadH, saveH: saveH, loadP: loadP, ucEff: ucEff, ucGap: ucGap, qH: qH, MN: MN, PE: PE, GE: GE };
 };
