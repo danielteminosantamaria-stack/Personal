@@ -283,3 +283,7 @@ table.esc td,table.esc th{padding:7px 5px;font-size:12.5px}table.esc td.cell b{f
 #seg-b .segg td:first-child{white-space:normal}#seg-b .segg table{font-size:12.5px}#seg-b .segg th,#seg-b .segg td{padding:5px 6px}
 .pos3 td:first-child,.pos3 .pn{white-space:normal}@media(max-width:1400px){.pos3{font-size:12.5px}.pos3 td,.pos3 th{padding:5px 5px}.pos3 .bw{min-width:44px;width:12%}}
 @media(max-width:1400px){.g3{grid-template-columns:minmax(0,1fr)}.g3>div:last-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}.g3>div>.card+.card{margin-top:0}}
+.p27{font-size:13px}.p27 td,.p27 th{padding:6px 8px}.g27{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}#phost~#thost h1,#phost~#thost h1+.sub{display:none}
+.mcols>.kpis{column-span:all}
+.g27 .dl{max-height:none}.g27 .dl div{font-size:13px}
+.pyw .table-wrap td,.pyw .table-wrap th{padding-left:7px;padding-right:7px}

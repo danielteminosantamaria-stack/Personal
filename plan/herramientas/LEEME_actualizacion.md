@@ -59,3 +59,8 @@ cada foto con la anterior: aportación = participaciones nuevas x precio medio d
 - Repetir un mes sustituye su foto. Si falta un mes, el siguiente recoge los dos y se compara con el doble de lo previsto.
 - Capital riesgo: no se mira por participaciones sino por `COSTES`. Si hay llamada de capital, actualizar `COSTES` antes.
 - Subir también `?v=` de `datos.aportes.js` en `plan/index.html`.
+
+## Paneles de 2027
+La página 2027 tiene Previsión, Resumen, Total año y los 12 meses. Mientras un mes no tiene datos enseña lo previsto. Para cargar
+datos reales: mismo JSON con los valores de 2027 y `actualizar_datos.py /tmp/entrada.json --anio 2027`. Escribe
+`plan/datos.mes27.js` (subir su `?v=`). Un mes con movimientos pasa a la página completa, igual que en 2026.

@@ -44,7 +44,7 @@ window.PlanProyeccion = function (U) {
     var viv = sum(B.mens.slice(0, n)) + sum(B.alq.slice(0, n)), resto = B.gas - viv, ah = B.siT, left = B.left;
     var tasa = B.ing ? ah / B.ing * 100 : 0, nDef = 0, m;
     for (m = 0; m < n; m++) if (S.ing[m] - S.gas[m] - B.si[m] < 0) nDef++;
-    h += "<h1>Total de 2026</h1><p class=\"sub\">" + n + " meses de la hoja. Todo el año en un vistazo: de dónde viene el dinero, a dónde va y qué va bien o mal.</p>";
+    h += "<h1>Total de " + ((S.M && S.M.anio) || 2026) + "</h1><p class=\"sub\">" + n + " meses de la hoja. Todo el año en un vistazo: de dónde viene el dinero, a dónde va y qué va bien o mal.</p>";
     h += '<div class="kpis">' + kp("Ingresos del año", eur(B.ing), "", eur(B.ing / n) + " al mes") + kp("Gastos del año", eur(B.gas), "", eur(B.gas / n) + " al mes") +
       kp("Ahorro e inversión", eur(ah), "pos", pc(tasa) + " de lo que entra") + kp("Lo que sobra o falta", eur(left), left >= 0 ? "pos" : "neg", left >= 0 ? "después de gastar y ahorrar" : "salió de otra fuente (caja o fondo)") + "</div>";
 
@@ -97,7 +97,7 @@ window.PlanProyeccion = function (U) {
       S.partidas.filter(function (p) { return p.gi === g.gi && p.n !== MENS && p.n !== ALQ; }).sort(function (a, b) { return sum(b.v) - sum(a.v); }).forEach(function (p) { var t = sum(p.v.slice(0, n)); if (t > 0) trs += "<tr><td>&nbsp;&nbsp;" + esc(p.n) + '</td><td class="num">' + eur(t) + '</td><td class="num">' + pc(t / B.ing * 100) + '</td><td class="num">' + eur(t / n) + "</td></tr>"; });
     });
     trs = '<tr class="gh"><td><i class="sw" style="background:' + C_VIV + '"></i>Vivienda (piso y alquiler)</td><td class="num">' + eur(viv) + '</td><td class="num">' + pc(viv / B.ing * 100) + '</td><td class="num">' + eur(viv / n) + "</td></tr><tr><td>&nbsp;&nbsp;Mensualidades del piso</td><td class=\"num\">" + eur(sum(B.mens.slice(0, n))) + '</td><td class="num">' + pc(sum(B.mens.slice(0, n)) / B.ing * 100) + '</td><td class="num">' + eur(sum(B.mens.slice(0, n)) / n) + "</td></tr><tr><td>&nbsp;&nbsp;Alquiler</td><td class=\"num\">" + eur(sum(B.alq.slice(0, n))) + '</td><td class="num">' + pc(sum(B.alq.slice(0, n)) / B.ing * 100) + '</td><td class="num">' + eur(sum(B.alq.slice(0, n)) / n) + "</td></tr>" + trs;
-    h += card("Todas las partidas del año", '<div class="table-wrap"><table><thead><tr><th>Partida</th><th class="num">Total 2026</th><th class="num">% de ingresos</th><th class="num">Al mes</th></tr></thead><tbody>' + trs + '</tbody><tfoot><tr><th>Gastos totales</th><th class="num">' + eur(B.gas) + '</th><th class="num">' + pc(B.gas / B.ing * 100) + '</th><th class="num">' + eur(B.gas / n) + "</th></tr></tfoot></table></div>", "");
+    h += card("Todas las partidas del año", '<div class="table-wrap"><table><thead><tr><th>Partida</th><th class="num">Total del año</th><th class="num">% de ingresos</th><th class="num">Al mes</th></tr></thead><tbody>' + trs + '</tbody><tfoot><tr><th>Gastos totales</th><th class="num">' + eur(B.gas) + '</th><th class="num">' + pc(B.gas / B.ing * 100) + '</th><th class="num">' + eur(B.gas / n) + "</th></tr></tfoot></table></div>", "");
 
     // 7. lectura sincera
     var top5 = S.partidas.map(function (p) { return { n: p.n, t: sum(p.v.slice(0, n)) }; }).sort(function (a, b) { return b.t - a.t; });
@@ -156,7 +156,7 @@ window.PlanProyeccion = function (U) {
       var ins = [];
       ins.push("Fuera del piso y del alquiler, 2027 te cuesta " + eur(R.vida) + " al mes para vivir (suministros, súper, transporte, salud, ocio).");
       ins.push("En diciembre de 2027 pagas solo alquiler y vida: gastos de unos " + eur(R.alq[11] + R.vida) + " al mes, frente a " + eur(R.mens[0] + R.alq[0] + R.vida) + " de enero a noviembre.");
-      ins.push("Si mantienes la aportación de " + eur(P.cart + P.eme) + " al mes, en 2027 te sobran " + eur(L) + " al año; ese es tu margen real de imprevistos.");
+      ins.push("Si mantienes la aportación de " + eur(P.cart + P.eme) + " al mes, en 2027 te " + (L >= 0 ? "sobran " + eur(L) + " al año; ese es tu margen real de imprevistos." : "faltan " + eur(-L) + " al año, que saldrían de tu efectivo."));
       if (L < 0) ins.push("Con estos supuestos el año sale en negativo: toca recortar variables o subir ingresos.");
       var cl = '<div class="card"><h2>Lectura rápida</h2><ul class="ins">' + ins.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul></div>";
       h += '<div class="grid2 g27">' + cg + cs + "</div>" + '<div class="grid2 g27b">' + ct + cl + "</div>";
@@ -381,7 +381,9 @@ window.PlanProyeccion = function (U) {
 
   function cuotas(S) {
     var B = base(S), n = 1, k; for (k = 0; k < S.cer; k++) if (B.mens[k] > 0) n++;
+    var M27 = window.PLAN_MES_27, v27 = M27 && M27.gastos["Vivienda y hogar"] ? M27.gastos["Vivienda y hogar"][MENS] : null; if (v27) for (k = 0; k < M27.cerrado; k++) if (v27[k] > 0) n++;
     n = Math.min(24, n); return { pag: n, pend: 24 - n, pagado: 37400 + n * 2337.5, pendC: (24 - n) * 2337.5 };
   }
-  return { cuotas: cuotas, total: total, page: page, model: model, loadH: loadH, saveH: saveH, loadP: loadP, ucEff: ucEff, ucGap: ucGap, qH: qH, MN: MN, PE: PE, GE: GE };
+  function previs(S) { var B = base(S), R = calc(loadP(), B, S); R.B = B; return R; }
+  return { previs: previs, cuotas: cuotas, total: total, page: page, model: model, loadH: loadH, saveH: saveH, loadP: loadP, ucEff: ucEff, ucGap: ucGap, qH: qH, MN: MN, PE: PE, GE: GE };
 };

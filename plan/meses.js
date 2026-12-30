@@ -40,6 +40,9 @@ window.PlanMeses = function (U) {
   }
 
   // ---------- datos derivados ----------
+  var RT = "resumen", AN27 = false;
+  /* año que se está viendo: cambia los enlaces y añade la pestaña Previsión en 2027 */
+  function anio(a) { AN27 = a === 2027; RT = AN27 ? "proyeccion" : "resumen"; }
   function derive(M) {
     var fuentes = Object.keys(M.ingresos), grupos = Object.keys(M.gastos), partidas = [], m, gi;
     grupos.forEach(function (g, gi) { Object.keys(M.gastos[g]).forEach(function (p) { var v = M.gastos[g][p]; if (sum(v) > 0) partidas.push({ n: p, g: g, gi: gi, v: v }); }); });
@@ -50,7 +53,7 @@ window.PlanMeses = function (U) {
       S.ah[m] = r2(S.ing[m] - S.gas[m]);
       for (gi = 0; gi < grupos.length; gi++) S.gt[gi][m] = r2(sum(partidas.filter(function (p) { return p.gi === gi; }).map(function (p) { return p.v[m]; })));
     }
-    S.avg = function (arr) { return sum(arr.slice(0, S.cer)) / S.cer; };
+    S.avg = function (arr) { return sum(arr.slice(0, S.cer)) / Math.max(1, S.cer); };
     var P = M.presupuesto, tipo = M.tipo || {}, z12 = function () { var a = [], q; for (q = 0; q < 12; q++) a.push(0); return a; };
     S.hasP = !!P; S.hasta = P ? P.hasta : 0; S.pp = []; S.nec = []; S.cap = []; S.pi = []; S.pg = []; S.pgt = grupos.map(function () { return []; }); S.si = []; S.siP = []; S.left = []; S.leftP = [];
     if (P) {
@@ -95,13 +98,13 @@ window.PlanMeses = function (U) {
         series.forEach(function (s) {
           var v = s.v[ci]; if (!(v > 0)) return;
           var y1 = y(acc + v), y0 = y(acc), h = Math.max(0, y0 - y1 - 2);
-          bars += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + s.c + '" data-tip="' + at(c + " · " + s.n + ": " + eur(v) + "\nTotal del mes: " + eur(tot[ci])) + '" tabindex="0"' + (o.go ? ' data-go="#/resumen/m' + (ci + 1) + '"' : "") + "/>";
+          bars += '<rect x="' + (cx - bw / 2).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2" fill="' + s.c + '" data-tip="' + at(c + " · " + s.n + ": " + eur(v) + "\nTotal del mes: " + eur(tot[ci])) + '" tabindex="0"' + (o.go ? ' data-go="#/' + RT + '/m' + (ci + 1) + '"' : "") + "/>";
           acc += v;
         });
       } else {
         series.forEach(function (s, si) {
           var v = s.v[ci], x = cx - (ns * (bw + 2) - 2) / 2 + si * (bw + 2), yy = y(Math.max(v, 0)), h = Math.max(1, Math.abs(y(v) - y(0)));
-          bars += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (s.cf ? s.cf(v) : s.c) + '" data-tip="' + at(c + " · " + s.n + ": " + eur(v)) + '" tabindex="0"' + (o.go ? ' data-go="#/resumen/m' + (ci + 1) + '"' : "") + "/>";
+          bars += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (s.cf ? s.cf(v) : s.c) + '" data-tip="' + at(c + " · " + s.n + ": " + eur(v)) + '" tabindex="0"' + (o.go ? ' data-go="#/' + RT + '/m' + (ci + 1) + '"' : "") + "/>";
           if (o.labels && bw > 20) lbl += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (v >= 0 ? yy - 4 : yy + h + 12).toFixed(1) + '" font-size="10.5" fill="' + DIM + '" text-anchor="middle">' + k(v) + "</text>";
         });
       }
@@ -255,11 +258,11 @@ window.PlanMeses = function (U) {
 
   // ---------- pestañas ----------
   function tabs(S, active) {
-    var h = '<div class="mtabs" role="tablist" aria-label="Meses"><a role="tab" href="#/resumen" class="' + (active === -1 ? "on" : "") + '" aria-selected="' + (active === -1) + '">Resumen</a><a role="tab" href="#/resumen/total" class="' + (active === -2 ? "on" : "") + '" aria-selected="' + (active === -2) + '">Total año</a>';
+    var h = '<div class="mtabs" role="tablist" aria-label="Meses">' + (AN27 ? '<a role="tab" href="#/proyeccion" class="' + (active === -3 ? "on" : "") + '" aria-selected="' + (active === -3) + '">Previsión</a>' : "") + '<a role="tab" href="#/' + RT + (AN27 ? "/resumen" : "") + '" class="' + (active === -1 ? "on" : "") + '" aria-selected="' + (active === -1) + '">Resumen</a><a role="tab" href="#/' + RT + '/total" class="' + (active === -2 ? "on" : "") + '" aria-selected="' + (active === -2) + '">Total año</a>';
     var names = S ? S.M.meses : ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"], i;
     for (i = 0; i < 12; i++) {
       var emp = S && i >= S.ult, inc = S && i >= S.cer && i < S.ult;
-      h += '<a role="tab" href="#/resumen/m' + (i + 1) + '" class="' + (active === i ? "on " : "") + (emp ? "emp" : "") + '" aria-selected="' + (active === i) + '"' + (inc ? ' title="Mes incompleto en la hoja"' : "") + (emp ? ' title="Sin movimientos todavía"' : "") + ">" + names[i] + (inc ? ' <sup>·</sup>' : "") + "</a>";
+      h += '<a role="tab" href="#/' + RT + '/m' + (i + 1) + '" class="' + (active === i ? "on " : "") + (emp ? "emp" : "") + '" aria-selected="' + (active === i) + '"' + (inc ? ' title="Mes incompleto en la hoja"' : "") + (emp ? ' title="Sin movimientos todavía"' : "") + ">" + names[i] + (inc ? ' <sup>·</sup>' : "") + "</a>";
     }
     return h + "</div>";
   }
@@ -441,20 +444,20 @@ window.PlanMeses = function (U) {
     ensureTip();
     var M = S.M, nom = M.nombres[m], hasData = m < S.ult, inc = m >= S.cer && m < S.ult, prev = m > 0 && m - 1 < S.ult ? m - 1 : null;
     var head = document.createElement("div");
-    head.innerHTML = "<h1>" + nom + " de 2026</h1>";
+    head.innerHTML = "<h1>" + nom + " de " + (AN27 ? 2027 : 2026) + "</h1>";
     host.appendChild(head);
 
     if (!hasData) {
       host.insertAdjacentHTML("beforeend", '<p class="sub">Todavía no hay movimientos de este mes en la hoja.</p><div class="card"><p style="margin:0">Cuando añadas los movimientos de ' + nom.toLowerCase() + " en tu hoja y se actualicen los datos de la web, aquí aparecerán los KPI, el reparto de gastos, la cascada, la comparación con la media y todo el detalle por partida.</p></div>");
       return;
     }
-    head.insertAdjacentHTML("beforeend", '<p class="sub">' + (inc ? "Mes incompleto en la hoja (faltan movimientos, sobre todo ingresos): las cifras son parciales y no entran en las medias. " : "Mes cerrado. ") + "Las medias son de ene a " + M.meses[S.cer - 1].toLowerCase() + " (" + S.cer + " meses cerrados).</p>");
+    head.insertAdjacentHTML("beforeend", '<p class="sub">' + (inc ? "Mes incompleto en la hoja (faltan movimientos, sobre todo ingresos): las cifras son parciales y no entran en las medias. " : "Mes cerrado. ") + "Las medias son de ene a " + M.meses[Math.max(0, S.cer - 1)].toLowerCase() + " (" + S.cer + " meses cerrados).</p>");
 
     var ing = S.ing[m], gas = S.gas[m], ah = S.ah[m], tasa = ing ? ah / ing * 100 : 0, aI = S.avg(S.ing), aG = S.avg(S.gas), aA = S.avg(S.ah), aT = aI ? aA / aI * 100 : 0, pn = prev != null ? M.meses[prev] : null;
     host.insertAdjacentHTML("beforeend", '<div class="kpis">' +
       kp("Ingresos", eur(ing), "", delta(ing, prev != null ? S.ing[prev] : null, pn, true) + (prev != null ? '<br>' : "") + delta(ing, aI, "la media", true)) +
       kp("Gastos", eur(gas), "", delta(gas, prev != null ? S.gas[prev] : null, pn, false) + (prev != null ? '<br>' : "") + delta(gas, aG, "la media", false)) +
-      kp("Ahorro", eur(ah), ah >= 0 ? "pos" : "neg", "Media: " + eur(aA), "#/resumen/total") +
+      kp("Ahorro", eur(ah), ah >= 0 ? "pos" : "neg", "Media: " + eur(aA), "#/" + RT + "/total") +
       kp("Tasa de ahorro", ing ? pc(tasa) : "-", tasa >= 0 ? "pos" : "neg", "Media: " + pc(aT)) +
       (S.hasP ? kp("Ahorrado e invertido", eur(S.si[m]), "", "Presupuesto: " + eur(S.siP[m])) + kp("Saldo tras invertir", eur(S.left[m]), S.left[m] >= 0 ? "pos" : "neg", "Media: " + eur(S.avg(S.left))) : "") + "</div>");
 
@@ -558,5 +561,5 @@ window.PlanMeses = function (U) {
   }
 
 
-  return { derive: derive, tabs: tabs, general: general, mes: mes, charts: { lines: lines, vbar: vbar, legend: legend, tipOn: ensureTip, donut: donut, kp: kp, waterfall: waterfall } };
+  return { derive: derive, anio: anio, tabs: tabs, general: general, mes: mes, charts: { lines: lines, vbar: vbar, legend: legend, tipOn: ensureTip, donut: donut, kp: kp, waterfall: waterfall } };
 };

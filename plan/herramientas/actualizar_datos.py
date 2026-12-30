@@ -4,7 +4,9 @@
 Los datos NO se guardan en el repositorio (la web es publica): quien actualiza (una persona o la tarea
 programada mensual) lee la hoja, escribe un JSON temporal y lanza:
 
-    python3 actualizar_datos.py /ruta/entrada.json [--cerrado N] [--dry]
+    python3 actualizar_datos.py /ruta/entrada.json [--cerrado N] [--anio 2027] [--dry]
+
+Con --anio 2027 escribe plan/datos.mes27.js (paneles de 2027) y no toca los datos de 2026.
 
 Formato de entrada.json (12 valores por partida, enero a diciembre, importes en euros, sin signo):
 {
@@ -50,6 +52,7 @@ def main():
     if not args: fail("falta la ruta de entrada.json")
     dry = "--dry" in sys.argv
     forz = None
+    anio = int(sys.argv[sys.argv.index("--anio") + 1]) if "--anio" in sys.argv else 2026
     if "--cerrado" in sys.argv: forz = int(sys.argv[sys.argv.index("--cerrado") + 1])
     d = json.load(open(args[0]))
     ing = merge(d["ingresos"], "ingresos")
@@ -77,17 +80,17 @@ def main():
     if not ultimo: fail("la hoja no tiene movimientos")
     if forz is not None: cerrado = forz
     else:
-        hoy = datetime.date.today(); fin = datetime.date(hoy.year, ultimo, 28) + datetime.timedelta(days=5)
+        hoy = datetime.date.today(); fin = datetime.date(anio, ultimo, 28) + datetime.timedelta(days=5)
         pasado = hoy >= datetime.date(fin.year, fin.month, 1)
         previos = [tot_ing[m] for m in range(ultimo - 1) if tot_ing[m]]
         completo = (not previos) or tot_ing[ultimo - 1] >= 0.5 * statistics.median(previos)
         cerrado = ultimo if (pasado and completo) else ultimo - 1
     necesarias = set(d.get("necesidades", []))
     tipo = {p: ("N" if p in necesarias else "C") for g in list(gas.values()) + list(pg.values()) for p in g}
-    out = {"meses": MESES, "nombres": NOMBRES, "ingresos": ing, "gastos": gas, "ultimo": ultimo, "cerrado": cerrado,
+    out = {"anio": anio, "meses": MESES, "nombres": NOMBRES, "ingresos": ing, "gastos": gas, "ultimo": ultimo, "cerrado": cerrado,
            "presupuesto": {"ingresos": pi, "gastos": pg, "ahorro": pa, "hasta": hasta}, "ahorro": ahorro, "tipo": tipo}
-    dest = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "datos.mes.js")
-    txt = "/* Datos mensuales de la hoja Finanzas mensuales (Cash Flow Summary, presupuesto y categorias). Generado por herramientas/actualizar_datos.py */\nwindow.PLAN_MES=" + json.dumps(out, ensure_ascii=False) + ";\n"
+    dest = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "datos.mes.js" if anio == 2026 else "datos.mes%d.js" % (anio % 100))
+    txt = "/* Datos mensuales de la hoja Finanzas mensuales (Cash Flow Summary, presupuesto y categorias). Generado por herramientas/actualizar_datos.py */\nwindow.PLAN_MES%s=" % ("" if anio == 2026 else "_%d" % (anio % 100)) + json.dumps(out, ensure_ascii=False) + ";\n"
     print("OK: ultimo mes con datos = %s, cerrado = %s, presupuesto hasta = %s" % (NOMBRES[ultimo - 1], cerrado, hasta))
     if dry: return
     open(dest, "w").write(txt); print("Escrito", os.path.normpath(dest))

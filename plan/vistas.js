@@ -20,17 +20,17 @@
   function run() {
     if (busy) return; busy = true; if (mo) mo.disconnect();
     try {
-      var h = location.hash || ""; if (!/^#\/resumen/.test(h)) return;
+      var h = location.hash || ""; if (!/^#\/(resumen|proyeccion\/)/.test(h)) return;
       var app = document.getElementById("app"); if (!app) return;
       var host = app.querySelector(".mcols"), secs = [], kids, cur, first = null;
       if (host && /\/total/.test(h)) {
-        if (host.getAttribute("data-vs")) return; host.setAttribute("data-vs", "1");
+        if (host.querySelector(":scope > .vs-bar")) return; host.setAttribute("data-vs", "1");
         kids = Array.prototype.slice.call(host.children);
         TOTAL.forEach(function (t) { var els = kids.filter(function (e) { var x = titulo(e); return t[1].some(function (p) { return x.indexOf(p) === 0; }); }); if (els.length) { secs.push({ name: t[0], els: els }); if (!first) first = els[0]; } });
         if (secs.length > 1) pintar(host, secs, first);
         return;
       }
-      host = host || app; if (host.getAttribute("data-vs")) return;
+      host = host || app; if (host.querySelector(":scope > .vs-bar")) return;
       kids = Array.prototype.slice.call(host.children);
       kids.forEach(function (e) {
         if (e.tagName === "H2" && e.classList.contains("sec")) { cur = { name: CORTO[e.textContent.trim()] || e.textContent.trim(), els: [e] }; secs.push(cur); if (!first) first = e; e.classList.add("vs-t"); }
