@@ -160,8 +160,7 @@ window.PlanPatrimonio = function (U) {
     var P = store("plan_dproy4", { anos: 10, mult: 1, real: false }), apBase = PLAN.rv + PLAN.rf + PLAN.ef, S = U.S, hasP = !!(S && S.hasP), M = hasP ? S.M : null, nm = hasP ? Object.keys(M.ahorro) : [], aport = hasP ? sum(M.ahorro[nm[0]].slice(0, S.ult)) + sum(M.ahorro[nm[nm.length - 1]].slice(0, S.ult)) : 0, INF = 2;
     function byName(n) { var r = null; POS.forEach(function (p) { if (p.n === n) r = p; }); return r; }
     function tasa(p, modo) { if (!p || modo === "0") return 0; var r3 = p.r3, r5 = p.r5; if (modo === "3") return r3 != null ? r3 : 0; var r = r5 != null ? r5 : (r3 != null ? r3 : null); if (r == null) return 0; return modo === "5m" && p.k === "rv" ? r - 4 : r; }
-    var full = '<div class="pwrap">' + card("ap1", "Tu plan de aportaciones real") +
-      card("seg", "Seguimiento de aportaciones desde 2027", "", "Se calcula solo con el informe de Renta 4 de cada mes: participaciones nuevas de cada producto por su precio medio del mes, más lo que cambia el saldo de la cuenta. Es una estimación: puede variar unos euros respecto al importe exacto, y los intereses o dividendos cobrados cuentan como saldo.") + "</div>";
+    var full = '<div class="pwrap">' + card("seg", "Tus aportaciones: plan y seguimiento desde 2027", "", "Se calcula solo con el informe de Renta 4 de cada mes: participaciones nuevas de cada producto por su precio medio del mes, más lo que cambia el saldo de la cuenta. Lo aportado es una estimación: puede variar unos euros respecto al importe exacto, y los intereses o dividendos cobrados cuentan como saldo. Rent. 5 años: rentabilidad anualizada de cada producto.") + "</div>";
     t.innerHTML = full;
     var mm = metrics(), metaE = 6 * mm.gas, actE = mm.cob * mm.gas, mesE = PLAN.ef + PLAN.rf, pcE = metaE ? Math.min(100, actE / metaE * 100) : 0, falta = Math.max(0, metaE - actE);
     var COL = ["#2a5ca8", "#4a7fc7", "#6f9ad6", "#93b4e2", "#b7cdee", "#1f7a4d"], grp = [], gi = {};
@@ -170,13 +169,7 @@ window.PlanPatrimonio = function (U) {
     var split = grp.map(function (g, k) { return [g.n, g.v, COL[Math.min(k, COL.length - 1)], g.f.join(" + ")]; });
     var rvA = 0; C.plan.forEach(function (x) { if (x.k === "rv") rvA += x.v; });
     var CLS = [["Va a renta variable", rvA, "#2a5ca8"], ["Va a monetario (incluye emergencia)", apBase - rvA, "#1f7a4d"]];
-    var emc = '<div style="margin:10px 0"><div class="card"><h2>Adónde va cada mes</h2><div class="ybar">' + CLS.map(function (x) { return '<span style="width:' + (x[1] / apBase * 100).toFixed(2) + "%;background:" + x[2] + '"></span>'; }).join("") + "</div>" +
-      CLS.map(function (x) { return '<div class="rowx" style="justify-content:space-between;margin:5px 0"><span><i class="sw" style="background:' + x[2] + '"></i> ' + esc(x[0]) + "</span><span>" + pc(x[1] / apBase * 100, 0) + " · " + eur(x[1]) + " al mes</span></div>"; }).join("") + '<div style="height:10px"></div>' +
-      table(["Producto", "Aportación al mes", "Peso", "Rent. anualizada 5 años"], split.map(function (x) { var pp = byName(x[0]); return ['<i class="sw" style="background:' + x[2] + '"></i> ' + esc(x[0]) + '<br><small class="muted">' + esc(x[3]) + "</small>", eur(x[1]), pc(x[1] / apBase * 100, 0), pp && pp.r5 != null ? pc(pp.r5) : "n.d."]; }), '<tfoot><tr><th>Total previsto</th><th class="num">' + eur(apBase) + '</th><th class="num">100 %</th><th class="num"></th></tr></tfoot>') +
-      "</div></div>";
-    var pl = '<p style="margin:0 0 4px">Aportas <b>' + eur(apBase) + "</b> al mes (" + eur(apBase * 12) + " al año). Abajo ves a qué producto va cada parte y con qué frecuencia.</p>";
     function rfmt(r) { return r != null ? pc(r) : "n.d."; }
-    if (!PM) document.getElementById("ap1-b").innerHTML = emc;
     /* Aportaciones de cada mes, calculadas comparando los informes de Renta 4 (datos.aportes.js) */
     function aportesMes() {
       var F = (window.APORTES || []).slice().sort(function (a, b) { return a.m < b.m ? -1 : 1; }), out = {};
@@ -205,13 +198,17 @@ window.PlanPatrimonio = function (U) {
         if (y < Y) continue;
         filas.push([MES[i] + " " + y + (d && d.nm > 1 ? ' <small class="muted">(' + d.nm + " meses)</small>" : ""), eur(apBase * (d ? d.nm : 1)), d ? "<b>" + eur(d.tot) + "</b>" : '<span class="muted">' + (falta ? "sin informe" : "pendiente") + "</span>", d ? sg(d.tot - apBase * d.nm) : "-", d ? "<b>" + eur(acu) + "</b>" : "-", d ? eur(prev) : "-"]);
       }
-      var plan = {}; C.plan.forEach(function (x) { plan[x.p || x.n] = (plan[x.p || x.n] || 0) + x.v; });
-      var ns = Object.keys(plan); Object.keys(pr).forEach(function (n) { if (Math.abs(pr[n]) >= 0.5 && ns.indexOf(n) < 0) ns.push(n); });
-      ns.sort(function (a, b) { return (pr[b] || 0) - (pr[a] || 0) || (plan[b] || 0) - (plan[a] || 0); });
       var sal = 0; hechos.forEach(function (k) { sal += A.m[k].sal; });
-      var fp = ns.map(function (n) { return [esc(n), plan[n] ? eur(plan[n]) : "-", last ? sg(last.p[n] || 0) : "-", last ? "<b>" + eur(pr[n] || 0) + "</b>" : "-"]; }).concat([["Saldo en cuenta (variación)", "-", last ? sg(last.sal) : "-", last ? "<b>" + eur(sal) + "</b>" : "-"]]);
-      el.innerHTML = '<div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + CH.kp("Acumulado aportado", eur(acu), "", "desde enero de 2027") + CH.kp("Acumulado previsto", eur(prev), "", hechos.length ? "a " + eur(apBase) + " al mes" : "empieza con el informe de enero") + CH.kp("Diferencia", last ? (acu >= prev ? "+" : "") + eur(acu - prev) : "-", last ? (acu >= prev ? "pos" : "neg") : "", "aportado menos previsto") + CH.kp("Último mes", last ? eur(last.tot) : "-", "", last ? "del " + esc(last.desde) + " al " + esc(last.f) : "punto de partida: informe del " + esc(ult ? ult.f : FECHA)) + "</div>" +
-        '<div class="segg" data-nocx="1"><div>' + table(["Mes", "Previsto", "Aportado", "Diferencia", "Acum. aportado", "Acum. previsto"], filas) + '</div><div>' + table(["Por producto", "Plan al mes", "Último mes", "Acumulado"], fp) + "</div></div>";
+      function sw(c) { return '<i class="sw" style="background:' + c + '"></i>'; }
+      /* productos del plan más los que hayan tenido movimiento sin estar en él */
+      var L = split.map(function (x) { return { n: x[0], v: x[1], f: x[3] }; });
+      Object.keys(pr).forEach(function (n) { if (Math.abs(pr[n]) >= 0.5 && !L.some(function (x) { return x.n === n; })) L.push({ n: n, v: 0, f: "fuera del plan" }); });
+      var fp = L.map(function (x) { var pp = byName(x.n), rv = pp && pp.k === "rv"; return [sw(rv ? CLS[0][2] : pp && pp.k === "cr" ? "#8a5cc7" : CLS[1][2]) + esc(x.n) + "<small>" + esc(x.f) + "</small>", x.v ? eur(x.v) : "-", x.v ? pc(x.v / apBase * 100, 0) : "-", pp && pp.r5 != null ? pc(pp.r5) : "n.d.", last ? sg(last.p[x.n] || 0) : "-", last ? "<b>" + eur(pr[x.n] || 0) + "</b>" : "-"]; });
+      fp.push([sw("#f2a600") + "Saldo en cuenta<small>lo que sube o baja</small>", "-", "-", "-", last ? sg(last.sal) : "-", last ? "<b>" + eur(sal) + "</b>" : "-"]);
+      var pie = '<tfoot><tr><th>Total</th><th class="num">' + eur(apBase) + '</th><th class="num">100%</th><th></th><th class="num">' + (last ? eur(last.tot) : "-") + '</th><th class="num">' + (last ? eur(acu) : "-") + "</th></tr></tfoot>";
+      el.innerHTML = '<div class="kpis" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + CH.kp("Plan al mes", eur(apBase), "", eur(apBase * 12) + " al año") + CH.kp("Acumulado aportado", eur(acu), "", "desde enero de 2027") + CH.kp("Acumulado previsto", eur(prev), "", hechos.length ? "a " + eur(apBase) + " al mes" : "empieza con el informe de enero") + CH.kp("Diferencia", last ? (acu >= prev ? "+" : "") + eur(acu - prev) : "-", last ? (acu >= prev ? "pos" : "neg") : "", "aportado menos previsto") + CH.kp("Último mes", last ? eur(last.tot) : "-", "", last ? "del " + esc(last.desde) + " al " + esc(last.f) : "punto de partida: informe del " + esc(ult ? ult.f : FECHA)) + "</div>" +
+        '<div class="apb"><div class="ybar">' + CLS.map(function (x) { return '<span style="width:' + (x[1] / apBase * 100).toFixed(2) + "%;background:" + x[2] + '"></span>'; }).join("") + "</div><div>" + CLS.map(function (x) { return "<span>" + sw(x[2]) + esc(x[0]) + ": <b>" + pc(x[1] / apBase * 100, 0) + "</b> · " + eur(x[1]) + " al mes</span>"; }).join("") + "</div></div>" +
+        '<div class="segg" data-nocx="1"><div><h3>Por producto</h3>' + table(["Producto", "Plan al mes", "Peso", "Rent. 5 años", "Último mes", "Acumulado"], fp, pie) + '</div><div><h3>Mes a mes</h3>' + table(["Mes", "Previsto", "Aportado", "Dif.", "Acum. aportado", "Acum. previsto"], filas) + "</div></div>";
     }
     function desglose() {
       var el = document.getElementById("ad-b"); if (!el) return;
