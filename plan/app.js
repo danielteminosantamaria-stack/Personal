@@ -3,7 +3,7 @@
   var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null, PN = null, PH = null, PT = null, PY = null, S27 = null, P27 = null, AN = null, VV = null, DEC = null, PX = null;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function grp(t) { return t.replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
-  function eur(v, d) { var t = Math.abs(v).toFixed(d || 0).split("."); return (v < 0 && +Math.abs(v).toFixed(d || 0) ? "-" : "") + grp(t[0]) + (t[1] ? "," + t[1] : "") + " €"; }
+  function eur(v, d) { v = Math.round(v * 1e4) / 1e4; /* evita que una misma suma salga con 1 € de diferencia */ var t = Math.abs(v).toFixed(d || 0).split("."); return (v < 0 && +Math.abs(v).toFixed(d || 0) ? "-" : "") + grp(t[0]) + (t[1] ? "," + t[1] : "") + " €"; }
   function pc(v, d) { var t = Math.abs(v).toFixed(d == null ? 1 : d).split("."); return (v < 0 && +Math.abs(v).toFixed(d == null ? 1 : d) ? "-" : "") + grp(t[0]) + (t[1] ? "," + t[1] : "") + "%"; }
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
   function kpi(l, v, c) { return '<div class="kpi"><small>' + l + '</small><b class="' + (c || "") + '">' + v + "</b></div>"; }
