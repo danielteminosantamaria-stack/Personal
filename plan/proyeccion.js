@@ -285,7 +285,9 @@ window.PlanProyeccion = function (U) {
     save("plan_hip27", H); save("plan_rent", H.rent || 0);
     save("plan_split", { capA: H.capA, plazoA: H.plazoA, capB: H.cap, plazoB: H.plazo, tae: H.tae });
   }
-  function ucGap(H) { return Math.max(0, PE + GE - H.cap - H.capA); }
+  /* lo que hay que pagar en la escritura: resto del precio, gastos y, si los hay, cambios pactados, muebles y otros (H.xt) */
+  function needH(H) { return PE + GE + (+H.xt || 0); }
+  function ucGap(H) { return Math.max(0, needH(H) - H.cap - H.capA); }
   function ucEff(H) { return H.uc == null ? ucGap(H) : Math.max(0, H.uc); }
 
   /* ------------------------------------------------------------------ MODELO ÚNICO 2027 a 2031 (60 meses) */
@@ -302,7 +304,7 @@ window.PlanProyeccion = function (U) {
     var B = base(S), P = loadP(), H = loadH(), R = calc(P, B, S), NMo = (ov && ov.n) || 60, m = [], i, k, kk;
     ov = ov || {}; if (ov.H) { H = JSON.parse(JSON.stringify(H)); for (kk in ov.H) H[kk] = ov.H[kk]; }
     var ing0 = P.s1 + P.s2 + (P.ex + P.ot) / 12, qB = qH(H.cap, H.tae, H.plazo), qA = H.capA > 0 ? Math.ceil(H.capA / (H.plazoA * 12)) : 0;
-    var need = PE + GE, uc = ucEff(H), C = window.CARTERA, cart0 = C && C.pos ? sum(C.pos.map(function (x) { return x.v; })) : 0;
+    var need = needH(H), uc = ucEff(H), C = window.CARTERA, cart0 = C && C.pos ? sum(C.pos.map(function (x) { return x.v; })) : 0;
     ing0 *= (ov.ingf || 1); cart0 *= (ov.cartf || 1);
     var g = Math.pow(1 + H.rent / 100, 1 / 12) - 1, rb = H.tae / 100 / 12;
     var spl = ov.rentC != null, gC = spl ? Math.pow(1 + ov.rentC / 100, 1 / 12) - 1 : g, bH = cart0, bC = 0, bal = cart0, libre = 0, balB = H.cap, balA = H.capA, pag = PAGADO0, vidaM = []; for (k = 0; k < 12; k++) vidaM[k] = sum(R.gr.map(function (x) { return x.v[k]; }));
@@ -342,7 +344,7 @@ window.PlanProyeccion = function (U) {
     host.insertAdjacentHTML("beforeend", card("Supuestos de la segunda vivienda", inp + '<p class="muted small cn">Se parte de la proyección de 2027 y de la hipoteca principal de Vivienda (Decidir y simular) (entrega, alquiler y cuotas). Ingresos al mes: ' + eur(ingM) + ". Vida diaria: " + eur(vida) + " al mes. Supuestos nuestros: cámbialos con tus cifras.</p>", "") + '<div id="q-out"></div>');
     var out = document.getElementById("q-out");
     function serie() {
-      var ef = Math.max(0, PE + GE - H.cap - H.capA - ucEff(H)), a = [], i;
+      var ef = Math.max(0, needH(H) - H.cap - H.capA - ucEff(H)), a = [], i;
       for (i = 0; i < NM; i++) a.push(MO.m[i].ahorro);
       return { a: a, qB: MO.qB, qA: MO.qA, ef: ef };
     }
@@ -397,5 +399,5 @@ window.PlanProyeccion = function (U) {
     n = Math.min(24, n); return { pag: n, pend: 24 - n, pagado: 37400 + n * 2337.5, pendC: (24 - n) * 2337.5 };
   }
   function previs(S) { var B = base(S), R = calc(loadP(), B, S); R.B = B; return R; }
-  return { t0: t0, previs: previs, cuotas: cuotas, total: total, page: page, model: model, loadH: loadH, saveH: saveH, loadP: loadP, ucEff: ucEff, ucGap: ucGap, qH: qH, MN: MN, PE: PE, GE: GE };
+  return { t0: t0, previs: previs, cuotas: cuotas, total: total, page: page, model: model, loadH: loadH, saveH: saveH, loadP: loadP, ucEff: ucEff, ucGap: ucGap, needH: needH, qH: qH, MN: MN, PE: PE, GE: GE };
 };
