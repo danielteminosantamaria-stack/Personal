@@ -264,25 +264,6 @@ window.PlanPatrimonio = function (U) {
     });
     return '<svg class="gx" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria) + '">' + g + "</svg>";
   }
-  /* diferencia frente a una referencia. Cada fila explica lo que aportas y lo que renta; el texto de la diferencia va en el lado libre de la barra */
-  function gdif(rows, aria) {
-    var W = ancho(0.5), f = 60, H = rows.length * f + 6, pl = 148, L = 142, tot = rows.map(function (r) { return r.a + r.b; }), mn = Math.max(1, -Math.min.apply(null, tot)), mx = Math.max(1, Math.max.apply(null, tot)), an = W - pl;
-    var wl = Math.max(L, Math.min(an - L, an * mn / (mn + mx))), z = pl + wl, k = Math.min((wl - 4) / mn, (an - wl - 4) / mx);
-    function sg(v) { return (v > 0 ? "+" : v < 0 ? "−" : "") + eur(Math.abs(v)); }
-    var g = "";
-    rows.forEach(function (r, i) {
-      var Y = 4 + i * f, d = r.a + r.b, wa = Math.abs(r.a) * k, wb = Math.max(1, Math.abs(r.b) * k), s = d < 0 ? -1 : 1, tx = s > 0 ? z - 10 : z + 10, an2 = s > 0 ? "end" : "start";
-      if (i) g += '<line x1="0" x2="' + W + '" y1="' + (Y - 2) + '" y2="' + (Y - 2) + '" stroke="#f1eff3"/>';
-      if (r.ref) g += '<rect x="0" y="' + (Y - 1) + '" width="' + W + '" height="' + (f - 2) + '" rx="6" fill="#f6f3f5"/>';
-      g += '<circle cx="8" cy="' + (Y + 15) + '" r="5" fill="' + r.c + '"/><text class="f" x="20" y="' + (Y + 19) + '">' + esc(r.n) + '</text><text class="s" x="20" y="' + (Y + 34) + '">aportas ' + eur(r.ap) + '</text><text class="s" x="20" y="' + (Y + 49) + '">renta ' + eur(r.rt) + "</text>";
-      if (r.ref) { g += '<text class="f" x="' + (z + 10).toFixed(1) + '" y="' + (Y + 24) + '">Tu plan: ' + eur(r.t) + '</text><text class="s" x="' + (z + 10).toFixed(1) + '" y="' + (Y + 41) + '">las demás se comparan con esta</text>'; return; }
-      var tip = at(r.n + "\nCartera: " + eur(r.t) + "\nDiferencia: " + sg(d) + "\nPor lo que aportas: " + sg(r.a) + "\nPor rentabilidad: " + sg(r.b));
-      g += '<rect x="' + (s > 0 ? z + 1 : z - wa - 1).toFixed(1) + '" y="' + (Y + 15) + '" width="' + wa.toFixed(1) + '" height="26" fill="' + (s > 0 ? "#1f7a4d" : "#c2570f") + '" data-tip="' + tip + '"/><rect x="' + (s > 0 ? z + wa + 3 : z - wa - wb - 3).toFixed(1) + '" y="' + (Y + 15) + '" width="' + wb.toFixed(1) + '" height="26" fill="' + (s > 0 ? "#8cc7a6" : "#f0b48a") + '" data-tip="' + tip + '"/>' +
-        '<text class="f" x="' + tx.toFixed(1) + '" y="' + (Y + 19) + '" text-anchor="' + an2 + '">' + sg(d) + '</text><text class="s" x="' + tx.toFixed(1) + '" y="' + (Y + 35) + '" text-anchor="' + an2 + '">' + sg(r.a) + ' aportado</text><text class="s" x="' + tx.toFixed(1) + '" y="' + (Y + 50) + '" text-anchor="' + an2 + '">' + sg(r.b) + " renta</text>";
-    });
-    g += '<line x1="' + z.toFixed(1) + '" x2="' + z.toFixed(1) + '" y1="2" y2="' + (H - 4) + '" stroke="#b9b4bd"/>';
-    return '<svg class="gx" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(aria) + '">' + g + "</svg>";
-  }
 
     /* Aportaciones de cada mes, calculadas comparando los informes de Renta 4 (datos.aportes.js) */
     function aportesMes() {
@@ -380,21 +361,26 @@ window.PlanPatrimonio = function (U) {
       var ctl = '<div class="card pyc"><div class="ctl">' + seg("a", "Plazo", [1, 2, 3, 4, 5, 10].map(function (n) { return [n, n + (n > 1 ? " años" : " año")]; }), a) + seg("sc", "Rentabilidad", SC, Q.sc) + '</div><div class="ctl">' + seg("ap", "Plan al mes", APS.map(function (x) { return [x, eur(x)]; }), Q.ap) + "</div></div>";
       var frase = "Tu cartera de hoy más " + eur(Q.ap) + " al mes con tu reparto actual entre productos. Escenario " + scn.toLowerCase() + ": " + tasaTxt(Q.sc) + CERO + ".";
       var kp = '<div class="kpis" style="grid-template-columns:repeat(5,minmax(0,1fr))">' + CH.kp("Cartera a finales de " + fin, eur(v), "pos", "entre " + eur(f(RS[0].cart[ix(a)], a)) + " y " + eur(f(RS[2].cart[ix(a)], a))) + CH.kp("Cartera hoy", eur(hoy), "", "a " + esc(FECHA)) + CH.kp("Aportarás", eur(ap), "", eur(ap / ix(a)) + " al mes de media") + CH.kp("Rentabilidad que suma", "+" + eur(rend), "", "escenario " + scn.toLowerCase()) + CH.kp("Peso de la renta variable", pc(kk(hoyZ, "rv") / hoy * 100, 0) + " → " + pc(kk(ult, "rv") / ult.c1 * 100, 0), "", "de hoy a " + fin) + "</div>";
-      var labs = [], i; for (i = 0; i <= ix(a); i++) labs.push(i ? MN[(i - 1 + OFF) % 12].slice(0, 3) + " " + String(Y0 + Math.floor((i - 1 + OFF) / 12)).slice(2) : "Hoy");
-      function vals(X) { return X.cart.slice(0, ix(a) + 1).map(Math.round); }
-      var tk = [[0, "Hoy"]]; for (i = 1; i <= ix(a); i++) if ((a === 1 ? (i + OFF) % 3 === 0 : (i + OFF) % (a > 5 ? 24 : 12) === 0) && (i > ix(a) * 0.12 || a === 1)) tk.push([i, a === 1 ? labs[i] : "dic " + (Y0 - 1 + (i + OFF) / 12)]);
       var eje = ["Hoy"].concat(y.map(function (r) { return String(r.y); })), ps = [hoyZ].concat(y), KS = ["rf", "rv", "cr", "ef"];
       var s2 = KS.map(function (k) { return { n: NOM[k], c: COL[k], o: k === "ef", v: ps.map(function (r, q) { return Math.round(f(kk(r, k), q)); }) }; });
       var b = "", hecha = caja("De qué estará hecha", gapi({ H: a > 5 ? 340 : 250, W: ancho(0.44), cats: eje, series: s2, pct: Q.pct, aria: "Cartera por clase de activo cada año" }) + ley(eje, s2, Q.pct), "A 31 de diciembre de cada año, escenario " + scn.toLowerCase() + ".", seg("pct", "", EP, Q.pct || 0));
       /* aportar otras cantidades: referencia, el plan de hoy */
       var CN = APS.slice(); if (Q.otra > 0 && CN.indexOf(Q.otra) < 0) CN.push(Q.otra); if (CN.indexOf(Q.ap) < 0) CN.push(Q.ap); CN.sort(function (m, n) { return n - m; });
-      var MAS = ["#6aa9dc", "#2f7fc1", "#0b4f8a"], MENOS = ["#d39a55", "#b3641c", "#7a4a1e"], XC = CN.map(function (t) { var q = APS.indexOf(t), z = APS.indexOf(ap0); return { t: t, R: simula(act, Q.sc, t, OK), c: t === ap0 ? "#a3173f" : q < 0 ? "#6a4ce2" : q > z ? MAS[Math.min(2, q - z - 1)] : MENOS[Math.min(2, z - q - 1)] }; }), XR = XC.filter(function (x) { return x.t === ap0; })[0];
+      var XC = CN.map(function (t) { return { t: t, R: simula(act, Q.sc, t, OK) }; }), XR = XC.filter(function (x) { return x.t === ap0; })[0];
       function apo(t) { return t * ix(a); }
-      b += '<div class="card"><div class="chead"><h2>' + eur(ap0) + ' al mes frente a otras cantidades</h2><div class="ctl"><div class="cg"><small>Probar otra cantidad al mes</small><input id="pc-otra" type="number" min="0" step="50" placeholder="ej. 2750" value="' + (Q.otra || "") + '"></div></div></div><div class="grid2 pyo"><div><h3>Cómo crecería la cartera</h3>' +
-        glin({ labs: labs, ticks: tk, series: XC.map(function (x) { return { n: eur(x.t) + " al mes", e: eur(x.t) + " al mes:", c: x.c, w: x.t === ap0 ? 3.2 : 1.8, v: vals(x.R) }; }), pr: 184, H: 370, aria: "Cartera según lo que aportas al mes" }) + "</div><div><h3>Qué cambia a finales de " + fin + "</h3>" +
-        gdif(XC.map(function (x) { var d = x.R.cart[ix(a)] - XR.R.cart[ix(a)], da = apo(x.t) - apo(ap0); return { n: eur(x.t) + " al mes", c: x.c, ap: apo(x.t), rt: x.R.cart[ix(a)] - hoy - apo(x.t), ref: x.t === ap0, t: x.R.cart[ix(a)], a: da, b: d - da }; }), "Diferencia de cartera frente al plan de hoy") + CH.legend([["Más aportado", "#1f7a4d"], ["Más rentabilidad", "#8cc7a6"], ["Menos aportado", "#c2570f"], ["Menos rentabilidad", "#f0b48a"]]) + "</div></div>" +
-        (function () { var u = simula(act, Q.sc, ap0 + 500, OK).cart[ix(a)] - XR.R.cart[ix(a)], pu = 500 * ix(a); return '<p class="pyf">Cada <b>500 € más al mes</b> suman <b>' + eur(u) + "</b> a finales de " + fin + ": " + eur(pu) + " que pones tú y " + eur(u - pu) + " de rentabilidad.</p>"; })() +
-        '<p class="muted small cn">Escenario ' + scn.toLowerCase() + ", con tu reparto actual entre productos. No comprueba si puedes permitirte cada cantidad: eso lo ves en Proyección patrimonio.</p></div>";
+      /* una barra por cantidad: lo que ya hay, lo que se pone y lo que renta; la línea marca dónde llega el plan */
+      var fp = XR.R.cart[ix(a)], tm = Math.max.apply(null, XC.map(function (x) { return x.R.cart[ix(a)]; })), hito = Math.max(Math.ceil((hoy + 1) / 50000), Math.round(fp / 50000)) * 50000, anB = ancho(1) * 0.5;
+      function cuando(c) { for (var q = 0; q < c.length; q++) if (c[q] >= hito) return q ? MN[(q - 1 + OFF) % 12].slice(0, 3).toLowerCase() + " " + (Y0 + Math.floor((q - 1 + OFF) / 12)) : "ya"; return "después de " + (Y0 + 9); }
+      function trozo(v, c, n, cl) { var w = Math.max(0, v) / tm * 100; return w <= 0 ? "" : '<span class="' + (cl || "") + '" style="width:' + w.toFixed(2) + "%;background:" + c + '" data-tip="' + at(n + ": " + eur(v)) + '" tabindex="0">' + (w / 100 * anB > 31 ? Math.round(v / 1000) + " k" : "") + "</span>"; }
+      var u5 = simula(act, Q.sc, ap0 + 500, OK).cart[ix(a)] - fp, pu = 500 * ix(a);
+      b += '<div class="card"><div class="chead"><h2>¿Y si aportas más o menos?</h2><div class="ctl"><div class="cg"><small>Probar otra cantidad al mes</small><input id="pc-otra" type="number" min="0" step="50" placeholder="ej. 2750" value="' + (Q.otra || "") + '"></div></div></div>' +
+        '<p class="pyf">Cada <b>500 € más al mes</b> suman <b>' + eur(u5) + "</b> a finales de " + fin + ": " + eur(pu) + " los pones tú y " + eur(u5 - pu) + " los da la rentabilidad.</p>" +
+        '<div class="otr" data-nocx="1"><div class="oh"><span>Aportas al mes</span><span>De qué se compone tu cartera a finales de ' + fin + '</span><span>Tendrías</span><span>Frente a tu plan</span><span>Llegas a ' + eur(hito) + "</span></div>" +
+        XC.map(function (x) {
+          var t = x.R.cart[ix(a)], me = x.t === ap0, d = t - fp;
+          return '<div class="or' + (me ? " on" : "") + '"><span class="oa"><b>' + eur(x.t) + "</b>" + (me ? '<i class="pill">Tu plan</i>' : "") + '</span><span class="ob"><span class="ot">' + trozo(hoy, "#d5d0da", "Lo que ya tienes", "k") + trozo(apo(x.t), "#2a5ca8", "Lo que pones tú") + trozo(t - hoy - apo(x.t), "#1f7a4d", "Rentabilidad") + '</span><i class="om" style="left:' + (fp / tm * 100).toFixed(2) + '%"></i></span><span class="num"><b>' + eur(t) + '</b></span><span class="num ' + (me ? "" : d > 0 ? "pos" : "neg") + '">' + (me ? "-" : (d > 0 ? "+" : "−") + eur(Math.abs(d))) + '</span><span class="num">' + cuando(x.R.cart) + "</span></div>";
+        }).join("") + "</div>" + CH.legend([["Lo que ya tienes", "#d5d0da"], ["Lo que pones tú", "#2a5ca8"], ["Lo que da la rentabilidad", "#1f7a4d"]]) +
+        '<p class="muted small cn">La línea discontinua marca dónde llega tu plan. Escenario ' + scn.toLowerCase() + ", con tu reparto actual entre productos. No comprueba si puedes permitirte cada cantidad: eso lo ves en Proyección patrimonio.</p></div>";
       b += '<div class="grid2 pyh">' + hecha + caja("Año a año", table(["Año", "Empiezas con", "Aportas", "Rentabilidad", "Terminas con", "Pesimista a optimista"], y.map(function (r, q) {
         return [String(r.y), eur(f(r.c0, q)), "+" + eur(f(r.ap * r.n, q + 1)), "+" + eur(f(r.rend, q + 1)), "<b>" + eur(f(r.c1, q + 1)) + "</b>", eur(f(RS[0].Y[q].c1, q + 1)) + " a " + eur(f(RS[2].Y[q].c1, q + 1))];
       })), "A 31 de diciembre de cada año, escenario " + scn.toLowerCase() + ".") + "</div>";
