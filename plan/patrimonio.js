@@ -309,7 +309,7 @@ window.PlanPatrimonio = function (U) {
     Object.keys(F[0].u).forEach(function (n) { aj += F[0].u[n][0] * F[0].u[n][1] - vf(F[0], n); });
     F.forEach(function (f, i) {
       var c = { rv: 0, rf: 0, cr: 0, ef: f.s }, v = { "Saldo en cuenta": f.s }; Object.keys(f.u).forEach(function (n) { v[n] = vf(f, n); c[KD[n] || "rv"] += v[n]; });
-      var o = FM[f.m] = { f: f.f, c: c, v: v, t: Math.round((c.rv + c.rf + c.cr + c.ef - 0.005) * 100) / 100, a: A.m[f.m] };
+      var o = FM[f.m] = { f: f.f, c: c, v: v, t: f.f === FECHA ? tot() : c.rv + c.rf + c.cr + c.ef, a: A.m[f.m] };
       if (i) { o.d = o.t - FM[F[i - 1].m].t; o.mer = o.d - o.a.tot; var b = FM[F[i - 1].m].t + o.a.tot / 2; o.r = b > 0 ? o.mer / b * 100 : 0; }
     });
     KD["Saldo en cuenta"] = "ef";
