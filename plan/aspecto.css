@@ -55,3 +55,8 @@ main#app .g3{grid-template-columns:minmax(0,1fr)}main#app .g3>div:last-child{dis
 main#app #d4 .pos3 td,main#app #d4 .pos3 th{padding:7px 8px}main#app #d4 .pos3 .bw{width:15%;min-width:90px}main#app #d4 .pos3 .pn>span:last-child{min-width:0}main#app .fpos{margin-bottom:10px;gap:8px 22px;flex-wrap:wrap}#d7 .fr{grid-template-columns:minmax(0,1.2fr) minmax(50px,1.6fr) 52px}#d8 .fr{grid-template-columns:minmax(0,1.3fr) minmax(50px,1.3fr) 48px}
 main#app #d4 .pos3 .bw{width:9%;min-width:70px}main#app #d4 .pos3 td:nth-child(2),main#app #d4 .pos3 td:nth-child(3){white-space:nowrap}@media(min-width:1440px){main#app #d4 .pos3 .pn>span:last-child{white-space:nowrap}}
 @media(max-width:1560px){main#app #d4 .pos3 td,main#app #d4 .pos3 th{padding-left:7px;padding-right:7px}}
+/* pagos de casa por etapas */
+.etg{display:grid;gap:12px}.etg>div{border:1px solid var(--line);border-radius:12px;padding:11px 14px}.etg small{color:var(--mut);display:block}main#app .etg>div>b:not(svg *){display:block;font-size:var(--t3)!important;font-weight:600;margin:1px 0 6px}
+.etg .scl{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid #f1f0f4;color:var(--mut)}.etg .scl u{text-decoration:none;color:var(--ink);white-space:nowrap}main#app .pyw td:first-child small{display:block;color:var(--mut);padding-left:17px}
+/* producto con ficha en Morningstar */
+main#app a.msl{text-decoration:none;color:inherit}main#app a.msl .pnn::after{content:"\2197";font-size:11px;color:#a7a3ae;margin-left:5px}main#app a.msl:hover .pnn{color:var(--brand);text-decoration:underline;text-underline-offset:3px}main#app a.msl:hover .pnn::after{color:var(--brand)}

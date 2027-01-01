@@ -18,7 +18,7 @@ window.PlanVivienda = function (U, PY) {
 
   function escList() {
     var E = store("plan_esc27", null);
-    if (!E || !E.length) E = [{ n: "Padres y banco", cb: 150000, tae: 3, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3, pl: 30, cf: 0, pf: 5 }, { n: "Padres a 10 años", cb: 200000, tae: 3, pl: 25, cf: 50000, pf: 10 }];
+    if (!E || !E.length) E = [{ n: "Padres y banco", cb: 150000, tae: 3.65, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3.65, pl: 30, cf: 0, pf: 5 }, { n: "Padres a 10 años", cb: 200000, tae: 3.65, pl: 25, cf: 50000, pf: 10 }];
     return E;
   }
 

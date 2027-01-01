@@ -1,7 +1,7 @@
 /* Decisiones publicadas. hip: vivienda (importes, TAE, plazos; ent y fin = meses desde enero de 2027). sup: supuestos de 2027. opciones: hipotecas guardadas.
    obj: objetivos del semáforo. ruta: patrimonio previsto a fin de cada mes desde dic 2026, fijo durante el año. Lo genera herramientas/guardar_decisiones.py */
 window.DECISIONES = {
- "v": 3,
+ "v": 4,
  "hip": {
   "cap": 125000,
   "tae": 3.65,
@@ -49,7 +49,7 @@ window.DECISIONES = {
   {
    "n": "Padres y banco",
    "cb": 150000,
-   "tae": 3,
+   "tae": 3.65,
    "pl": 25,
    "cf": 100000,
    "pf": 5
@@ -57,7 +57,7 @@ window.DECISIONES = {
   {
    "n": "Solo banco",
    "cb": 250000,
-   "tae": 3,
+   "tae": 3.65,
    "pl": 30,
    "cf": 0,
    "pf": 5
@@ -65,7 +65,7 @@ window.DECISIONES = {
   {
    "n": "Padres a 10 años",
    "cb": 200000,
-   "tae": 3,
+   "tae": 3.65,
    "pl": 25,
    "cf": 50000,
    "pf": 10
