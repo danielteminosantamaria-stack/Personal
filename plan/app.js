@@ -79,7 +79,7 @@
     var mm = /^m(\d{1,2})$/.exec(sub || "");
     if (mm && +mm[1] >= 1 && +mm[1] <= 12) { resumenMes(+mm[1] - 1); return; }
     var c = SM.cer, ing = sum(SM.ing.slice(0, c)) / c, gas = sum(SM.gas.slice(0, c)) / c, ah = ing - gas, tasa = ing ? ah / ing * 100 : 0;
-    app.innerHTML = "<h1>2026</h1><p class=\"sub\">Meses cerrados: " + c + " de 2026. " + esc(D.fuente) + "</p>" + PM.tabs(SM, -1) +
+    app.innerHTML = "<h1>2026</h1>" + PM.tabs(SM, -1) +
       '<div class="kpis">' + kpi("Ingresos medios al mes", eur(ing)) + kpi("Gastos medios al mes", eur(gas)) + kpi("Ahorro medio al mes", eur(ah), ah >= 0 ? "pos" : "neg") + kpi("Tasa de ahorro", pc(tasa), tasa >= 0 ? "pos" : "neg") + "</div>";
     PM.general(app, SM);
     if (PN) PN.toc(app);
@@ -94,7 +94,7 @@
     if (i >= 0 && i < 12) { app.innerHTML = crumb + PM.tabs(V, i) + '<div id="mhost"></div>'; var mh = document.getElementById("mhost"); if (i < V.ult) PM.mes(mh, S27, i); else P27.mes(mh, SM, S27, i); }
     else if (sub === "total") { app.innerHTML = crumb + PM.tabs(V, -2) + '<div id="phost"></div><div id="thost"></div>'; P27.total(document.getElementById("phost"), SM, S27); if (full) PY.total(document.getElementById("thost"), S27); }
     else if (sub === "resumen") {
-      app.innerHTML = '<h1>2027</h1><p class="sub">' + (S27 ? "Meses cerrados: " + S27.cer + " de 2027. " + esc(D.fuente) : "Todavía no hay meses cerrados: ves lo previsto. Se irá rellenando con los datos de cada mes.") + "</p>" + PM.tabs(V, -1) + '<div id="phost"></div>';
+      app.innerHTML = '<h1>2027</h1>' + (S27 ? "" : '<p class="sub">Todavía no hay meses cerrados: ves lo previsto. Se irá rellenando con los datos de cada mes.</p>') + PM.tabs(V, -1) + '<div id="phost"></div>';
       P27.resumen(document.getElementById("phost"), SM, S27); if (full) PM.general(app, S27);
     } else { PY.page(app, sub, SM); var ph = app.querySelector(".phead"); ph.insertAdjacentHTML("afterend", PM.tabs(V, -3)); }
     if (PM.charts.tipOn) PM.charts.tipOn();
