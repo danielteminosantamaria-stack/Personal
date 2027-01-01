@@ -82,7 +82,7 @@ window.PlanMeses = function (U) {
   // ---------- componentes gráficos ----------
   function vbar(cats, series, o) {
     o = o || {};
-    var W = o.w || CWID(), H = o.w ? (o.h || 260) : CHH(o.h || 260), pl = 44, pr = 8, pt = 16, pb = 28, all = [], i, j, tot = [];
+    var W = o.w === 1000 ? ANCHO(1) : o.w || CWID(), H = o.w ? (o.h || 260) : CHH(o.h || 260), pl = 44, pr = 8, pt = 16, pb = 28, all = [], i, j, tot = [];
     if (o.stack) { for (i = 0; i < cats.length; i++) tot.push(sum(series.map(function (s) { return s.v[i]; }))); all = tot.concat([0]); }
     else series.forEach(function (s) { all = all.concat(s.v); });
     var tk = nice(Math.min.apply(null, all.concat([0])), Math.max.apply(null, all.concat([0])), 4), lo = tk[0], hi = tk[tk.length - 1];
@@ -113,8 +113,10 @@ window.PlanMeses = function (U) {
     return '<svg class="ch' + (o.w ? " wide" : "") + '" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(o.aria || "Gráfico de barras") + '">' + g + bars + lbl + "</svg>";
   }
 
-  function CWID() { var a = document.getElementById("app"); return a && !a.classList.contains("mgrid") ? 1000 : 700; }
-  function CHH(h) { return CWID() > 700 ? Math.round(h * 0.6) : h; }
+  /* ancho real en píxeles (media página o entera) y alto fijo: así los gráficos no crecen con la pantalla */
+  function ANCHO(f) { var a = document.getElementById("app"), w = (a ? a.clientWidth : 1200) - 64; return Math.max(400, Math.round(w * f - 56)); }
+  function CWID() { var a = document.getElementById("app"); return ANCHO(a && !a.classList.contains("mgrid") ? 1 : 0.5); }
+  function CHH() { return 176; }
   function lines(labels, series, o) {
     o = o || {};
     var W = o.w || CWID(), H = o.w ? 260 : CHH(260), pl = 48, pr = 14, pt = 14, pb = 28, all = [], n = labels.length;
@@ -182,7 +184,7 @@ window.PlanMeses = function (U) {
   }
 
   function waterfall(S, m) {
-    var steps = [{ n: "Ingresos", v: S.ing[m], t: "tot", c: C_ING }], run = S.ing[m], W = 700, H = 280, pl = 44, pr = 8, pt = 16, pb = 44;
+    var steps = [{ n: "Ingresos", v: S.ing[m], t: "tot", c: C_ING }], run = S.ing[m], W = CWID(), H = 194, pl = 44, pr = 8, pt = 16, pb = 44;
     S.grupos.forEach(function (g, gi) { if (S.gt[gi][m] > 0) steps.push({ n: g, v: -S.gt[gi][m], c: CAT[gi % 8] }); });
     steps.push({ n: S.ah[m] >= 0 ? "Ahorro" : "Déficit", v: S.ah[m], t: "tot", c: S.ah[m] >= 0 ? C_POS : C_NEG });
     var lv = [0, S.ing[m]], pos = 0, i;

@@ -7,7 +7,7 @@
     if (T.length < 3) return;
     T.forEach(function (x) { x.style.display = ""; });
     var R = T.map(function (x) { return x.getBoundingClientRect(); }); fin = R[T.length - 1].left;
-    for (i = 0; i < T.length; i++) { if (i && i < T.length - 1 && (R[i].left < prev + 8 || R[i].right > fin - 8)) T[i].style.display = "none"; else prev = R[i].right; }
+    for (i = 0; i < T.length; i++) { if (i && i < T.length - 1 && (R[i].left < prev + 3 || R[i].right > fin - 3)) T[i].style.display = "none"; else prev = R[i].right; }
   }
   function ajusta() {
     Array.prototype.forEach.call(app.querySelectorAll("svg[viewBox]"), function (s) {
