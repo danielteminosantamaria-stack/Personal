@@ -1,0 +1,84 @@
+/* Decisiones publicadas. hip: vivienda (importes, TAE, plazos; ent y fin = meses desde enero de 2027). sup: supuestos de 2027. opciones: hipotecas guardadas.
+   obj: objetivos del semáforo. ruta: patrimonio previsto a fin de cada mes desde dic 2026, fijo durante el año. Lo genera herramientas/guardar_decisiones.py */
+window.DECISIONES = {
+ "v": 1,
+ "hip": {
+  "cap": 75000,
+  "tae": 3.65,
+  "plazo": 30,
+  "capA": 75000,
+  "plazoA": 8,
+  "ent": 14,
+  "fin": 18,
+  "xt": 0,
+  "ig": 0,
+  "vr": 0,
+  "rent": 0
+ },
+ "sup": {
+  "s1": 5000,
+  "s2": 2300,
+  "ex": 3000,
+  "ot": 1500,
+  "eme": 300,
+  "mens": 2337.5,
+  "mm": 11,
+  "alq": 820,
+  "alqpc": 0,
+  "infl": 2.5,
+  "o": {}
+ },
+ "opciones": [
+  {
+   "n": "Padres 75.000 € en 8 años",
+   "cb": 75000,
+   "tae": 3.65,
+   "pl": 30,
+   "cf": 75000,
+   "pf": 8
+  },
+  {
+   "n": "Padres y banco",
+   "cb": 150000,
+   "tae": 3,
+   "pl": 25,
+   "cf": 100000,
+   "pf": 5
+  },
+  {
+   "n": "Solo banco",
+   "cb": 250000,
+   "tae": 3,
+   "pl": 30,
+   "cf": 0,
+   "pf": 5
+  },
+  {
+   "n": "Padres a 10 años",
+   "cb": 200000,
+   "tae": 3,
+   "pl": 25,
+   "cf": 50000,
+   "pf": 10
+  }
+ ],
+ "obj": {
+  "colchon": 6
+ },
+ "f": "1/1/2027",
+ "ruta": [
+  125482,
+  126867,
+  129888,
+  131586,
+  133903,
+  135005,
+  137981,
+  141155,
+  142234,
+  144378,
+  146257,
+  147926,
+  151927
+ ]
+};

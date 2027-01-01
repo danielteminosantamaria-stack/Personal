@@ -9,10 +9,10 @@ body,button,input,select,textarea,svg text{font-family:Inter,"Segoe UI",system-u
 main#app{font-size:var(--t5);line-height:1.5;font-variant-numeric:tabular-nums}
 main#app :not(svg):not(svg *){font-size:inherit!important}
 main#app h1:not(svg *){font-size:var(--t1)!important}
-main#app .kpi>b:not(svg *),main#app .scc>b:not(svg *),main#app .pres b:not(svg *),main#app .herokpi b:not(svg *){font-size:var(--t2)!important;line-height:1.25}
+main#app .kpi>b:not(svg *),main#app .pk>b:not(svg *),main#app .scc>b:not(svg *),main#app .pres b:not(svg *),main#app .herokpi b:not(svg *){font-size:var(--t2)!important;line-height:1.25}
 main#app h2:not(svg *){font-size:var(--t3)!important}
 main#app h3:not(svg *),main#app .mtabs a:not(svg *){font-size:var(--t4)!important}
-main#app small:not(svg *),main#app .small:not(svg *),main#app .cn:not(svg *),main#app thead th:not(svg *),main#app .leg:not(svg *),main#app label:not(svg *),main#app .kpi em:not(svg *),main#app .kpi>span:not(svg *),main#app .scc em:not(svg *),main#app .scc>span:not(svg *),main#app .pres em:not(svg *),main#app .pg0:not(svg *),main#app .foot:not(svg *),main#app .muted.small:not(svg *),main#app .pill:not(svg *),main#app .badge:not(svg *),main#app .tag:not(svg *),main#app .fchip:not(svg *){font-size:var(--t6)!important}
+main#app small:not(svg *),main#app .small:not(svg *),main#app .cn:not(svg *),main#app thead th:not(svg *),main#app .leg:not(svg *),main#app label:not(svg *),main#app .kpi em:not(svg *),main#app .pk em:not(svg *),main#app .pe:not(svg *),main#app .kpi>span:not(svg *),main#app .scc em:not(svg *),main#app .scc>span:not(svg *),main#app .pres em:not(svg *),main#app .pg0:not(svg *),main#app .foot:not(svg *),main#app .muted.small:not(svg *),main#app .pill:not(svg *),main#app .badge:not(svg *),main#app .tag:not(svg *),main#app .fchip:not(svg *){font-size:var(--t6)!important}
 main#app .gl:not(svg *){font-size:11px!important}
 main#app svg text{font-size:calc(12px*var(--k,1))!important}
 header.site nav a{font-size:var(--t5)}header.site .ngt{font-size:var(--t6)}header.site .brand{font-size:var(--t4)}

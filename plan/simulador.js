@@ -43,7 +43,7 @@ window.PlanVivienda = function (U, PY) {
     return r;
   }
   function calc(host) {
-    var P = PY.loadP(), H = PY.loadH(), M0 = PY.model(S), D = { ing: M0.ing0, vida: M0.R.vida}, CART = M0.cart0, PLAN = P.cart + P.eme;
+    var P = PY.loadP(), H = PY.loadH(), M0 = PY.model(S), D = { ing: M0.ing0, vida: M0.R.vida}, FO = PY.fondo(S), CART = FO.disp, PLAN = P.cart + P.eme;
     var V = store("plan_viv", { g: "cuota", p: "cuota" });
     NEED = PY.needH(H);
     /* los tres orígenes del dinero suman siempre lo que cuesta la escritura */
@@ -55,7 +55,7 @@ window.PlanVivienda = function (U, PY) {
       '<p class="muted small vh" id="v-need"></p><div class="ybar" id="v-bar"></div>' +
       '<h3><i class="sw" style="background:' + C_B + '"></i>Hipoteca del banco</h3>' + ctrl("cap", "Importe", 0, 287000, 1000, "€") + ctrl("tae", "TAE", 1, 7, 0.05, "%") + ctrl("pl", "Plazo", 5, 35, 1, "años") +
       '<h3><i class="sw" style="background:' + C_G + '"></i>Ayuda de tus padres, sin intereses</h3>' + ctrl("capA", "Importe", 0, 200000, 1000, "€") + ctrl("plA", "La devuelves en", 1, 20, 1, "años") +
-      '<h3><i class="sw" style="background:' + C_A + '"></i>Tu cartera</h3>' + ctrl("uc", "Importe", 0, 125000, 1000, "€") +
+      '<h3><i class="sw" style="background:' + C_A + '"></i>Tu cartera</h3>' + ctrl("uc", "Importe", 0, Math.ceil(CART / 1000) * 1000, 1000, "€") +
       '<p class="muted small cn">Si tus padres ponen más, baja la hipoteca. Si cambias la hipoteca, cambia lo que sale de tu cartera, y al revés.</p>' +
       '<details class="how"><summary>Fechas y otros gastos</summary><div class="form sm">' + selMes("h-ent", "Entrega y firma", H.ent, 24) + selMes("h-fin", "Último mes de alquiler", H.fin, 24) + field("h-xt", "Cambios pactados, muebles y otros (€)", +H.xt || 0) + "</div></details></div>" +
       '<div class="card"><div class="chead"><h2>Lo que te cuesta la casa en total</h2></div><div id="v-tot"></div></div></div>' +
@@ -111,11 +111,12 @@ window.PlanVivienda = function (U, PY) {
       var h7 = D.ing - D.vida - P.mens - P.alq, qn = P.mm - 1 - e;
       if (P.mm > 0 && h7 < PLAN) A.push([h7 < 0 ? 0 : 1, "Hasta " + lab(P.mm - 1) + " quedan " + eur(h7) + " al mes para invertir: tu plan de " + eur(PLAN) + " se pasa en " + eur(PLAN - h7) + "."]);
       if (qn > 0) A.push([1, "Si firmas en " + lab(e) + ", quedan " + qn + " cuotas de obra sin pagar y hay que adelantarlas: " + eur(qn * P.mens) + " más en la escritura, que no están en el reparto."]);
-      if (R.uc > CART) A.push([0, "Tendrías que sacar " + eur(R.uc) + " y tu cartera es de " + eur(CART) + ": faltan " + eur(R.uc - CART) + "."]);
+      FO = PY.fondo(S); CART = FO.disp;
+      if (R.uc > CART) A.push([0, "No llegas: necesitas " + eur(R.uc) + " de tu cartera y en " + lab(e) + " tendrías " + eur(CART) + " disponibles (" + eur(FO.hoy) + " que puedes vender hoy, sin Cardumen, más " + eur(FO.ahorro) + " que ahorrarías hasta entonces). Faltan " + eur(R.uc - CART) + "."]);
       if (R.pct > 35) A.push([R.pct > 40 ? 0 : 1, "Hipoteca y padres son el " + pc(R.pct, 1) + " de tus ingresos. Los bancos suelen pedir menos del 35 %."]);
       if (R.inv < PLAN) A.push([R.inv < 0 ? 0 : 1, "Con la casa, quedan " + eur(R.inv) + " al mes para invertir, " + eur(PLAN - R.inv) + " menos que tu plan de " + eur(PLAN) + (hayA && R.inv2 > R.inv ? ". Al terminar con tus padres serían " + eur(R.inv2) : "") + "."]);
       if (s1 < 0) A.push([s1 < -500 ? 0 : 1, "Con un solo sueldo faltarían " + eur(-s1) + " al mes" + (R.uc < CART ? "; tu cartera tras la escritura los cubriría " + Math.floor((CART - R.uc) / -s1) + " meses" : "") + "."]);
-      if (R.uc <= CART && CART - R.uc < col) A.push([1, "Tras la escritura la cartera se queda en " + eur(CART - R.uc) + ", menos de seis meses de gastos (" + eur(col) + ")."]);
+      if (R.uc <= CART && CART - R.uc < col) A.push([1, "Tras la escritura te quedan " + eur(CART - R.uc) + " disponibles, menos de seis meses de gastos (" + eur(col) + ")."]);
       $("v-fas").innerHTML += A.length ? '<ul class="ins va">' + A.map(function (x) { return "<li>" + dot(x[0]) + x[1] + "</li>"; }).join("") + "</ul>" : '<p class="cn">' + dot(2) + "Con estos números el plan aguanta: cuota por debajo del 35 %, colchón suficiente y sin bajar tu inversión.</p>";
       $("v-fas").innerHTML += '<p class="muted small cn">Medias al mes con tus ingresos previstos de ' + eur(D.ing) + " y una vida diaria de " + eur(D.vida) + ", sin subidas.</p>";
 

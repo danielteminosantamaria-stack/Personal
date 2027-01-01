@@ -1,6 +1,6 @@
 (function () {
   "use strict";
-  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null, PN = null, PH = null, PT = null, PY = null, S27 = null, P27 = null, AN = null, VV = null;
+  var app = document.getElementById("app"), D = null, PM = null, SM = null, PP = null, PN = null, PH = null, PT = null, PY = null, S27 = null, P27 = null, AN = null, VV = null, DEC = null, PX = null;
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function grp(t) { return t.replace(/\B(?=(\d{3})+(?!\d))/g, "."); }
   function eur(v, d) { var t = Math.abs(v).toFixed(d || 0).split("."); return (v < 0 && +Math.abs(v).toFixed(d || 0) ? "-" : "") + grp(t[0]) + (t[1] ? "," + t[1] : "") + " €"; }
@@ -8,7 +8,7 @@
   function sum(a) { return a.reduce(function (x, y) { return x + y; }, 0); }
   function kpi(l, v, c) { return '<div class="kpi"><small>' + l + '</small><b class="' + (c || "") + '">' + v + "</b></div>"; }
   function store(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
-  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (DEC) { DEC.mira(); } }
   function prog(l, v, mx, col, right, go) { var p = mx ? Math.max(0, Math.min(100, v / mx * 100)) : 0; return '<div class="prg"' + (go ? ' data-go="' + go + '" tabindex="0"' : "") + '><div class="pt"><span>' + l + "</span><em>" + right + '</em></div><div class="t"><span style="width:' + p.toFixed(1) + "%;background:" + col + '"></span></div></div>'; }
 
   function pmInit() {
@@ -23,6 +23,7 @@
     if (!PY && window.PlanProyeccion) PY = window.PlanProyeccion(U());
     if (!P27 && PY && window.PlanPanel27) P27 = window.PlanPanel27(U(), PY);
     if (!AN && PY && window.PlanAnos) AN = window.PlanAnos(U(), PY);
+    if (!PX && PY && PT && SM && window.PlanPanel && DEC) { var u2 = U(); u2.S27 = S27; PX = window.PlanPanel(u2, PY, PT, DEC); }
     if (!VV && PY && window.PlanVivienda) VV = window.PlanVivienda(U(), PY);
   }
   function sinDatos(t) { app.innerHTML = '<div class="card"><p style="margin:0">' + t + "</p></div>"; }
@@ -101,15 +102,17 @@
   }
   function anosPage(sub) { pmInit(); if (AN && SM) AN.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección por años."); }
   function patrimonioPage(sub) { pmInit(); if (PT) PT.page(app, sub); else sinDatos("No se ha podido cargar la página de patrimonio."); }
+  function panelPage() { pmInit(); if (PX) PX.page(app); else location.replace("#/resumen"); }
+  window.PLAN_API = function () { pmInit(); return { X: PX, S: SM, S27: S27, PT: PT, PY: PY, eur: eur, pc: pc, sum: sum, DEC: DEC }; };
   function futuroPage(sub) { pmInit(); if (PH) PH.page(app, sub, {}); else sinDatos("No se ha podido cargar la página de futuro."); }
 
   function route() {
     if (!D) return;
-    if (!(location.hash || "").replace(/^#\/?/, "")) { location.replace("#/resumen"); return; }
+    if (!(location.hash || "").replace(/^#\/?/, "")) { location.replace("#/panel"); return; }
     var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "", viv = h === "patrimonio" && (parts[1] === "vivienda" || parts[1] === "decidir");
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
     app.classList.toggle("mgrid", h === "resumen" || (h === "proyeccion" && /^(resumen|m\d+)$/.test(parts[1] || "")) || h === "anos" || (h === "patrimonio" && !viv));
-    ({ resumen: resumen, vivienda: viviendaPage, proyeccion: proyeccionPage, anos: anosPage, patrimonio: patrimonioPage,
+    ({ panel: panelPage, resumen: resumen, vivienda: viviendaPage, proyeccion: proyeccionPage, anos: anosPage, patrimonio: patrimonioPage,
       jubilacion: function () { location.replace("#/"); }, herramientas: function () { location.replace("#/"); }, futuro: function () { location.replace("#/"); }, cartera: function () { location.replace("#/patrimonio"); } }[h] || function () { location.replace("#/resumen"); })(parts[1]);
     if (h === "resumen" || (h === "patrimonio" && !viv && parts[1] !== "futuro" && parts[1] !== "cartera") || (h === "proyeccion" && S27 && ((parts[1] === "total" && S27.cer > 0) || (/^m\d+$/.test(parts[1] || "") && +parts[1].slice(1) <= S27.ult)))) { var w = null; Array.prototype.forEach.call(app.children, function (e) { if (e.tagName === "DIV" && !e.className) w = e; }); while (w && w.children.length === 1 && w.firstElementChild.tagName === "DIV" && !w.firstElementChild.className) w = w.firstElementChild; if (w && w.tagName === "DIV" && !w.className) w.classList.add("mcols"); }
     window.scrollTo(0, 0);
@@ -128,5 +131,6 @@
   if (window.CARTERA && window.FONDOS) window.CARTERA.pos.forEach(function (p) { var x = window.FONDOS.r[p.n]; if (!x) return; if (x.r3 != null) p.r3 = x.r3; if (x.r5 != null) p.r5 = x.r5; });
   D = window.FIN; D.mes = window.PLAN_MES || null;
   if (D.mes) D.fuente = "Drive, hoja Finanzas mensuales (Cash Flow Summary, presupuesto mensual y categorías)";
+  DEC = window.DECISIONES && window.PlanDecisiones ? window.PlanDecisiones(store, save, route) : null;
   start();
 })();

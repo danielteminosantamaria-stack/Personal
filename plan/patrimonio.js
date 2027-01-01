@@ -175,22 +175,6 @@ window.PlanPatrimonio = function (U) {
     var rvA = 0; C.plan.forEach(function (x) { if (x.k === "rv") rvA += x.v; });
     var CLS = [["Va a renta variable", rvA, "#2a5ca8"], ["Va a monetario (incluye emergencia)", apBase - rvA, "#1f7a4d"]];
     function rfmt(r) { return r != null ? pc(r) : "n.d."; }
-    /* Aportaciones de cada mes, calculadas comparando los informes de Renta 4 (datos.aportes.js) */
-    function aportesMes() {
-      var F = (window.APORTES || []).slice().sort(function (a, b) { return a.m < b.m ? -1 : 1; }), out = {};
-      F.forEach(function (f, i) {
-        if (!i) return; var a = F[i - 1], p = {}, inv = 0;
-        Object.keys(a.u).concat(Object.keys(f.u)).forEach(function (n) {
-          if (p[n] != null) return; var x = a.u[n], y = f.u[n], v;
-          if ((a.c && a.c[n] != null) || (f.c && f.c[n] != null)) v = ((f.c || {})[n] || 0) - ((a.c || {})[n] || 0);
-          else { var du = (y ? y[0] : 0) - (x ? x[0] : 0); v = Math.abs(du) < 1e-6 ? 0 : du * (x && y ? (x[1] + y[1]) / 2 : (y || x)[1]); }
-          p[n] = v; inv += v;
-        });
-        var q = a.m.split("-"), r = f.m.split("-"), nm = (+r[0] - +q[0]) * 12 + (+r[1] - +q[1]);
-        out[f.m] = { inv: inv, sal: f.s - a.s, tot: inv + f.s - a.s, p: p, nm: nm, f: f.f, desde: a.f };
-      });
-      return { F: F, m: out };
-    }
     function seguimiento() {
       var el = document.getElementById("seg-b"); if (!el) return;
       var A = aportesMes(), F = A.F, ult = F.length ? F[F.length - 1] : null, Y = Math.max(2027, ult ? +ult.m.slice(0, 4) : 2027);
@@ -300,10 +284,27 @@ window.PlanPatrimonio = function (U) {
     return '<svg class="gx" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(aria) + '">' + g + "</svg>";
   }
 
+    /* Aportaciones de cada mes, calculadas comparando los informes de Renta 4 (datos.aportes.js) */
+    function aportesMes() {
+      var F = (window.APORTES || []).slice().sort(function (a, b) { return a.m < b.m ? -1 : 1; }), out = {};
+      F.forEach(function (f, i) {
+        if (!i) return; var a = F[i - 1], p = {}, inv = 0;
+        Object.keys(a.u).concat(Object.keys(f.u)).forEach(function (n) {
+          if (p[n] != null) return; var x = a.u[n], y = f.u[n], v;
+          if ((a.c && a.c[n] != null) || (f.c && f.c[n] != null)) v = ((f.c || {})[n] || 0) - ((a.c || {})[n] || 0);
+          else { var du = (y ? y[0] : 0) - (x ? x[0] : 0); v = Math.abs(du) < 1e-6 ? 0 : du * (x && y ? (x[1] + y[1]) / 2 : (y || x)[1]); }
+          p[n] = v; inv += v;
+        });
+        var q = a.m.split("-"), r = f.m.split("-"), nm = (+r[0] - +q[0]) * 12 + (+r[1] - +q[1]);
+        out[f.m] = { inv: inv, sal: f.s - a.s, tot: inv + f.s - a.s, p: p, nm: nm, f: f.f, desde: a.f };
+      });
+      return { F: F, m: out };
+    }
+
   /* ------------------------------------------------------------------ PROYECCIONES: un solo cálculo, con la opción de vivienda elegida arriba */
   function proyecciones(h, solo) {
     var PYm = U.py && U.py(), S = U.S;
-    if (!PYm || !PYm.model || !S) { h.innerHTML = '<div class="card"><p style="margin:0">Faltan los datos mensuales para proyectar.</p></div>'; return; }
+    if (!PYm || !PYm.model || !S) { if (!h) return null; h.innerHTML = '<div class="card"><p style="margin:0">Faltan los datos mensuales para proyectar.</p></div>'; return; }
     var DEF = [{ n: "Padres y banco", cb: 150000, tae: 3, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3, pl: 30, cf: 0, pf: 5 }, { n: "Padres a 10 años", cb: 200000, tae: 3, pl: 25, cf: 50000, pf: 10 }];
     var L = store("plan_esc27", null); if (!L || !L.length) L = DEF;
     var H0 = PYm.loadH(), MN = PYm.MN, T0 = PYm.t0(), OFF = T0 % 12, Y0 = 2027 + (T0 - OFF) / 12, NM = (Y0 - 2027) * 12 + 120, ap0 = PLAN.rv + PLAN.rf + PLAN.ef, OC = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#6a4ce2"];
@@ -331,7 +332,7 @@ window.PlanPatrimonio = function (U) {
     /* cartera: cada producto con su rentabilidad; la entrada de la casa sale primero del efectivo y el monetario */
     function simula(i, sc, ap, ok) {
       ok = ok || { lim: P.lim, casa: 1 };
-      var M = casa(i), ef = 0, z = [], k, y, cart = [], pat = [], libre = 0, Y = [], ent = M.H.ent;
+      var M = casa(i), ef = 0, z = [], k, y, cart = [], pat = [], libre = 0, falta = 0, Y = [], ent = M.H.ent;
       POS.forEach(function (p) { if (p.k === "ef") ef += val(p); else z.push({ n: p.n, k: p.k, b: val(p), r: p.k === "cr" ? 0 : tasaP(p, sc), w: 0, ap: 0 }); });
       z.push({ n: "Efectivo", k: "ef", b: ef, r: 0, w: 0, ap: 0 });
       C.plan.forEach(function (x) { z.forEach(function (q) { if (x.p ? q.n === x.p : q.k === "ef" && x.k === "ef") q.w += x.v / ap0; }); });
@@ -347,12 +348,12 @@ window.PlanPatrimonio = function (U) {
           var o = ms[k - k0];
           z.forEach(function (q) { q.b = q.b * (1 + q.g) + real * q.w; q.ap += real * q.w; });
           libre += o.ahorro - real;
-          if (ok.casa && y * 12 + k === ent) { var f = saca(M.uc, function (q) { return q.k === "ef"; }); f = saca(f, function (q) { return q.k === "rf"; }); f = saca(f, function (q) { return q.k === "rv"; }); r.uso = M.uc - f; libre += M.H.cap + M.H.capA + r.uso - M.need; }
+          if (ok.casa && y * 12 + k === ent) { var f = saca(M.uc, function (q) { return q.k === "ef"; }); f = saca(f, function (q) { return q.k === "rf"; }); f = saca(f, function (q) { return q.k === "rv"; }); r.uso = M.uc - f; falta = Math.max(0, f - libre); libre += M.H.cap + M.H.capA + r.uso - M.need; }
           cart.push(tot()); pat.push(tot() + libre);
         }
         r.z = z.map(function (q) { return q.b; }); r.c1 = tot(); r.libre = libre; r.pat = pat[pat.length - 1]; r.deuda = ms[nm - 1].deuda; r.rend = r.c1 - r.c0 - real * nm + r.uso; Y.push(r);
       }
-      return { M: M, cart: cart, pat: pat, Y: Y, z: z, ini: ini0 };
+      return { M: M, cart: cart, pat: pat, Y: Y, z: z, ini: ini0, falta: falta };
     }
     function tasaMedia(sc, key) { var a = 0, b = 0; if (key === "c") C.plan.forEach(function (x) { var q = null; POS.forEach(function (p) { if (p.n === x.p) q = p; }); b += x.v; a += x.v * (q ? tasaP(q, sc) : 0); }); else POS.forEach(function (p) { var v = val(p); b += v; if (p.k !== "cr" && p.k !== "ef") a += v * tasaP(p, sc); }); return b ? a / b : 0; }
     function med(R, a) { var y = R.Y.slice(0, a); return sum(y.map(function (r) { return r.ap * r.n; })) / sum(y.map(function (r) { return r.n; })); }
@@ -406,6 +407,7 @@ window.PlanPatrimonio = function (U) {
       h.onclick = function (ev) { var t = ev.target.closest && ev.target.closest("[data-p]"); if (!t || !h.contains(t)) return; var k = t.getAttribute("data-p"), x = t.getAttribute("data-v"); Q[k] = k === "sc" ? x : +x; save("plan_pcart", Q); medio(); };
       h.onchange = function (ev) { if (ev.target.id !== "pc-otra") return; var x = Math.round(+ev.target.value); Q.otra = x > 0 && x <= 50000 ? x : 0; save("plan_pcart", Q); medio(); };
     }
+    if (solo === "ruta") { var RR = simula(act, "b", ap0, { lim: 1, casa: 1 }), y0 = RR.Y[0], fz = { rv: 0, rf: 0, cr: 0, ef: 0 }; y0.z.forEach(function (b, j) { fz[RR.z[j].k] += b; }); fz.ef += y0.libre; fz.t = fz.rv + fz.rf + fz.cr + fz.ef; return { pat: RR.pat.slice(0, ix(1) + 1).map(Math.round), fin: fz, anio: y0.y, falta: RR.falta }; }
     if (h._an) window.removeEventListener("plan-ancho", h._an);
     h._an = function () { if (!document.body.contains(h)) { window.removeEventListener("plan-ancho", h._an); return; } if (solo) medio(); else draw(); };
     window.addEventListener("plan-ancho", h._an);
@@ -419,7 +421,7 @@ window.PlanPatrimonio = function (U) {
         '<div class="ctl">' + seg("lim", "Aportación", [[1, "Lo que puedas pagar"], [0, "Siempre el plan"]], P.lim) + seg("ap", "Plan al mes", APS.map(function (v) { return [v, eur(v)]; }), P.ap) + "</div>" +
         '<div class="ctl">' + seg("anos", "Plazo", [[3, "3 años"], [5, "5 años"], [7, "7 años"], [10, "10 años"]], a) + seg("sc", "Rentabilidad", SC, P.sc) + "</div></div>";
       var m0 = med(R, a), corto = R.Y.slice(0, a).filter(function (r) { return r.cap < P.ap - 0.5; }).length;
-      var frase = "Con <b>" + esc(O.n) + "</b>, " + (R.M.H.ent < T0 ? "la escritura ya está hecha" : R.M.uc ? "sacas " + eur(R.M.uc) + " de la cartera en " + MN[R.M.H.ent % 12].toLowerCase() + " de " + (2027 + Math.floor(R.M.H.ent / 12)) + " para la escritura" : "no tocas la cartera en la escritura") + (corto ? " y en " + corto + " de " + a + " años tu capacidad no llega a los " + eur(P.ap) + " al mes. " + (P.lim ? "Aportarías " + eur(m0) + " al mes de media." : "Lo que falta sale de tu efectivo.") : " y tu capacidad cubre los " + eur(P.ap) + " al mes todos los años.") + " Escenario " + scn.toLowerCase() + ": " + tasaTxt(P.sc) + CERO + ".";
+      var frase = "Con <b>" + esc(O.n) + "</b>, " + (R.M.H.ent < T0 ? "la escritura ya está hecha" : R.M.uc ? "sacas " + eur(R.M.uc) + " de la cartera en " + MN[R.M.H.ent % 12].toLowerCase() + " de " + (2027 + Math.floor(R.M.H.ent / 12)) + " para la escritura" + (R.falta > 0.5 ? '. <b class="neg">Te faltarían ' + eur(R.falta) + "</b>, aun contando la rentabilidad: Cardumen no se puede vender" : "") : "no tocas la cartera en la escritura") + (corto ? " y en " + corto + " de " + a + " años tu capacidad no llega a los " + eur(P.ap) + " al mes. " + (P.lim ? "Aportarías " + eur(m0) + " al mes de media." : "Lo que falta sale de tu efectivo.") : " y tu capacidad cubre los " + eur(P.ap) + " al mes todos los años.") + " Escenario " + scn.toLowerCase() + ": " + tasaTxt(P.sc) + CERO + ".";
       if (P.v === "res") {
         var RS = SC.map(function (e) { return simula(io, e[0], P.ap); }), R00 = simula(io, "0", P.ap), base0 = dfl(R00.pat[ix(a)], a);
         function des(X) { var q = X.Y[a - 1]; return "Cartera " + eur(dfl(q.c1, a)) + " · ahorro sin invertir " + eur(dfl(q.libre, a)); }
@@ -471,5 +473,5 @@ window.PlanPatrimonio = function (U) {
     h.addEventListener("click", function (e) { var c = e.target.getAttribute && e.target.getAttribute("data-cr"); if (!c) return; var q = sty(); q.cr = c; save("plan_dash", q); go(); });
     go();
   }
-  return { page: page, total: function () { return tot(); }, gasto: gasto, byK: byK, plan: PLAN, fecha: FECHA };
+  return { page: page, aportes: aportesMes, ruta: function () { return proyecciones(null, "ruta"); }, total: function () { return tot(); }, gasto: gasto, byK: byK, plan: PLAN, fecha: FECHA };
 };
