@@ -265,7 +265,7 @@ window.PlanMeses = function (U) {
 
   // ---------- pestañas ----------
   function tabs(S, active) {
-    var h = '<div class="mtabs" role="tablist" aria-label="Meses">' + (AN27 ? '<a role="tab" href="#/proyeccion" class="' + (active === -3 ? "on" : "") + '" aria-selected="' + (active === -3) + '">Previsión</a>' : "") + '<a role="tab" href="#/' + RT + (AN27 ? "/resumen" : "") + '" class="' + (active === -1 ? "on" : "") + '" aria-selected="' + (active === -1) + '">Resumen</a><a role="tab" href="#/' + RT + '/total" class="' + (active === -2 ? "on" : "") + '" aria-selected="' + (active === -2) + '">Total año</a>';
+    var h = '<div class="mtabs" role="tablist" aria-label="Meses">' + (AN27 ? '<a role="tab" href="#/proyeccion" class="' + (active === -3 ? "on" : "") + '" aria-selected="' + (active === -3) + '">Previsión</a>' : "") + '<a role="tab" href="#/' + RT + (AN27 ? "/resumen" : "") + '" class="' + (active === -1 ? "on" : "") + '" aria-selected="' + (active === -1) + '">Resumen</a>';
     var names = S ? S.M.meses : ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"], i;
     for (i = 0; i < 12; i++) {
       var emp = S && i >= S.ult, inc = S && i >= S.cer && i < S.ult;
@@ -302,7 +302,7 @@ window.PlanMeses = function (U) {
       return vbar(meses, ser, { stack: true, go: true, aria: "Gasto por grupo y mes" }) + legend(ser.map(function (x) { return [x.n, x.c]; }));
     });
 
-    mount(more, "Mapa de calor por partida", [{ k: "m", def: "med", opts: [["med", "Frente a su media"], ["imp", "Por importe"]] }], function (s) { return heat(S, -1, s.m); }, "Cada celda es lo gastado en esa partida y mes. Pasa el cursor para ver el importe exacto.");
+    mount(more, "Partidas mes a mes", [{ k: "m", def: "med", opts: [["med", "Frente a su media"], ["imp", "Por importe"]] }], function (s) { return heat(S, -1, s.m); }, "En euros. En «Frente a su media», cuanto más intenso el color, más se aparta esa partida de su media mensual; se deja sin color si la diferencia es menor de 10 € o del 10 %.");
 
     if (S.hasP) generalExtra(host, S, more);
     var det = document.createElement("details"); det.className = "more"; det.innerHTML = "<summary>Más detalle: " + more.children.length + " gráficos más</summary>"; det.appendChild(more); host.appendChild(det);
@@ -401,7 +401,7 @@ window.PlanMeses = function (U) {
       if (s.v === "tabla") return '<div class="table-wrap"><table><thead><tr><th>Mes</th><th class="num">Presupuesto</th><th class="num">Real</th><th class="num">Desvío</th><th class="num">%</th></tr></thead><tbody>' + mb.map(function (mm, i) { return "<tr><td>" + M.nombres[i] + (i >= cer ? ' <span class="tag">incompleto</span>' : "") + '</td><td class="num">' + eur(bud[i]) + '</td><td class="num">' + eur(real[i]) + '</td><td class="num">' + dev(real[i], bud[i], upGood) + '</td><td class="num">' + devp(real[i], bud[i], upGood) + "</td></tr>"; }).join("") +
         "</tbody><tfoot><tr><th>Ene a " + M.meses[cer - 1].toLowerCase() + '</th><th class="num">' + eur(sum(bud.slice(0, cer))) + '</th><th class="num">' + eur(sum(real.slice(0, cer))) + '</th><th class="num">' + dev(sum(real.slice(0, cer)), sum(bud.slice(0, cer)), upGood) + '</th><th class="num">' + devp(sum(real.slice(0, cer)), sum(bud.slice(0, cer)), upGood) + "</th></tr></tfoot></table></div>";
       return vbar(mb, [{ n: "Presupuesto", c: C_MEDIA, v: bud.slice(0, nb) }, { n: nom, c: s.c === "ing" ? C_ING : s.c === "si" ? CAT[2] : C_GAS, v: real.slice(0, nb) }], { w: 1000, h: 170, aria: "Presupuesto frente a real por mes" }) + legend([["Presupuesto", C_MEDIA], [nom, s.c === "ing" ? C_ING : s.c === "si" ? CAT[2] : C_GAS]]);
-    }, "Los totales de la tabla cuentan los 12 meses.");
+    });
 
     var names = Object.keys(M.ahorro), cart = names[names.length - 1], emer = names[0];
     mount(more, "Ahorro e inversión", [{ k: "v", def: "apilado", opts: [["apilado", "Por mes"], ["acu", "Acumulado"]] }], function (s) {
@@ -450,7 +450,7 @@ window.PlanMeses = function (U) {
     host.insertAdjacentHTML("beforeend", '<div class="kpis">' +
       kp("Ingresos", eur(ing), "", delta(ing, prev != null ? S.ing[prev] : null, pn, true) + (prev != null ? '<br>' : "") + delta(ing, aI, "la media", true)) +
       kp("Gastos", eur(gas), "", delta(gas, prev != null ? S.gas[prev] : null, pn, false) + (prev != null ? '<br>' : "") + delta(gas, aG, "la media", false)) +
-      kp("Ahorro", eur(ah), ah >= 0 ? "pos" : "neg", "Media: " + eur(aA), "#/" + RT + "/total") +
+      kp("Ahorro", eur(ah), ah >= 0 ? "pos" : "neg", "Media: " + eur(aA), "#/" + RT + (AN27 ? "/resumen" : "")) +
       kp("Tasa de ahorro", ing ? pc(tasa) : "-", tasa >= 0 ? "pos" : "neg", "Media: " + pc(aT)) +
       (S.hasP ? kp("Ahorrado e invertido", eur(S.si[m]), "", "Presupuesto: " + eur(S.siP[m])) + kp("Saldo tras invertir", eur(S.left[m]), S.left[m] >= 0 ? "pos" : "neg", "Media: " + eur(S.avg(S.left))) : "") + "</div>");
 

@@ -65,7 +65,7 @@ window.PlanProyeccion = function (U) {
 
     // 3. bien y mal frente a presupuesto
     var rows = (S.pp || []).map(function (p) { var r = sum(p.v.slice(0, n)), b = sum(p.b.slice(0, n)); return { n: p.n, r: r, b: b, d: r - b }; }).filter(function (x) { return x.r + x.b > 0; });
-    var over = rows.filter(function (x) { return x.d > 25; }).sort(function (a, b) { return b.d - a.d; }).slice(0, 9), under = rows.filter(function (x) { return x.d < -25; }).sort(function (a, b) { return a.d - b.d; }).slice(0, 9);
+    var over = rows.filter(function (x) { return x.d > 25; }).sort(function (a, b) { return b.d - a.d; }), under = rows.filter(function (x) { return x.d < -25; }).sort(function (a, b) { return a.d - b.d; });
     var mxd = Math.max.apply(null, over.concat(under).map(function (x) { return Math.abs(x.d); }).concat([1]));
     function dlist(a, col, sg) { return a.map(function (x) { return hbRow(x.n, x.d, mxd, col, sg + eur(Math.abs(x.d)), x.n + "\nReal: " + eur(x.r) + "\nPresupuesto: " + eur(x.b)); }).join(""); }
     var sOver = sum(rows.filter(function (x) { return x.d > 0; }).map(function (x) { return x.d; })), sUnder = sum(rows.filter(function (x) { return x.d < 0; }).map(function (x) { return -x.d; }));

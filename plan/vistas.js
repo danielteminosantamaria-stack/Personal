@@ -2,8 +2,6 @@
 (function () {
   var busy = false, mo, t;
   var CORTO = { "Cómo va el mes": "El mes", "En qué se va el dinero": "En qué se va", "Ahorro e ingresos": "Ahorro e ingresos", "Este mes dentro del año": "En el año", "Análisis del año mes a mes": "Año mes a mes", "Presupuesto, ahorro y reparto": "Presupuesto y reparto" };
-  var TOTAL = [["Resumen", ["A dónde va cada euro", "De los ingresos a lo que queda", "Lectura sincera"]], ["Hábitos", ["Lo que haces mal", "Qué parte del gasto es fija", "Cómo termina cada mes"]], ["Inversión", ["Lo que has invertido"]], ["Partidas", ["Todas las partidas del año"]]];
-  function titulo(e) { var h = e.querySelector && e.querySelector("h2"); return h ? h.textContent.trim() : ""; }
   function pintar(host, secs, ancla) {
     var bar = document.createElement("div"); bar.className = "seg vs-bar"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Secciones");
     var cur = 0;
@@ -23,13 +21,6 @@
       var h = location.hash || ""; if (!/^#\/(resumen|proyeccion\/)/.test(h)) return;
       var app = document.getElementById("app"); if (!app) return;
       var host = app.querySelector(".mcols"), secs = [], kids, cur, first = null;
-      if (host && /\/total/.test(h)) {
-        if (host.querySelector(":scope > .vs-bar")) return; host.setAttribute("data-vs", "1");
-        kids = Array.prototype.slice.call(host.children);
-        TOTAL.forEach(function (t) { var els = kids.filter(function (e) { var x = titulo(e); return t[1].some(function (p) { return x.indexOf(p) === 0; }); }); if (els.length) { secs.push({ name: t[0], els: els }); if (!first) first = els[0]; } });
-        if (secs.length > 1) pintar(host, secs, first);
-        return;
-      }
       host = host || app; if (host.querySelector(":scope > .vs-bar")) return;
       kids = Array.prototype.slice.call(host.children);
       kids.forEach(function (e) {

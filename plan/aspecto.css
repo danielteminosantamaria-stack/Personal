@@ -46,3 +46,7 @@ main#app .mapa tbody tr:not(.gh) td:first-child{padding-left:26px}.mapa .hv{disp
 main#app .mapa tr.gh td{padding-top:14px;padding-bottom:5px;font-weight:600;border-bottom:1px solid #e7e6eb;text-align:center}main#app .mapa tr.gh td:first-child{text-align:left}main#app .mapa tr.gh td:nth-last-child(-n+2){text-align:right}
 main#app .mapa .cur{background:#f7f2f4}main#app .mapa thead .cur span{display:inline-block;background:#851a2e;color:#fff;border-radius:999px;padding:2px 11px}main#app .mapa tbody .cur .hv{font-weight:600}
 main#app .mapa tbody tr:hover td{background:#faf9fb}main#app .mapa tbody tr:hover td.cur{background:#f2eaed}
+/* resumen del año: tarjetas en dos columnas */
+.anu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:stretch;margin-top:14px}main#app .anu>.card{margin:0}.anu>.ancha{grid-column:1/-1}.anu .hb,.anu .dv{max-width:none}
+main#app .kpis.k5{grid-template-columns:repeat(5,minmax(0,1fr))}main#app .vs-bar{margin:16px 0 0}
+main#app td a{color:var(--ink);text-decoration:underline;text-decoration-color:#cfccd5;text-underline-offset:3px}main#app td a:hover{color:var(--brand)}

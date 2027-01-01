@@ -43,13 +43,13 @@
     }
     var emer = PH ? PH.metasList()[0] : null;
     h += '<div class="hero"><h1>Planificación <em>económica</em></h1><p>Tu situación real en un solo sitio: lo que ganas y gastas cada mes, lo que tienes, la vivienda y lo que viene.</p><div class="herokpi">' +
-      (T ? "<div data-go=\"#/patrimonio\" tabindex=\"0\"><small>Patrimonio</small><b>" + eur(T) + "</b></div>" : "") + (hasP ? "<div data-go=\"#/resumen/total\" tabindex=\"0\"><small>Ahorro medio al mes</small><b>" + eur(ah) + "</b></div><div data-go=\"#/resumen/total\" tabindex=\"0\"><small>Tasa de ahorro</small><b>" + pc(tasa) + "</b></div>" : "") +
+      (T ? "<div data-go=\"#/patrimonio\" tabindex=\"0\"><small>Patrimonio</small><b>" + eur(T) + "</b></div>" : "") + (hasP ? "<div data-go=\"#/resumen\" tabindex=\"0\"><small>Ahorro medio al mes</small><b>" + eur(ah) + "</b></div><div data-go=\"#/resumen\" tabindex=\"0\"><small>Tasa de ahorro</small><b>" + pc(tasa) + "</b></div>" : "") +
       (emer && PT.gasto() ? "<div data-go=\"#/patrimonio/aportaciones\" tabindex=\"0\"><small>Fondo de emergencia</small><b>" + (emer.actual / PT.gasto()).toFixed(1).replace(".", ",") + " meses</b></div>" : "") + "</div></div>";
     if (hasP) {
       h += '<h2 class="sec">Lo que destaca</h2><div class="insg">' +
-        (over ? ins("Mayor desvío del presupuesto", esc(over.n), "neg", "+" + eur(over.d) + " sobre lo presupuestado (" + eur(over.v) + " frente a " + eur(over.b) + ").", "#/resumen/total") : "") + "</div>";
+        (over ? ins("Mayor desvío del presupuesto", esc(over.n), "neg", "+" + eur(over.d) + " sobre lo presupuestado (" + eur(over.v) + " frente a " + eur(over.b) + ").", "#/resumen") : "") + "</div>";
       h += '<div class="grid2"><div class="card"><h2>Ingresos, gastos y ahorro</h2><div id="hch"></div></div><div class="card"><h2>Cómo va el año</h2>' +
-        prog("Ahorro e inversión", sc, Math.max(sc, sip), "var(--pos)", eur(sc) + " de " + eur(sip), "#/resumen/total") +
+        prog("Ahorro e inversión", sc, Math.max(sc, sip), "var(--pos)", eur(sc) + " de " + eur(sip), "#/resumen") +
         (emer ? prog("Fondo de emergencia (efectivo y monetario)", emer.actual, Math.max(emer.meta, emer.actual), "#14a38b", eur(emer.actual) + " de " + eur(emer.meta) + (emer.actual < emer.meta && emer.mes > 0 ? " · a " + eur(emer.mes) + " al mes, en " + Math.ceil((emer.meta - emer.actual) / emer.mes) + " meses" : emer.actual >= emer.meta ? " · cubierto" : ""), "#/patrimonio/aportaciones") : "") +
         (byK ? prog("Renta variable sobre el patrimonio", byK.rv, Math.max(T, 1), "var(--azul)", eur(byK.rv) + " (" + pc(byK.rv / T * 100, 0) + ")", "#/patrimonio") : "") + "</div></div>";
     }
@@ -73,17 +73,33 @@
     if (!SM) { host.innerHTML = '<div class="card"><p style="margin:0">Faltan los datos mensuales (<code>datos.mes.js</code>).</p></div>'; return; }
     PM.mes(host, SM, idx);
   }
+  /* Resumen del año: reúne lo que antes estaba en «Resumen» y «Total año», sin repetir. Cada sección: [nombre, [[título de la tarjeta, 1 si va a todo el ancho]]] */
+  var REAL = [["El año", [["Ingresos, gastos y ahorro"], ["De los ingresos a lo que queda, en el año"], ["A dónde va cada euro que entra (% de los ingresos)"], ["Lectura sincera"]]],
+    ["Gastos", [["Gastos por grupo y mes"], ["Qué parte del gasto es fija y cuál depende de ti"], ["Partidas mes a mes", 1]]],
+    ["Presupuesto", [["Presupuesto frente a real por mes", 1], ["Lo que haces mal: te pasas"], ["Lo que haces bien: te quedas corto"]]],
+    ["Ahorro e inversión", [["Ahorro e inversión"], ["Saldo tras ahorrar e invertir"], ["Ahorro acumulado del año"], ["Lo que has invertido frente a lo que te ha sobrado"]]]];
+  function tarjetas(cajas) { var m = {}; cajas.forEach(function (b) { Array.prototype.forEach.call(b.querySelectorAll(".card"), function (c) { var t = c.querySelector("h2"); if (t && !m[t.textContent.trim()]) m[t.textContent.trim()] = c; }); }); return m; }
+  function secciones(plan, m) {
+    plan.forEach(function (s) {
+      var L = s[1].filter(function (t) { return m[t[0]]; }), h, g; if (!L.length) return;
+      h = document.createElement("h2"); h.className = "sec"; h.textContent = s[0]; g = document.createElement("div"); g.className = "anu";
+      L.forEach(function (t) { m[t[0]].classList.toggle("ancha", !!t[1]); g.appendChild(m[t[0]]); }); app.appendChild(h); app.appendChild(g);
+    });
+  }
+  function anual(S, plan, dentro) {
+    var a = document.createElement("div"), b = document.createElement("div"), k, c = S.cer, n = S.ult, ah = sum(S.ing.slice(0, c)) - sum(S.gas.slice(0, c));
+    PM.general(a, S); if (PY) PY.total(b, S);
+    k = b.querySelector(".kpis"); k.children[1].insertAdjacentHTML("afterend", PM.charts.kp("Ingresos menos gastos", eur(ah), ah >= 0 ? "pos" : "neg", eur(ah / c) + " al mes · " + pc(ah / sum(S.ing.slice(0, c)) * 100)));
+    k.classList.add("k5"); if (!dentro) app.appendChild(k); var q = app.children.length; secciones(plan, tarjetas([a, b])); if (dentro) app.insertBefore(k, app.children[q + 1]);
+  }
   function resumen(sub) {
     pmInit();
     if (!SM) { sinDatos("Faltan los datos mensuales (datos.mes.js)."); return; }
-    if (sub === "total") { app.innerHTML = '<p class="crumb"><a href="#/resumen">2026</a></p>' + PM.tabs(SM, -2) + '<div id="thost"></div>'; if (PY) PY.total(document.getElementById("thost"), SM); return; }
+    if (sub === "total") { location.replace("#/resumen"); return; }
     var mm = /^m(\d{1,2})$/.exec(sub || "");
     if (mm && +mm[1] >= 1 && +mm[1] <= 12) { resumenMes(+mm[1] - 1); return; }
-    var c = SM.cer, ing = sum(SM.ing.slice(0, c)) / c, gas = sum(SM.gas.slice(0, c)) / c, ah = ing - gas, tasa = ing ? ah / ing * 100 : 0;
-    app.innerHTML = "<h1>2026</h1>" + PM.tabs(SM, -1) +
-      '<div class="kpis">' + kpi("Ingresos medios al mes", eur(ing)) + kpi("Gastos medios al mes", eur(gas)) + kpi("Ahorro medio al mes", eur(ah), ah >= 0 ? "pos" : "neg") + kpi("Tasa de ahorro", pc(tasa), tasa >= 0 ? "pos" : "neg") + "</div>";
-    PM.general(app, SM);
-    if (PN) PN.toc(app);
+    app.innerHTML = "<h1>2026</h1>" + PM.tabs(SM, -1);
+    anual(SM, REAL);
   }
 
   // ---------- el resto de secciones ----------
@@ -93,10 +109,13 @@
     PM.anio(2027);
     var V = S27 || { M: SM.M, ult: 0, cer: 0 }, mm = /^m(\d{1,2})$/.exec(sub || ""), i = mm ? +mm[1] - 1 : -1, crumb = '<p class="crumb"><a href="#/proyeccion">2027</a></p>', full = S27 && S27.cer > 0;
     if (i >= 0 && i < 12) { app.innerHTML = crumb + PM.tabs(V, i) + '<div id="mhost"></div>'; var mh = document.getElementById("mhost"); if (i < V.ult) PM.mes(mh, S27, i); else P27.mes(mh, SM, S27, i); }
-    else if (sub === "total") { app.innerHTML = crumb + PM.tabs(V, -2) + '<div id="phost"></div><div id="thost"></div>'; P27.total(document.getElementById("phost"), SM, S27); if (full) PY.total(document.getElementById("thost"), S27); }
+    else if (sub === "total") { location.replace("#/proyeccion/resumen"); return; }
     else if (sub === "resumen") {
-      app.innerHTML = '<h1>2027</h1>' + (S27 ? "" : '<p class="sub">Todavía no hay meses cerrados: ves lo previsto. Se irá rellenando con los datos de cada mes.</p>') + PM.tabs(V, -1) + '<div id="phost"></div>';
-      P27.resumen(document.getElementById("phost"), SM, S27); if (full) PM.general(app, S27);
+      app.innerHTML = '<h1>2027</h1>' + (S27 ? "" : '<p class="sub">Todavía no hay meses cerrados: ves lo previsto. Se irá rellenando con los datos de cada mes.</p>') + PM.tabs(V, -1);
+      var pa = document.createElement("div"), pb = document.createElement("div"); P27.resumen(pa, SM, S27); P27.total(pb, SM, S27);
+      var kk = pb.querySelector(".kpis"); kk.classList.add("k5"); app.appendChild(kk);
+      secciones([["Previsión mes a mes", [["Ingresos, gastos y ahorro previstos"], ["Gastos: previsto 2027 frente a real 2026"], ["Mes a mes: previsto y real", 1]]], ["Previsión por concepto", [["Previsto, real y 2026", 1], ["En qué se irá el dinero", 1]]]], tarjetas([pa, pb]));
+      if (full) anual(S27, REAL.map(function (x) { return [x[0] === "El año" ? "Lo que llevas" : x[0], x[1]]; }), true);
     } else { PY.page(app, sub, SM); var ph = app.querySelector(".phead"); ph.insertAdjacentHTML("afterend", PM.tabs(V, -3)); }
     if (PM.charts.tipOn) PM.charts.tipOn();
   }
