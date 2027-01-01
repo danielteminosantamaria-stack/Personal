@@ -224,7 +224,7 @@ window.PlanPatrimonio = function (U) {
   }
 
   /* ------------------------------------------------------------------ página */
-  var TABS = [["resumen", "Resumen"], ["aportaciones", "Aportaciones"], ["cartera", "Proyección cartera"], ["vivienda", "Vivienda"], ["futuro", "Proyección patrimonio"]];
+  var TABS = [["resumen", "Resumen"], ["aportaciones", "Aportaciones"], ["cartera", "Proyección cartera"], ["vivienda", "Vivienda"], ["futuro", "Proyección patrimonio"], ["evolucion", "Evolución mensual"]];
   /* ------------------------------------------------------------------ GRÁFICOS DE PROYECCIÓN */
   function kk0(v) { return Math.abs(v) >= 1e6 ? String(+(v / 1e6).toFixed(2)).replace(".", ",") + " M" : !v ? "0" : Math.round(v / 1000) + " k"; }
   /* ancho real en píxeles de una parte (0 a 1) de la página, descontando márgenes de tarjeta: así el dibujo y la letra van a escala 1 */
@@ -281,6 +281,83 @@ window.PlanPatrimonio = function (U) {
       });
       return { F: F, m: out };
     }
+
+  /* ------------------------------------------------------------------ EVOLUCIÓN MENSUAL: una columna por informe de Renta 4 (datos.aportes.js), con la ruta del año y los ingresos y gastos de la hoja */
+  function evolucion(h) {
+    var A = aportesMes(), F = A.F, E = store("plan_evo", { y: 0, g: "k", pct: 0 }), ruta = (window.DECISIONES || {}).ruta || [], KD = {}, FM = {};
+    var MN = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+    if (!F.length) { h.innerHTML = '<div class="card"><p style="margin:0">Aún no hay ningún informe cargado.</p></div>'; return; }
+    F.forEach(function (f) { Object.keys(f.k || {}).forEach(function (n) { KD[n] = f.k[n]; }); }); POS.forEach(function (p) { KD[p.n] = p.k; });
+    F.forEach(function (f, i) {
+      var c = { rv: 0, rf: 0, cr: 0, ef: f.s }, v = { "Saldo en cuenta": f.s }; Object.keys(f.u).forEach(function (n) { v[n] = f.u[n][0] * f.u[n][1]; c[KD[n] || "rv"] += v[n]; });
+      var o = FM[f.m] = { f: f.f, c: c, v: v, t: c.rv + c.rf + c.cr + c.ef, a: A.m[f.m] };
+      if (i) { o.d = o.t - FM[F[i - 1].m].t; o.mer = o.d - o.a.tot; var b = FM[F[i - 1].m].t + o.a.tot / 2; o.r = b > 0 ? o.mer / b * 100 : 0; }
+    });
+    KD["Saldo en cuenta"] = "ef";
+    var Y1 = Math.max(2027, +F[F.length - 1].m.slice(0, 4)), Y = E.y >= 2027 && E.y <= Y1 ? E.y : Y1, L = [], i;
+    for (i = 0; i <= 12; i++) { var y = i ? Y : Y - 1, m = i ? i : 12, k = y + "-" + (m < 10 ? "0" : "") + m, S = y === 2026 ? U.S : y === 2027 ? U.S27 : null, rt = ruta[(y - 2027) * 12 + m]; L.push({ k: k, n: MN[m - 1] + " " + y, s: MN[m - 1].slice(0, 3) + (i ? "" : " " + String(y).slice(2)), o: FM[k] || null, rt: rt == null ? null : rt, h: S && m <= S.cer ? [S.ing[m - 1], S.gas[m - 1]] : null }); }
+    var R = L.filter(function (x) { return x.o; }), N = R.filter(function (x) { return x.o.a && x !== L[0]; }), u = FM[F[F.length - 1].m], ini = F[0], rA = 1; N.forEach(function (x) { rA *= 1 + x.o.r / 100; });
+    function sg(v) { return Math.abs(v) < 0.5 ? "0 €" : '<span class="' + (v > 0 ? "pos" : "neg") + '">' + (v > 0 ? "+" : "") + eur(v) + "</span>"; }
+    function sp(v) { return '<span class="' + (v > 0.004 ? "pos" : v < -0.004 ? "neg" : "") + '">' + (v > 0 ? "+" : "") + pc(v, 2) + "</span>"; }
+    function st(f) { return sum(N.map(f)); }
+    function seg(id, items, cur) { return '<div class="seg" role="group">' + items.map(function (q) { return '<button type="button" data-e="' + id + '" data-v="' + q[0] + '" aria-pressed="' + (cur === q[0]) + '" class="' + (cur === q[0] ? "on" : "") + '">' + q[1] + "</button>"; }).join("") + "</div>"; }
+    function caja(t, b, n, ctl) { return '<div class="card"><div class="chead"><h2>' + t + "</h2>" + (ctl ? '<div class="ctl">' + ctl + "</div>" : "") + "</div>" + b + (n ? '<p class="muted small cn">' + n + "</p>" : "") + "</div>"; }
+    /* barras reales apiladas; los meses que faltan, en hueco con lo que pide la ruta */
+    function barras() {
+      var W = ancho(1), H = 320, pl = 46, pr = 8, pt = 26, pb = 28, T = escala(0, Math.max.apply(null, L.map(function (x) { return Math.max(x.o ? x.o.t : 0, x.rt || 0); })), 5), hi = T[T.length - 1], px = (W - pl - pr) / L.length, bw = Math.min(64, px * 0.66);
+      function yy(v) { return pt + (hi - v) / hi * (H - pt - pb); }
+      var g = T.map(function (t) { return '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy(t).toFixed(1) + '" y2="' + yy(t).toFixed(1) + '" stroke="#eceaee"/><text x="' + (pl - 8) + '" y="' + (yy(t) + 4).toFixed(1) + '" text-anchor="end">' + kk0(t) + "</text>"; }).join("");
+      L.forEach(function (x, j) {
+        var cx = pl + px * (j + 0.5), x0 = (cx - bw / 2).toFixed(1), o = x.o, ac = 0, top = o ? o.t : x.rt;
+        var tip = at(x.n + (o ? "\nPatrimonio: " + eur(o.t) + ORD.map(function (q) { return "\n" + NOM[q] + ": " + eur(o.c[q]) + " (" + pc(o.c[q] / o.t * 100, 0) + ")"; }).join("") : "\nSin informe todavía") + (x.rt != null ? "\nRuta del año: " + eur(x.rt) : ""));
+        if (o) ORD.forEach(function (q) { var v = Math.max(0, o.c[q]); if (v < 1) return; var a = yy(ac), b = yy(ac + v), hh = Math.max(1, a - b - 2); ac += v; g += '<rect x="' + x0 + '" y="' + b.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + hh.toFixed(1) + '" rx="2" fill="' + COL[q] + '" data-tip="' + tip + '"/>' + (hh > 17 ? '<text class="in" x="' + cx.toFixed(1) + '" y="' + (b + hh / 2 + 4).toFixed(1) + '" text-anchor="middle"' + (q === "ef" ? ' style="fill:#222"' : "") + ">" + pc(v / o.t * 100, 0) + "</text>" : ""); });
+        else if (x.rt != null) g += '<rect x="' + x0 + '" y="' + yy(x.rt).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + (yy(0) - yy(x.rt)).toFixed(1) + '" rx="2" fill="#f7f6f8" stroke="#b9b4bd" stroke-dasharray="4 4" data-tip="' + tip + '"/>';
+        if (o && x.rt != null && j) g += '<line x1="' + (cx - bw / 2 - 5).toFixed(1) + '" x2="' + (cx + bw / 2 + 5).toFixed(1) + '" y1="' + yy(x.rt).toFixed(1) + '" y2="' + yy(x.rt).toFixed(1) + '" stroke="#111" stroke-width="2"/>';
+        if (top != null) g += '<text class="' + (o ? "f" : "") + '" x="' + cx.toFixed(1) + '" y="' + (yy(o && x.rt != null ? Math.max(top, x.rt) : top) - 8).toFixed(1) + '" text-anchor="middle">' + kk0(top) + "</text>";
+        g += '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + x.s + "</text>";
+      });
+      return '<svg class="gx" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Patrimonio de cada mes de ' + Y + '">' + g + "</svg>" + CH.legend(ORD.map(function (q) { return [NOM[q], COL[q]]; }).concat(ruta.length ? [["Lo que pide la ruta del año", "#b9b4bd"]] : []));
+    }
+    /* de dónde viene el cambio de cada mes: lo que pones tú y lo que da el mercado */
+    function motivos() {
+      var W = ancho(1), H = 230, pl = 46, pr = 8, pt = 20, pb = 28, vs = [0]; N.forEach(function (x) { vs.push(x.o.a.tot, x.o.mer); });
+      var T = escala(Math.min.apply(null, vs), Math.max.apply(null, vs), 4), lo = T[0], hi = T[T.length - 1], px = (W - pl - pr) / 12, bw = Math.min(30, px * 0.36);
+      function kk(v) { return !v ? "0" : Math.abs(v) < 1000 ? String(v) : String(+(v / 1000).toFixed(1)).replace(".", ",") + " k"; }
+      function yy(v) { return pt + (hi - v) / (hi - lo || 1) * (H - pt - pb); }
+      var g = T.map(function (t) { return '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + yy(t).toFixed(1) + '" y2="' + yy(t).toFixed(1) + '" stroke="' + (t ? "#eceaee" : "#8d8792") + '"/><text x="' + (pl - 8) + '" y="' + (yy(t) + 4).toFixed(1) + '" text-anchor="end">' + kk(t) + "</text>"; }).join("");
+      L.slice(1).forEach(function (x, j) {
+        var cx = pl + px * (j + 0.5);
+        if (x.o && x.o.a) [[x.o.a.tot, "#2a5ca8", -bw - 1], [x.o.mer, "#1f7a4d", 1]].forEach(function (q) { var a = yy(Math.max(0, q[0])), b = yy(Math.min(0, q[0])); g += '<rect x="' + (cx + q[2]).toFixed(1) + '" y="' + a.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + Math.max(1, b - a).toFixed(1) + '" rx="2" fill="' + q[1] + '" data-tip="' + at(x.n + "\nAportado: " + eur(x.o.a.tot) + "\nMercado: " + eur(x.o.mer) + "\nCambio: " + eur(x.o.d)) + '"/>'; });
+        g += '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + x.s + "</text>";
+      });
+      return '<svg class="gx" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Aportado y mercado cada mes">' + g + "</svg>" + CH.legend([["Aportado (o retirado)", "#2a5ca8"], ["Mercado", "#1f7a4d"]]);
+    }
+    /* clases o productos en filas, meses en columnas */
+    function detalle() {
+      var ns = {}, ult = R[R.length - 1].o, pr0 = R[0].o, K = E.g === "k", v = function (o, n) { return (K ? o.c[n] : o.v[n]) || 0; }, filas;
+      if (K) filas = ORD.slice(); else { R.forEach(function (x) { Object.keys(x.o.v).forEach(function (n) { ns[n] = 1; }); }); filas = Object.keys(ns).sort(function (a, b) { return ORD.indexOf(KD[a] || "rv") - ORD.indexOf(KD[b] || "rv") || v(ult, b) - v(ult, a); }); }
+      var cab = [K ? "Clase de activo" : "Producto"].concat(R.map(function (x) { return x.s; })), dos = R.length > 1; if (dos) cab.push("Cambio en " + Y);
+      return '<div data-nocx="1">' + table(cab, filas.map(function (n) {
+        return ['<i class="sw" style="background:' + COL[K ? n : KD[n] || "rv"] + '"></i>' + esc(K ? NOM[n] : n)].concat(R.map(function (x) { var q = v(x.o, n); return E.pct ? pc(q / x.o.t * 100) : q ? eur(q) : "-"; }), dos ? [E.pct ? sp(v(ult, n) / ult.t * 100 - v(pr0, n) / pr0.t * 100) : sg(v(ult, n) - v(pr0, n))] : []);
+      }), "<tfoot><tr><th>Total</th>" + R.map(function (x) { return '<th class="num">' + (E.pct ? "100%" : eur(x.o.t)) + "</th>"; }).join("") + (dos ? '<th class="num">' + (E.pct ? "" : sg(ult.t - pr0.t)) + "</th>" : "") + "</tr></tfoot>") + "</div>";
+    }
+    var filas = L.map(function (x, j) {
+      var o = x.o, n = o && o.a && j; return [x.n + (o ? "<small>informe del " + esc(o.f) + "</small>" : ""), o ? "<b>" + eur(o.t) + "</b>" : "-", n ? sg(o.d) : "-", n ? sg(o.a.tot) : "-", n ? sg(o.mer) : "-", n ? sp(o.r) : "-", x.rt == null ? "-" : eur(x.rt), o && j && x.rt != null ? sg(o.t - x.rt) : "-", x.h ? eur(x.h[0]) : "-", x.h ? eur(x.h[1]) : "-", x.h ? sg(x.h[0] - x.h[1]) : "-"];
+    });
+    var HJ = L.slice(1).filter(function (x) { return x.h; }), pie = [N.length ? "Total " + Y : "", "", N.length ? sg(st(function (x) { return x.o.d; })) : "", N.length ? sg(st(function (x) { return x.o.a.tot; })) : "", N.length ? sg(st(function (x) { return x.o.mer; })) : "", N.length ? sp((rA - 1) * 100) : "", "", "", HJ.length ? eur(sum(HJ.map(function (x) { return x.h[0]; }))) : "", HJ.length ? eur(sum(HJ.map(function (x) { return x.h[1]; }))) : "", HJ.length ? sg(sum(HJ.map(function (x) { return x.h[0] - x.h[1]; }))) : ""];
+    var anos = []; for (i = 2027; i <= Y1; i++) anos.push([i, String(i)]);
+    var hay = !!u.a, v0 = FM[ini.m].t, ap = sum(F.slice(1).map(function (f) { return FM[f.m].a.tot; }));
+    h.innerHTML = '<div class="evm"><div class="kpis" style="grid-template-columns:repeat(4,minmax(0,1fr))">' + CH.kp("Patrimonio", eur(u.t), "", "informe del " + esc(u.f)) + CH.kp("Cambio del último mes", hay ? (u.d > 0 ? "+" : "") + eur(u.d) : "-", hay ? (u.d >= 0 ? "pos" : "neg") : "", hay ? pc(u.d / (u.t - u.d) * 100) + " sobre el anterior" : "con el informe de enero") + CH.kp("De ello, aportado", hay ? eur(u.a.tot) : "-", "", hay ? "mercado: " + (u.mer > 0 ? "+" : "") + eur(u.mer) : "con el informe de enero") + CH.kp("Desde el inicio", hay ? (u.t >= v0 ? "+" : "") + eur(u.t - v0) : "-", hay ? (u.t >= v0 ? "pos" : "neg") : "", hay ? eur(ap) + " aportado y " + eur(u.t - v0 - ap) + " de mercado" : "punto de partida: " + esc(ini.f)) + "</div>" +
+      caja("Patrimonio mes a mes", barras(), "En hueco, los meses sin informe, con lo que pide la ruta que se fijó a principios de año. En los meses con informe, la raya negra marca la ruta.", anos.length > 1 ? seg("y", anos, Y) : "") +
+      (N.length ? caja("Por qué cambia cada mes", motivos(), "Aportado: participaciones nuevas por su precio medio más lo que varía el saldo en cuenta. Mercado: el resto del cambio.") : "") +
+      caja("Mes a mes en cifras", '<div data-nocx="1">' + table(["Mes", "Patrimonio", "Cambio", "Aportado", "Mercado", "Rentab. del mes", "Ruta del año", "Frente a la ruta", "Ingresos", "Gastos", "Ahorro"], filas, N.length || HJ.length ? "<tfoot><tr>" + pie.map(function (x, j) { return "<th" + (j ? ' class="num"' : "") + ">" + x + "</th>"; }).join("") + "</tr></tfoot>" : "") + "</div>", "Patrimonio, del informe de Renta 4 (Cardumen a valor del portal). Ingresos y gastos, de tu hoja de finanzas. El ahorro y lo aportado no tienen por qué coincidir: el ahorro cuenta todo lo que no gastas y lo aportado, solo lo que llega a Renta 4. Rentabilidad del mes aproximada, sin contar lo que aportas.") +
+      caja("En qué está cada mes", detalle(), "", seg("g", [["k", "Por clase"], ["p", "Por producto"]], E.g) + seg("pct", [[0, "Euros"], [1, "Porcentajes"]], E.pct)) + "</div>";
+    h.onclick = function (ev) { var b = ev.target.closest && ev.target.closest("[data-e]"); if (!b || !h.contains(b)) return; var q = b.getAttribute("data-e"), v = b.getAttribute("data-v"); E[q] = q === "g" ? v : +v; save("plan_evo", E); evolucion(h); };
+    if (h._an) window.removeEventListener("plan-ancho", h._an);
+    h._an = function () { if (!document.body.contains(h)) { window.removeEventListener("plan-ancho", h._an); return; } evolucion(h); };
+    window.addEventListener("plan-ancho", h._an);
+    if (CH.tipOn) CH.tipOn();
+  }
 
   /* ------------------------------------------------------------------ PROYECCIONES: un solo cálculo, con la opción de vivienda elegida arriba */
   function proyecciones(h, solo) {
@@ -455,7 +532,7 @@ window.PlanPatrimonio = function (U) {
       '<div id="ptab"></div>' +
       '<p class="foot">Datos del informe completo del portal de Renta 4 a ' + FECHA + ' (archivo datos.cartera.js, no se actualizan solos). Orientativo, no es asesoramiento personalizado.</p>';
     var h = document.getElementById("ptab");
-    function go() { CH.tipOn(); ({ resumen: resumen, aportaciones: function (x) { proy(x, "ap"); }, cartera: function (x) { proyecciones(x, true); }, futuro: function (x) { proyecciones(x); }, vivienda: function (x) { vivienda(x, dec ? "decidir" : "plan"); } })[key](h); }
+    function go() { CH.tipOn(); ({ resumen: resumen, aportaciones: function (x) { proy(x, "ap"); }, cartera: function (x) { proyecciones(x, true); }, futuro: function (x) { proyecciones(x); }, evolucion: evolucion, vivienda: function (x) { vivienda(x, dec ? "decidir" : "plan"); } })[key](h); }
     /* Cardumen a valor del portal o a coste: el selector está bajo «Por clase de activo» y vale para todas las pestañas */
     h.addEventListener("click", function (e) { var c = e.target.getAttribute && e.target.getAttribute("data-cr"); if (!c) return; var q = sty(); q.cr = c; save("plan_dash", q); go(); });
     go();

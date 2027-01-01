@@ -12,7 +12,7 @@
   function prog(l, v, mx, col, right, go) { var p = mx ? Math.max(0, Math.min(100, v / mx * 100)) : 0; return '<div class="prg"' + (go ? ' data-go="' + go + '" tabindex="0"' : "") + '><div class="pt"><span>' + l + "</span><em>" + right + '</em></div><div class="t"><span style="width:' + p.toFixed(1) + "%;background:" + col + '"></span></div></div>'; }
 
   function pmInit() {
-    var U = function () { return { esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM, an: function () { return AN; }, py: function () { return PY; }, vv: function () { return VV; } }; };
+    var U = function () { return { esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM, S27: S27, an: function () { return AN; }, py: function () { return PY; }, vv: function () { return VV; } }; };
     if (!PM && window.PlanMeses) PM = window.PlanMeses({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save });
     SM = PM && D.mes ? PM.derive(D.mes) : null; S27 = PM && window.PLAN_MES_27 ? PM.derive(window.PLAN_MES_27) : null; if (PM) PM.anio(2026);
     if (!PM) return;

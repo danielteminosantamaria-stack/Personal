@@ -1,4 +1,4 @@
-/* Una foto por mes del informe de Renta 4: m mes, f fecha del informe, s saldo en cuenta, u producto: [participaciones, precio en EUR], c coste del capital riesgo.
+/* Una foto por mes del informe de Renta 4: m mes, f fecha del informe, s saldo en cuenta, u producto: [participaciones, precio en EUR], c coste del capital riesgo, k clase de cada producto.
    La genera herramientas/leer_informe.py. Aportación = participaciones nuevas x precio medio + variación del saldo. */
 window.APORTES = [
  {
@@ -74,6 +74,24 @@ window.APORTES = [
   "c": {
    "Cardumen Opportunity Fund I": 19600,
    "Cardumen DeepTech Fund II": 13000
+  },
+  "k": {
+   "Amundi Floating Rate Euro Corp": "rf",
+   "iShares EUR Ultrashort Bond": "rf",
+   "iShares Core S&P 500": "rv",
+   "Xtrackers MSCI World Momentum": "rv",
+   "Invesco QQQ (Nasdaq 100)": "rv",
+   "Renta 4 Renta Fija R": "rf",
+   "Buy & Hold Luxembourg 2 (monetario)": "rf",
+   "Fidelity S&P 500 Index (EUR)": "rv",
+   "Renta 4 Renta Fija 6 Meses": "rf",
+   "Fidelity S&P 500 Index (EUR cubierto)": "rv",
+   "Vanguard Global Stock Index": "rv",
+   "Vanguard Emerging Markets Stock Index": "rv",
+   "Fidelity MSCI World Index": "rv",
+   "Amundi MSCI EMU ESG": "rv",
+   "Cardumen Opportunity Fund I": "cr",
+   "Cardumen DeepTech Fund II": "cr"
   }
  }
 ];

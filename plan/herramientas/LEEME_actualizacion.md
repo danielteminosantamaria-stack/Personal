@@ -88,4 +88,5 @@ La rentabilidad a 3 y 5 años (y con ella todas las proyecciones) sale también 
   La `ruta` del año no se toca salvo en enero (`--ruta`) o si él lo pide.
 - **Planes de aportación**: el real por producto está en `plan` de `datos.cartera.js` (Aportaciones, Panel e informe). El de la previsión de 2027 y Vivienda se escribe en la página 2027 (`sup.cart` y `sup.eme`), y cada simulador recuerda el suyo. Daniel los quiere separados (1/1/2027): no unificarlos.
 - **Informe mensual** (`informe_mes.py salida.pdf`): una página A4, al final de cada actualización. Se manda por el chat; no se sube al repositorio.
+- **Evolución mensual** (pestaña de Patrimonio): no hay que tocarla. Añade un mes por cada foto de `datos.aportes.js` y toma ingresos y gastos de `datos.mes27.js`. Para 2028 habrá que añadir el año en `evolucion()` (`S`).
 Orden de cada mes: `actualizar_datos.py`, `leer_fondos.py`, `leer_informe.py`, comprobar la web, `informe_mes.py`, commit y push.

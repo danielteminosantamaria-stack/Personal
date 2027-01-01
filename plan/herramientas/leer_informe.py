@@ -193,7 +193,8 @@ def guarda_foto(fecha, uds, pos, forzado=None, ruta=APORTES):
     previa = [f for f in fotos if f["m"] < mes]
     nueva = {"m": mes, "f": fecha, "s": round(sum(p["v"] for p in pos if p["k"] == "ef"), 2),
              "u": {n: [round(u, 6), round(px, 6)] for n, (u, px) in uds.items()},
-             "c": {p["n"]: p["c"] for p in pos if p["k"] == "cr" and "c" in p}}
+             "c": {p["n"]: p["c"] for p in pos if p["k"] == "cr" and "c" in p},
+             "k": {p["n"]: p["k"] for p in pos if p["k"] != "ef"}}
     if previa:
         a = max(previa, key=lambda f: f["m"])
         for n in nueva["c"]:
@@ -203,7 +204,7 @@ def guarda_foto(fecha, uds, pos, forzado=None, ruta=APORTES):
                     print(f"AVISO: {n} pasa de {v0:,.0f} a {v1:,.0f}. Si hubo una llamada de capital, actualiza COSTES y vuelve a lanzarlo.")
     fotos = sorted([f for f in fotos if f["m"] != mes] + [nueva], key=lambda f: f["m"])
     with open(ruta, "w", encoding="utf-8") as fh:
-        fh.write("/* Una foto por mes del informe de Renta 4: m mes, f fecha del informe, s saldo en cuenta, u producto: [participaciones, precio en EUR], c coste del capital riesgo.\n"
+        fh.write("/* Una foto por mes del informe de Renta 4: m mes, f fecha del informe, s saldo en cuenta, u producto: [participaciones, precio en EUR], c coste del capital riesgo, k clase de cada producto.\n"
                  "   La genera herramientas/leer_informe.py. Aportación = participaciones nuevas x precio medio + variación del saldo. */\n"
                  "window.APORTES = " + json.dumps(fotos, ensure_ascii=False, indent=1) + ";\n")
     print("Foto de aportaciones guardada en el mes", mes, "| meses:", ", ".join(f["m"] for f in fotos))
