@@ -463,7 +463,7 @@ window.PlanPatrimonio = function (U) {
   function vivienda(h, sub) { var v = U.vv && U.vv(); if (v && U.S) v.page(h, sub, U.S, true); else h.innerHTML = '<div class="card"><p style="margin:0">No se ha podido cargar la vivienda.</p></div>'; }
   function page(app, sub) {
     var dec = sub === "decidir", key = dec ? "vivienda" : TABS.some(function (x) { return x[0] === sub; }) ? sub : "resumen";
-    app.innerHTML = head("Patrimonio", "Patrimonio - Renta 4 BANCO", "Último informe: " + FECHA) +
+    app.innerHTML = head("Patrimonio", "Patrimonio - Renta 4 BANCO", "") +
       '<div class="mtabs" role="tablist">' + TABS.map(function (x) { return '<a role="tab" href="#/patrimonio/' + x[0] + '" class="' + (x[0] === key ? "on" : "") + '" aria-selected="' + (x[0] === key) + '">' + x[1] + "</a>"; }).join("") + "</div>" +
       '<div id="ptab"></div>' +
       '<p class="foot">Datos del informe completo del portal de Renta 4 a ' + FECHA + ' (archivo datos.cartera.js, no se actualizan solos). Orientativo, no es asesoramiento personalizado.</p>';

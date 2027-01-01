@@ -316,3 +316,4 @@ svg.gx text.s{font-size:11.5px}
 .pan2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;align-items:stretch}.pan2>.card{margin:0}.pan2 h3{margin:16px 0 6px}.pan2 .form{grid-template-columns:repeat(3,minmax(0,1fr))}
 #dec{margin:18px 12px 0;padding:12px;border:1px solid #e6c9a8;border-radius:12px;background:#fdf6ec;font-size:12px;line-height:1.45}#dec[hidden]{display:none}#dec b{font-weight:600}#dec p{margin:4px 0 8px}#dec button{display:block;width:100%;margin-top:6px;padding:6px 8px;border:1px solid #d9d5dc;border-radius:8px;background:#fff;font-size:12px;cursor:pointer}
 #d1 p:empty,.card p:empty{display:none}
+main#app .sub:empty{display:none}
