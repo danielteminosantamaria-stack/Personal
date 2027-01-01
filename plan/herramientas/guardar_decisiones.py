@@ -35,7 +35,7 @@ async def ruta():
 if __name__ == "__main__":
     if len(sys.argv) < 2: sys.exit(__doc__)
     e = json.load(open(sys.argv[1], encoding="utf-8")); d = lee()
-    for k in ("hip", "sup", "opciones", "obj"):
+    for k in ("hip", "sup", "opciones", "obj", "sim"):
         if k in e: d[k] = e[k]
     h = d["hip"]
     if any(not isinstance(h.get(k, 0), (int, float)) or h.get(k, 0) < 0 for k in HK) or not 0 < h["plazo"] <= 40 or h["tae"] > 15: sys.exit("Revisa los datos de la hipoteca: " + json.dumps(h))

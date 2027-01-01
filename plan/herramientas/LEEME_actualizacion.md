@@ -86,6 +86,6 @@ La rentabilidad a 3 y 5 años (y con ella todas las proyecciones) sale también 
 - **Decisiones** (`plan/datos.decisiones.js`): hipoteca, supuestos de 2027, opciones y objetivos del semáforo. Daniel los cambia en la web, pulsa
   «Copiar para Claude» y pega el texto en el chat: guardar el JSON en /tmp, `guardar_decisiones.py entrada.json`, subir `?v=`, commit y push.
   La `ruta` del año no se toca salvo en enero (`--ruta`) o si él lo pide.
-- **Plan de aportación único**: la suma de `plan` en `datos.cartera.js`. Si cambia, se edita `PLAN_DEFECTO` en `leer_informe.py` y se regenera.
+- **Planes de aportación**: el real por producto está en `plan` de `datos.cartera.js` (Aportaciones, Panel e informe). El de la previsión de 2027 y Vivienda se escribe en la página 2027 (`sup.cart` y `sup.eme`), y cada simulador recuerda el suyo. Daniel los quiere separados (1/1/2027): no unificarlos.
 - **Informe mensual** (`informe_mes.py salida.pdf`): una página A4, al final de cada actualización. Se manda por el chat; no se sube al repositorio.
 Orden de cada mes: `actualizar_datos.py`, `leer_fondos.py`, `leer_informe.py`, comprobar la web, `informe_mes.py`, commit y push.

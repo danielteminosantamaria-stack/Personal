@@ -1,7 +1,7 @@
 /* Decisiones publicadas. hip: vivienda (importes, TAE, plazos; ent y fin = meses desde enero de 2027). sup: supuestos de 2027. opciones: hipotecas guardadas.
    obj: objetivos del semáforo. ruta: patrimonio previsto a fin de cada mes desde dic 2026, fijo durante el año. Lo genera herramientas/guardar_decisiones.py */
 window.DECISIONES = {
- "v": 1,
+ "v": 2,
  "hip": {
   "cap": 75000,
   "tae": 3.65,
@@ -26,7 +26,8 @@ window.DECISIONES = {
   "alq": 820,
   "alqpc": 0,
   "infl": 2.5,
-  "o": {}
+  "o": {},
+  "cart": 2000
  },
  "opciones": [
   {
@@ -80,5 +81,9 @@ window.DECISIONES = {
   146257,
   147926,
   151927
- ]
+ ],
+ "sim": {
+  "plan_proy5": 1500,
+  "plan_pcart": 2500
+ }
 };

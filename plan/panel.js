@@ -14,7 +14,7 @@ window.PlanPanel = function (U, PY, PT, dec) {
   function datos() {
     var C = window.CARTERA, K = { rv: 0, rf: 0, cr: 0, ef: 0 }, O = obj(), S = U.S, S7 = U.S27, Dz = window.DECISIONES || {}, k;
     C.pos.forEach(function (p) { K[p.k] += p.v; }); var T = K.rv + K.rf + K.cr + K.ef;
-    var A = PT.aportes(), F = A.F, ult = F[F.length - 1], ant = F.length > 1 ? F[F.length - 2] : null, am = ult ? A.m[ult.m] : null, FO = PY.fondo(S), P = PY.loadP(), plan = P.cart + P.eme;
+    var A = PT.aportes(), F = A.F, ult = F[F.length - 1], ant = F.length > 1 ? F[F.length - 2] : null, am = ult ? A.m[ult.m] : null, FO = PY.fondo(S), plan = PY.planMes();
     function totF(f) { var t = f.s, n; for (n in f.u) t += f.u[n][0] * f.u[n][1]; return t; }
     var R = {}, L = []; R.total = T; R.clases = K; R.fondo = FO; R.plan = plan; R.obj = O; R.fecha = C.fecha; R.mes = ult ? ult.m : ""; R.L = L;
     /* 1 patrimonio frente a la ruta del año */
@@ -82,7 +82,7 @@ window.PlanPanel = function (U, PY, PT, dec) {
 /* Decisiones guardadas en la web: se cargan en cada navegador cuando hay una versión nueva, y avisan si has cambiado algo. */
 window.PlanDecisiones = function (store, save, alCambiar) {
   "use strict";
-  var D = window.DECISIONES, HK = ["cap", "tae", "plazo", "capA", "plazoA", "ent", "fin", "xt", "ig", "vr", "rent"], PK = ["s1", "s2", "ex", "ot", "eme", "mens", "mm", "alq", "alqpc", "infl"], OK = ["n", "cb", "tae", "pl", "cf", "pf"];
+  var D = window.DECISIONES, HK = ["cap", "tae", "plazo", "capA", "plazoA", "ent", "fin", "xt", "ig", "vr", "rent"], PK = ["s1", "s2", "ex", "ot", "cart", "eme", "mens", "mm", "alq", "alqpc", "infl"], OK = ["n", "cb", "tae", "pl", "cf", "pf"];
   function toma(o, k) { var r = {}; k.forEach(function (x) { r[x] = o && o[x] != null ? o[x] : 0; }); return r; }
   function ahora() {
     var h = store("plan_hip27", null), p = store("plan_py27", null), e = store("plan_esc27", null), o = store("plan_obj", null) || {};
@@ -95,7 +95,7 @@ window.PlanDecisiones = function (store, save, alCambiar) {
   function aplica() {
     var h = { v: 1, uc: null, met: "ahorro", mp: 25, cost: 0 }, k, p = { v: 2 }; for (k in D.hip) h[k] = D.hip[k]; for (k in D.sup) p[k] = JSON.parse(JSON.stringify(D.sup[k]));
     save("plan_hip27", h); save("plan_rent", h.rent || 0); save("plan_split", { capA: h.capA, plazoA: h.plazoA, capB: h.cap, plazoB: h.plazo, tae: h.tae }); save("plan_py27", p); save("plan_esc27", D.opciones); save("plan_obj", D.obj || {});
-    ["plan_pcart", "plan_proy5"].forEach(function (q) { var x = store(q, null); if (x) { delete x.ap; delete x.n; save(q, x); } });
+    ["plan_pcart", "plan_proy5"].forEach(function (q) { var x = store(q, null); if (x) { delete x.n; if (D.sim && D.sim[q]) x.ap = D.sim[q]; save(q, x); } });
     save("plan_dv", D.v);
   }
   if (D && store("plan_dv", 0) !== D.v) aplica();
