@@ -284,7 +284,7 @@ window.PlanProyeccion = function (U) {
     var S0 = store("plan_split", {}), H = store("plan_hip27", null), rr = store("plan_rent", 0);
     if (!H || H.v !== 1) H = { v: 1, cap: S0.capB != null ? S0.capB : 150000, tae: S0.tae || 3, plazo: S0.plazoB || 25, capA: S0.capA != null ? S0.capA : 100000, plazoA: S0.plazoA || 5, cost: 120, ent: 14, fin: 18, met: "ahorro", mp: 25 };
     if (H.uc === undefined) H.uc = null;
-    H.cost = 0; /* comunidad, IBI y seguro: fuera de momento (1/1/2027) */
+    H.fin = H.ent - 1; /* con el piso se acaba el alquiler */ H.cost = 0; /* comunidad, IBI y seguro: fuera de momento (1/1/2027) */
     if (H.ig == null) H.ig = 0;
     if (H.vr == null) H.vr = 0;
     H.rent = typeof rr === "number" ? rr : 0;

@@ -68,7 +68,7 @@ window.PlanPanel = function (U, PY, PT, dec) {
     app.innerHTML = "<h1>Panel</h1><p class=\"sub\">Informe de Renta 4 del " + esc(R.fecha) + " · ingresos y gastos hasta " + MES[(R.anio === 2027 ? U.S27.cer : U.S.cer) - 1] + " de " + R.anio + '</p><div class="pks">' +
       R.L.map(function (k) { return '<div class="pk" data-go="' + k.go + '" tabindex="0" style="--e:' + COLS[k.e] + '"><div><small>' + k.n + '</small><span class="pe"><i></i>' + (k.e === -1 && /objetivo/.test(k.o) ? "Sin objetivo" : TXT[k.e]) + "</span></div><b>" + k.v + "</b><em>" + k.o + "</em><em>" + k.s + "</em></div>"; }).join("") + "</div>" +
       '<div class="pan2"><div class="card"><div class="chead"><h2>Tu patrimonio frente a la ruta de 2027</h2></div>' + grafica(R) + '<p class="muted small cn">La ruta se fijó el ' + esc(Dz.f || "") + ": tu cartera de partida, aportando lo que puedes hasta " + eur(R.plan) + " al mes, con la renta variable al 6 % y la renta fija al 2 %. No se mueve durante el año, para poder comparar.</p></div>" +
-      '<div class="card"><div class="chead"><h2>Tus decisiones</h2></div><table data-nocx="1"><tbody>' + fila("Aportación al mes", eur(R.plan)) + fila("Hipoteca del banco", eur(H.cap) + (H.cap ? " · " + String(H.tae).replace(".", ",") + " % · " + H.plazo + " años" : "")) + fila("Ayuda de tus padres", H.capA ? eur(H.capA) + " · " + H.plazoA + " años" : "no") + fila("De tu cartera", eur(R.fondo.uc)) + fila("Firma", lab(H.ent)) + "</tbody></table>" +
+      '<div class="card"><div class="chead"><h2>Tus decisiones</h2></div><table data-nocx="1"><tbody>' + fila("Aportación al mes", eur(R.plan)) + fila("Hipoteca del banco", eur(H.cap) + (H.cap ? " · " + String(H.tae).replace(".", ",") + " % · " + H.plazo + " años" : "")) + fila("Ayuda de tus padres", H.capA ? eur(H.capA) + " · " + H.plazoA + " años" : "no") + fila("De tu cartera", eur(R.fondo.uc)) + fila("Piso desde", lab(H.ent)) + "</tbody></table>" +
       '<h3>Objetivos del semáforo</h3><div class="form sm">' + inp("o-colchon", "Meses de colchón", O.colchon, "6") + inp("o-rv", "Renta variable (%)", O.rv, "sin marcar") + inp("o-iliq", "Máximo sin liquidez (%)", O.iliq, "sin marcar") + '</div><p class="muted small cn" id="pan-g"></p></div></div>' +
       '<details class="how"><summary>Qué significa cada color</summary><p class="muted small cn">Patrimonio: bien si va como mucho un 2 % por debajo de la ruta; mal si es más de un 5 %. Aportado: bien desde el 97 % del plan; mal por debajo del 80 %. Ahorro: bien si llega a lo que pide tu plan; mal si no llega al 80 %. Colchón: renta fija, monetario y saldo entre tu gasto medio; mal por debajo de la mitad del objetivo. Escritura: mal si no llega; atención si llega pero te deja sin el colchón. Cuenta lo que puedes vender hoy, sin Cardumen, más lo que ahorrarías hasta la firma, sin rentabilidad. Renta variable: bien a menos de 5 puntos del objetivo; mal a más de 12. Rentabilidad: bien si gana al monetario (Renta 4 Renta Fija 6 Meses).</p></details>';
     estado();
@@ -92,9 +92,9 @@ window.PlanDecisiones = function (store, save, alCambiar) {
   function guardado() { var P = toma(D.sup, PK); P.o = D.sup.o || {}; return { hip: toma(D.hip, HK), sup: P, opciones: D.opciones.map(function (x) { return toma(x, OK); }), obj: D.obj || {} }; }
   function orden(o) { return o && typeof o === "object" && !Array.isArray(o) ? Object.keys(o).sort().reduce(function (r, k) { r[k] = orden(o[k]); return r; }, {}) : Array.isArray(o) ? o.map(orden) : o; }
   function cambios() { return !!D && JSON.stringify(orden(ahora())) !== JSON.stringify(orden(guardado())); }
-  function aplica() {
+  function aplica(forzar) {
     var h = { v: 1, uc: null, met: "ahorro", mp: 25, cost: 0 }, k, p = { v: 2 }; for (k in D.hip) h[k] = D.hip[k]; for (k in D.sup) p[k] = JSON.parse(JSON.stringify(D.sup[k]));
-    save("plan_hip27", h); save("plan_rent", h.rent || 0); save("plan_split", { capA: h.capA, plazoA: h.plazoA, capB: h.cap, plazoB: h.plazo, tae: h.tae }); save("plan_py27", p); save("plan_esc27", D.opciones); save("plan_obj", D.obj || {});
+    save("plan_hip27", h); save("plan_rent", h.rent || 0); save("plan_split", { capA: h.capA, plazoA: h.plazoA, capB: h.cap, plazoB: h.plazo, tae: h.tae }); save("plan_py27", p); save("plan_esc27", D.opciones); var ob = store("plan_obj", null) || {}, od = JSON.parse(JSON.stringify(D.obj || {})); if (!forzar) for (k in ob) od[k] = ob[k]; save("plan_obj", od);
     ["plan_pcart", "plan_proy5"].forEach(function (q) { var x = store(q, null); if (x) { delete x.n; if (D.sim && D.sim[q]) x.ap = D.sim[q]; save(q, x); } });
     save("plan_dv", D.v);
   }
@@ -104,7 +104,7 @@ window.PlanDecisiones = function (store, save, alCambiar) {
   var hd = document.querySelector("header.site .wrap"); if (hd) hd.appendChild(box);
   box.addEventListener("click", function (e) {
     var b = e.target.closest && e.target.closest("button"); if (!b) return;
-    if (b.getAttribute("data-d") === "u") { aplica(); mira(); alCambiar(); return; }
+    if (b.getAttribute("data-d") === "u") { aplica(true); mira(); alCambiar(); return; }
     var t = "Guarda estas decisiones en la web de planificación:\n" + JSON.stringify(ahora());
     function ok() { b.textContent = "Copiado"; setTimeout(function () { b.textContent = "Copiar para Claude"; }, 2500); }
     function plan2() { var a = document.createElement("textarea"); a.value = t; document.body.appendChild(a); a.select(); try { document.execCommand("copy"); ok(); } catch (x) {} a.remove(); }
