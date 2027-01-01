@@ -10,7 +10,7 @@ main#app tbody tr{transition:background .12s}main#app tbody tr:hover td{backgrou
 #ptab .kpis>.kpi:first-child{background:linear-gradient(180deg,#fcf7f8,#fff);border-color:#ead3d8}
 main#app .kpi{padding:13px 16px}main#app .kpi>b{display:block;margin:2px 0;letter-spacing:-.01em}
 /* mandos: etiquetas alineadas */
-main#app .pyc{background:#fbfafc;box-shadow:none;padding:14px 18px}.pyc .ctl .cg:first-child>small{min-width:80px}
+main#app .pyc{background:#fbfafc;box-shadow:none;padding:14px 18px}.pyc .ctl .cg>small{white-space:nowrap}.pyc .ctl .cg:first-child>small{min-width:80px}
 main#app .card .ctl .seg{background:#efedf1}main#app .card .ctl .seg button{transition:background .15s,color .15s}
 .pyf{color:#3b3740}
 /* escenarios */
@@ -62,3 +62,4 @@ main#app #d4 .pos3 .bw{width:9%;min-width:70px}main#app #d4 .pos3 td:nth-child(2
 main#app a.msl{text-decoration:none;color:inherit}main#app a.msl .pnn::after{content:"\2197";font-size:11px;color:#a7a3ae;margin-left:5px}main#app a.msl:hover .pnn{color:var(--brand);text-decoration:underline;text-underline-offset:3px}main#app a.msl:hover .pnn::after{color:var(--brand)}
 main#app .edo{color:var(--brand);text-underline-offset:3px;white-space:nowrap}main#app .pyc .seg{flex-wrap:wrap;border-radius:20px}
 main#app .pyc .ctl{justify-content:flex-start}main#app .edo{margin-left:auto}main#app .pyc .seg button[data-p=o]{padding-left:9px;padding-right:9px}main#app .pyc{padding-right:16px}
+main#app .pyl{grid-template-columns:minmax(0,1fr)}
