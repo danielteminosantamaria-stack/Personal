@@ -34,6 +34,8 @@ window.PlanMeses = function (U) {
       var w = tip.offsetWidth, h = tip.offsetHeight;
       tip.style.left = Math.max(6, Math.min(window.innerWidth - w - 6, x + 14)) + "px";
       tip.style.top = Math.max(6, y - h - 12 < 6 ? y + 18 : y - h - 12) + "px";
+      /* en los gráficos de líneas que suben, el cuadro va arriba y al lado de la raya, donde no tapa nada */
+      if (t.hasAttribute("data-lado")) { var q = t.getBoundingClientRect(), c = q.left + q.width / 2, sv = t.ownerSVGElement.getBoundingClientRect(); tip.style.left = (c - w - 14 > sv.left - 20 ? c - w - 14 : c + 14) + "px"; tip.style.top = Math.max(6, q.top - 4) + "px"; }
     }
     document.addEventListener("mousemove", show); document.addEventListener("focusin", show);
     document.addEventListener("click", show); document.addEventListener("scroll", function () { tip.style.display = "none"; }, true);
@@ -105,7 +107,11 @@ window.PlanMeses = function (U) {
         series.forEach(function (s, si) {
           var v = s.v[ci], x = cx - (ns * (bw + 2) - 2) / 2 + si * (bw + 2), yy = y(Math.max(v, 0)), h = Math.max(1, Math.abs(y(v) - y(0)));
           bars += '<rect x="' + x.toFixed(1) + '" y="' + yy.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="3" fill="' + (s.cf ? s.cf(v) : s.c) + '" data-tip="' + at(c + " · " + s.n + ": " + eur(v)) + '" tabindex="0"' + (o.go ? ' data-go="#/' + RT + '/m' + (ci + 1) + '"' : "") + "/>";
-          if (o.labels && bw > 20) lbl += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + (v >= 0 ? yy - 4 : yy + h + 3).toFixed(1) + '"' + (v >= 0 ? "" : ' dominant-baseline="hanging"') + ' font-size="10.5" fill="' + DIM + '" text-anchor="middle">' + k(v) + "</text>";
+          /* si la cifra chocaría con la de la barra anterior, se aparta una línea */
+          var ly = v >= 0 ? yy - 4 : yy + h + 3, tx = x + bw / 2, tw = String(k(v)).length * 3.6;
+          if (o.labels && bw > 20 && o._u && o._u.s === (v >= 0) && tx - tw < o._u.x + 2 && Math.abs(ly - o._u.y) < 13) ly = o._u.y + (v >= 0 ? -13 : 13);
+          if (o.labels && bw > 20) o._u = { x: tx + tw, y: ly, s: v >= 0 };
+          if (o.labels && bw > 20) lbl += '<text x="' + (x + bw / 2).toFixed(1) + '" y="' + ly.toFixed(1) + '"' + (v >= 0 ? "" : ' dominant-baseline="hanging"') + ' font-size="10.5" fill="' + DIM + '" text-anchor="middle">' + k(v) + "</text>";
         });
       }
       if (!o.step || ci % o.step === 0 || ci === cats.length - 1 && cats.length % o.step === 1) lbl += '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" font-size="11.5" fill="' + DIM + '" text-anchor="middle">' + esc(c) + "</text>";

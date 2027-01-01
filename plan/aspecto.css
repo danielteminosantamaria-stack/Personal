@@ -83,3 +83,4 @@ main#app .mapa tr.gh td{padding-top:3px;padding-bottom:3px;border-bottom:1px sol
 /* comparación de opciones: nombre y detalle en una línea cada uno */
 main#app .pyw .cmp td:first-child,main#app .pyw .cmp td:first-child small{white-space:nowrap}
 @media(max-width:1439px){main#app .pyw .cmp td:first-child,main#app .pyw .cmp td:first-child small{white-space:normal}}
+svg.gx .hp{opacity:0;pointer-events:none}svg.gx .hv:hover .hp{opacity:1}
