@@ -104,8 +104,8 @@ window.PlanProyeccion = function (U) {
     // 7. lectura sincera
     var top5 = S.partidas.map(function (p) { return { n: p.n, t: sum(p.v.slice(0, n)) }; }).sort(function (a, b) { return b.t - a.t; });
     var ins = [];
-    ins.push("Más de la mitad de lo que gastas (" + pc(viv / B.gas * 100, 0) + ") es vivienda, y es el compromiso que ya tienes cerrado. El resto, " + eur(resto / n) + " al mes, es lo que tú decides.");
-    ins.push("Ahorras " + pc(tasa, 0) + " de lo que entra, pero " + nDef + " de " + n + " meses cierran en negativo y el año acaba en " + eur(left) + ": el ahorro se financia en parte con dinero que no sale de la nómina.");
+    ins.push((viv / B.gas > 0.5 ? "Más de la mitad de lo que gastas (" + pc(viv / B.gas * 100, 0) + ") es vivienda" : "El " + pc(viv / B.gas * 100, 0) + " de lo que gastas es vivienda") + ", y es el compromiso que ya tienes cerrado. El resto, " + eur(resto / n) + " al mes, es lo que tú decides.");
+    ins.push(left >= 0 ? "Ahorras " + pc(tasa, 0) + " de lo que entra y, después de gastar y ahorrar, aún te sobran " + eur(left) + ". " + nDef + " de " + n + " meses cierran en negativo." : "Ahorras " + pc(tasa, 0) + " de lo que entra, pero " + nDef + " de " + n + " meses cierran en negativo y el año acaba en " + eur(left) + ": el ahorro se financia en parte con dinero que no sale de la nómina.");
     if (over[0]) ins.push("La partida que más se pasa es " + esc(over[0].n) + " (+" + eur(over[0].d) + " sobre presupuesto), seguida de " + over.slice(1, 4).map(function (x) { return "" + esc(x.n) + ""; }).join(", ") + ".");
     ins.push("Gasto variable: " + eur(vTot) + " al año. Un 10 % de recorte aquí son " + eur(vTot * 0.1) + " al año sin tocar nada fijo.");
     ins.push("Presupuesto total del año: " + eur(sum(S.pg.slice(0, n))) + " frente a " + eur(B.gas) + " reales (" + (B.gas > sum(S.pg.slice(0, n)) ? "+" : "") + eur(B.gas - sum(S.pg.slice(0, n))) + ").");

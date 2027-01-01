@@ -63,3 +63,4 @@ main#app a.msl{text-decoration:none;color:inherit}main#app a.msl .pnn::after{con
 main#app .edo{color:var(--brand);text-underline-offset:3px;white-space:nowrap}main#app .pyc .seg{flex-wrap:wrap;border-radius:20px}
 main#app .pyc .ctl{justify-content:flex-start}main#app .edo{margin-left:auto}main#app .pyc .seg button[data-p=o]{padding-left:9px;padding-right:9px}main#app .pyc{padding-right:16px}
 main#app .pyl{grid-template-columns:minmax(0,1fr)}
+@media(max-width:1440px){main#app .pyw .table-wrap td,main#app .pyw .table-wrap th{padding-left:5px;padding-right:5px}}

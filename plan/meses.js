@@ -87,7 +87,7 @@ window.PlanMeses = function (U) {
     else series.forEach(function (s) { all = all.concat(s.v); });
     var tk = nice(Math.min.apply(null, all.concat([0])), Math.max.apply(null, all.concat([0])), 4), lo = tk[0], hi = tk[tk.length - 1];
     function y(v) { return pt + (hi - v) / ((hi - lo) || 1) * (H - pt - pb); }
-    var gw = (W - pl - pr) / cats.length, ns = o.stack ? 1 : series.length, bw = Math.min(o.stack ? 44 : 34, gw * 0.78 / ns - 2);
+    var gw = (W - pl - pr) / cats.length, ns = o.stack ? 1 : series.length, bw = Math.min(o.stack ? 44 : o.labels && cats.length <= 4 ? 56 : 34, gw * 0.78 / ns - 2);
     var g = "";
     tk.forEach(function (t) { g += '<line x1="' + pl + '" x2="' + (W - pr) + '" y1="' + y(t).toFixed(1) + '" y2="' + y(t).toFixed(1) + '" stroke="' + (t === 0 ? "#b9b4bd" : "#ece9ee") + '"/><text x="' + (pl - 6) + '" y="' + (y(t) + 4).toFixed(1) + '" font-size="11" fill="' + DIM + '" text-anchor="end">' + k(t) + "</text>"; });
     var bars = "", lbl = "";
@@ -410,7 +410,7 @@ window.PlanMeses = function (U) {
       var a = 0, b = 0, ac = meses.map(function (x, i) { a += M.ahorro[cart][i]; return r2(a); }), ae = meses.map(function (x, i) { b += M.ahorro[emer][i]; return r2(b); });
       if (s.v === "acu") return kps + lines(meses, [{ n: "Cartera", c: CAT[2], v: ac }, { n: "Fondo de emergencia", c: CAT[0], v: ae }, { n: "Total", c: C_GAS, v: ac.map(function (x, i) { return r2(x + ae[i]); }) }], { names: M.nombres, aria: "Ahorro e inversión acumulados" }) + legend([["Cartera", CAT[2]], ["Fondo de emergencia", CAT[0]], ["Total", C_GAS]]);
       return kps + vbar(meses, [{ n: "Cartera a largo plazo", c: CAT[2], v: M.ahorro[cart].slice(0, n) }, { n: "Fondo de emergencia", c: CAT[0], v: M.ahorro[emer].slice(0, n) }], { stack: true, aria: "Ahorro e inversión por mes" }) + legend([["Cartera a largo plazo", CAT[2]], ["Fondo de emergencia", CAT[0]]]);
-    }, "Junio incluye una aportación extra a cartera.");
+    }, AN27 ? "" : "Junio incluye una aportación extra a cartera.");
 
     mount(more, "Saldo tras ahorrar e invertir", [{ k: "v", def: "barras", opts: [["barras", "Por mes"], ["acu", "Acumulado"]] }], function (s) {
       var lf = S.left.slice(0, n), cl = sum(S.left.slice(0, cer)), a = 0, ac = lf.map(function (x) { a += x; return r2(a); });
