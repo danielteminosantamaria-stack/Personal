@@ -380,7 +380,7 @@ window.PlanPatrimonio = function (U) {
     var PYm = U.py && U.py(), S = U.S;
     if (!PYm || !PYm.model || !S) { if (!h) return null; h.innerHTML = '<div class="card"><p style="margin:0">Faltan los datos mensuales para proyectar.</p></div>'; return; }
     var DEF = [{ n: "Padres y banco", cb: 150000, tae: 3.65, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3.65, pl: 30, cf: 0, pf: 5 }, { n: "Padres a 10 años", cb: 200000, tae: 3.65, pl: 25, cf: 50000, pf: 10 }];
-    var L = store("plan_esc27", null); if (!L || !L.length) L = DEF;
+    var VL = U.vv && U.vv(), L = VL && VL.opciones ? VL.opciones() : store("plan_esc27", null); if (!L || !L.length) L = DEF; /* las mismas que «Tus opciones guardadas» de Vivienda */
     var H0 = PYm.loadH(), MN = PYm.MN, T0 = PYm.t0(), OFF = T0 % 12, Y0 = 2027 + (T0 - OFF) / 12, NM = (Y0 - 2027) * 12 + 120, ap0 = PLAN.rv + PLAN.rf + PLAN.ef, OC = ["#257de0", "#f47230", "#00b894", "#dd9a22", "#ee7fac", "#6a4ce2"];
     var SC = [["p", "Pesimista", "#d9822b"], ["b", "Base", "#a3173f"], ["o", "Optimista", "#17897a"], ["5", "Anualizada 5 años", "#6a4ce2"], ["3", "Anualizada 3 años", "#257de0"]];
     function escOk(q) { if (q.esc !== 2) { q.esc = 2; q.sc = "b"; } if (!SC.some(function (e) { return e[0] === q.sc; })) q.sc = "b"; }
@@ -391,6 +391,8 @@ window.PlanPatrimonio = function (U) {
     OP.forEach(function (o, i) { o.c = OC[i % 6]; });
     var P = store("plan_proy5", { n: "", lim: 1, anos: 10, real: 0, sc: "b", ap: ap0, v: "res" }), io = act; escOk(P);
     OP.forEach(function (o, i) { if (o.n === P.n) io = i; });
+    /* si en Vivienda se ha elegido otra, se empieza por ella */
+    var HU = [H0.cap, H0.tae, H0.plazo, H0.capA, H0.plazoA].join("/"); if (!solo && P.hu !== HU) { P.hu = HU; io = act; P.n = OP[act].n; save("plan_proy5", P); }
     var APS = [-1000, -500, 0, 500, 1000, 1500].map(function (d) { return ap0 + d; }).filter(function (v) { return v >= 500; }); if (APS.indexOf(P.ap) < 0) P.ap = ap0;
     function dfl(v) { return v; } /* importes en euros de cada año, sin descontar inflación */
 
@@ -497,7 +499,7 @@ window.PlanPatrimonio = function (U) {
       for (i = 0; i <= a; i++) eje.push(i ? String(Y0 - 1 + i) : "Hoy");
       function anual(arr) { var v = []; for (var q = 0; q <= a; q++) v.push(Math.round(dfl(arr[ix(q)], q))); return v; }
       var ctl = '<div class="card pyc"><div class="ctl">' + seg("o", "Vivienda", OP.map(function (o, j) { return [j, o.n + (j === act ? " (en uso)" : "")]; }), io) + "</div>" +
-        '<div class="ctl">' + seg("lim", "Aportación", [[1, "Lo que puedas pagar"], [0, "Siempre el plan"]], P.lim) + (P.lim ? "" : seg("ap", "Plan al mes", APS.map(function (v) { return [v, eur(v)]; }), P.ap)) + "</div>" +
+        '<div class="ctl">' + seg("lim", "Aportación", [[1, "Lo que puedas pagar"], [0, "Siempre el plan"]], P.lim) + (P.lim ? "" : seg("ap", "Plan al mes", APS.map(function (v) { return [v, eur(v)]; }), P.ap)) + '<a class="edo" href="#/patrimonio/vivienda">Cambiar opciones de vivienda</a></div>' +
         '<div class="ctl">' + seg("anos", "Plazo", [[3, "3 años"], [5, "5 años"], [7, "7 años"], [10, "10 años"]], a) + seg("sc", "Rentabilidad", SC, P.sc) + "</div></div>";
       var m0 = med(R, a), corto = R.Y.slice(0, a).filter(function (r) { return r.cap < P.ap - 0.5; }).length;
       var frase = "Con <b>" + esc(O.n) + "</b>, " + (R.M.H.ent < T0 ? "la escritura ya está hecha" : R.M.uc ? "sacas " + eur(R.M.uc) + " de la cartera en " + MN[R.M.H.ent % 12].toLowerCase() + " de " + (2027 + Math.floor(R.M.H.ent / 12)) + " para la escritura" + (R.falta > 0.5 ? '. <b class="neg">Te faltarían ' + eur(R.falta) + "</b>, aun contando la rentabilidad: Cardumen no se puede vender" : "") : "no tocas la cartera en la escritura") + (P.lim ? " y cada mes aportas toda tu capacidad: " + eur(m0) + " de media." : (corto ? " y en " + corto + " de " + a + " años tu capacidad no llega a los " + eur(P.ap) + " al mes. " + "Lo que falta sale de tu efectivo." : " y tu capacidad cubre los " + eur(P.ap) + " al mes todos los años.")) + " Escenario " + scn.toLowerCase() + ": " + tasaTxt(P.sc) + CERO + ".";

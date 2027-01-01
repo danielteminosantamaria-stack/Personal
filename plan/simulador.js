@@ -19,8 +19,11 @@ window.PlanVivienda = function (U, PY) {
   function escList() {
     var E = store("plan_esc27", null);
     if (!E || !E.length) E = [{ n: "Padres y banco", cb: 150000, tae: 3.65, pl: 25, cf: 100000, pf: 5 }, { n: "Solo banco", cb: 250000, tae: 3.65, pl: 30, cf: 0, pf: 5 }, { n: "Padres a 10 años", cb: 200000, tae: 3.65, pl: 25, cf: 50000, pf: 10 }];
+    /* los tres ejemplos del principio se nombran como las demás, con importe y plazo */
+    E.forEach(function (x) { if (["Padres y banco", "Solo banco", "Padres a 10 años"].indexOf(x.n) >= 0) x.n = nombre(x); });
     return E;
   }
+  function nombre(x) { return x.cf ? "Padres " + eur(x.cf) + " en " + x.pf + " años" : "Solo banco a " + x.pl + " años"; }
 
   function contrato() {
     var P = PY.loadP(), H = PY.loadH(), cq = PY.cuotas(S), e = H.ent, hasta = S.M && S.M.nombres ? S.M.nombres[S.cer - 1].slice(0, 3) + " 2026" : "hoy";
@@ -157,7 +160,7 @@ window.PlanVivienda = function (U, PY) {
       /* opciones guardadas: las que compara Proyección patrimonio */
       var ESC = escList();
       $("v-esc").innerHTML = '<div class="table-wrap"><table data-nocx="1"><thead><tr><th>Opción</th><th class="num">Banco</th><th class="num">Padres</th><th class="num">Al mes</th><th class="num">Intereses</th><th></th></tr></thead><tbody>' + ESC.map(function (x, i) { var c = calcula(x.cb, x.tae, x.pl, x.cf, x.pf, D); return "<tr><td>" + esc(x.n || "Opción " + (i + 1)) + "<small>" + f1(x.tae) + " % a " + x.pl + " años" + (x.cf ? ", padres en " + x.pf : "") + '</small></td><td class="num">' + eur(x.cb) + '</td><td class="num">' + (x.cf ? eur(x.cf) : "-") + '</td><td class="num">' + eur(c.qB + c.qA) + '</td><td class="num">' + eur(c.int) + '</td><td class="num vbt">' + (sameOpt(x) ? '<span class="pill">Elegida</span>' : '<button type="button" class="btn ghost" data-use="' + i + '">Elegir</button>') + (ESC.length > 1 ? ' <button type="button" class="btn ghost" data-del="' + i + '" aria-label="Quitar">×</button>' : "") + "</td></tr>"; }).join("") + '</tbody></table></div><p class="muted small cn">Son las que puedes comparar en <a href="#/patrimonio/futuro">Proyección patrimonio</a>.</p>';
-      $("v-save").disabled = ESC.length >= 5 || ESC.some(sameOpt); $("v-save").textContent = ESC.some(sameOpt) ? "Ya está guardada" : ESC.length >= 5 ? "Máximo 5: quita una" : "Guardar la de ahora";
+      $("v-save").disabled = ESC.length >= 8 || ESC.some(sameOpt); $("v-save").textContent = ESC.some(sameOpt) ? "Ya está guardada" : ESC.length >= 8 ? "Máximo 8: quita una" : "Guardar la de ahora";
       var ab = $("v-con").firstChild && $("v-con").firstChild.open; $("v-con").innerHTML = contrato(); $("v-con").firstChild.open = !!ab;
       if (CH.tipOn) CH.tipOn();
     }
@@ -183,5 +186,5 @@ window.PlanVivienda = function (U, PY) {
   }
 
   function page(host, sub, S2) { S = S2; calc(host); }
-  return { page: page };
+  return { page: page, opciones: escList };
 };

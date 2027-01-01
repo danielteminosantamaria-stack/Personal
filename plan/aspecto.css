@@ -60,3 +60,5 @@ main#app #d4 .pos3 .bw{width:9%;min-width:70px}main#app #d4 .pos3 td:nth-child(2
 .etg .scl{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid #f1f0f4;color:var(--mut)}.etg .scl u{text-decoration:none;color:var(--ink);white-space:nowrap}main#app .pyw td:first-child small{display:block;color:var(--mut);padding-left:17px}
 /* producto con ficha en Morningstar */
 main#app a.msl{text-decoration:none;color:inherit}main#app a.msl .pnn::after{content:"\2197";font-size:11px;color:#a7a3ae;margin-left:5px}main#app a.msl:hover .pnn{color:var(--brand);text-decoration:underline;text-underline-offset:3px}main#app a.msl:hover .pnn::after{color:var(--brand)}
+main#app .edo{color:var(--brand);text-underline-offset:3px;white-space:nowrap}main#app .pyc .seg{flex-wrap:wrap;border-radius:20px}
+main#app .pyc .ctl{justify-content:flex-start}main#app .edo{margin-left:auto}main#app .pyc .seg button[data-p=o]{padding-left:9px;padding-right:9px}main#app .pyc{padding-right:16px}
