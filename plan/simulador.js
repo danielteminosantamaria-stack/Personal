@@ -63,7 +63,7 @@ window.PlanVivienda = function (U, PY) {
       '<details class="how"><summary>Fechas y otros gastos</summary><div class="form sm">' + selMes("h-ent", "Tienes el piso desde", H.ent, 24) + field("h-xt", "Cambios pactados, muebles y otros (€)", +H.xt || 0) + "</div></details></div>" +
       '<div class="card"><div class="chead"><h2>Lo que te cuesta la casa en total</h2></div><div id="v-tot"></div></div></div>' +
       '<div class="vder"><div class="kpis" id="v-kp"></div><div class="card"><div class="chead"><h2>En qué se van tus ingresos cada mes</h2></div><div id="v-fas"></div></div></div></div>' +
-      '<div class="card"><div class="chead"><h2>Qué parte de tus ingresos va a cada cosa, año a año</h2></div><div id="v-ano"></div></div>' +
+      '<div class="card"><div class="chead"><h2>Qué parte de tus ingresos va a cada cosa, año a año</h2><div class="ctl" id="v-ac"></div></div><div id="v-ano"></div></div>' +
       '<div class="card"><div class="chead"><h2>Con y sin ayuda de tus padres</h2></div><div id="v-pad"></div></div>' +
       '<div class="grid2"><div class="card"><div class="chead"><h2 id="v-gt"></h2><div class="ctl" id="v-gc"></div></div><div id="v-g"></div></div><div class="card"><div class="chead"><h2>Devolver a tus padres</h2><div class="ctl" id="v-pc"></div></div><div id="v-p"></div></div></div>' +
       '<div class="card"><div class="chead"><h2>Tus opciones guardadas</h2><div class="ctl"><button type="button" class="btn ghost" id="v-save">Guardar la de ahora</button></div></div><div id="v-esc"></div></div>' +
@@ -128,7 +128,8 @@ window.PlanVivienda = function (U, PY) {
         for (k = (yy - 2027) * 12; k < (yy - 2026) * 12; k++) { if (k < P.mm) z.o += P.mens; if (k <= H.fin) z.o += P.alq; if (k >= e && k < e + nB) z.b += R.qB; if (hayA && k >= e && k < e + nA) z.a += R.qA; }
         z.t = z.b + z.a + z.o; z.i = D.ing * 12; z.v = D.en((yy - 2027) * 12) * 12; z.q = z.i - z.v - z.t; YA.push(z);
       }
-      function cy(v, i, c) { return '<td class="num">' + (Math.abs(v) < 0.5 ? "-" : (c ? '<span class="' + (v >= 0 ? "pos" : "neg") + '">' : "") + pc(v / i * 100, 1) + (c ? "</span>" : "") + "<small>" + eur(v) + "</small>") + "</td>"; }
+      var vp = V.a === "pct"; $("v-ac").innerHTML = seg2("va", [["eur", "Euros"], ["pct", "% ingresos"]], vp ? "pct" : "eur");
+      function cy(v, i, c) { return '<td class="num">' + (Math.abs(v) < 0.5 ? "-" : (c ? '<span class="' + (v >= 0 ? "pos" : "neg") + '">' : "") + (vp ? pc(v / i * 100, 1) : eur(v)) + (c ? "</span>" : "")) + "</td>"; }
       var T = { y: "Total" }; ["b", "a", "o", "t", "i", "v", "q"].forEach(function (q) { T[q] = sum(YA.map(function (x) { return x[q]; })); });
       $("v-ano").innerHTML = '<div class="table-wrap"><table data-nocx="1" class="vya"><thead><tr><th>Año</th><th class="num">Ingresos</th><th class="num">Hipoteca</th><th class="num">Padres</th><th class="num">Alquiler y obra</th><th class="num">Total casa</th><th class="num">Vida diaria</th><th class="num">Para invertir</th><th class="num">Para invertir al mes</th></tr></thead><tbody>' + YA.concat([T]).map(function (x) { var n = x === T ? YA.length * 12 : 12; return '<tr class="' + (x === T ? "ract" : "") + '"><td>' + x.y + '</td><td class="num">' + eur(x.i) + "</td>" + cy(x.b, x.i) + cy(x.a, x.i) + cy(x.o, x.i) + cy(x.t, x.i) + cy(x.v, x.i) + cy(x.q, x.i, 1) + '<td class="num">' + eur(x.q / n) + "</td></tr>"; }).join("") + '</tbody></table></div><p class="muted small cn">Hipoteca, padres, alquiler y obra, vida diaria y lo que queda para invertir suman el 100 % de los ingresos. Firma en ' + lab(e) + "; no incluye lo que sacas de la cartera ese mes (" + eur(R.uc) + ").</p>";
 
@@ -177,7 +178,7 @@ window.PlanVivienda = function (U, PY) {
       if (d("t") != null) { H.tae = +d("t"); H.plazo = +d("n"); PY.saveH(H); pinta(); }
       else if (d("c") != null) { H.plazoA = +d("n"); pon("capA", +d("c")); }
       else if (d("cf") != null) pon("capA", +d("cf"));
-      else if (d("g")) { V.g = d("g"); save("plan_viv", V); pinta(); } else if (d("pp")) { V.p = d("pp"); save("plan_viv", V); pinta(); }
+      else if (d("g")) { V.g = d("g"); save("plan_viv", V); pinta(); } else if (d("va")) { V.a = d("va"); save("plan_viv", V); pinta(); } else if (d("pp")) { V.p = d("pp"); save("plan_viv", V); pinta(); }
       else if (d("use") != null) { applyOpt(escList()[+d("use")]); H = PY.loadH(); pinta(); }
       else if (d("del") != null) { var E = escList(); E.splice(+d("del"), 1); save("plan_esc27", E); pinta(); }
       else if (t.id === "v-save") { var E2 = escList(); E2.push({ n: H.capA ? "Padres " + eur(H.capA) + " en " + H.plazoA + " años" : "Solo banco a " + H.plazo + " años", cb: H.cap, tae: H.tae, pl: H.plazo, cf: H.capA, pf: H.plazoA, vin: 0, ap: 0 }); save("plan_esc27", E2); pinta(); }

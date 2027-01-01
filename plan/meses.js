@@ -215,27 +215,37 @@ window.PlanMeses = function (U) {
     }).join("");
   }
 
-  /* Partidas por meses. "med": color según se aparte de su media (granate, más; verde, menos); "imp": más oscuro cuanto más dinero. hi: mes que se está viendo */
+  /* Partidas por meses. "med": color según se aparte de su media (granate, más; verde, menos); "imp": más oscuro cuanto más dinero. hi: mes que se está viendo.
+     Los grupos salen cerrados, con su total; al pulsar uno se abren sus partidas (MAB recuerda cuáles mientras no se recargue) */
+  var MAB = {};
   function heat(S, hi, mode) {
     var n = S.ult, M = S.M, h = "", lastG = -1;
     var rows = S.partidas.filter(function (r) { return sum(r.v.slice(0, n)) > 0; }).sort(function (a, b) { return a.gi - b.gi || sum(b.v) - sum(a.v); });
-    var gmx = Math.max.apply(null, rows.map(function (r) { return Math.max.apply(null, r.v.slice(0, n)); }).concat([1]));
+    var gmx = Math.max.apply(null, S.gt.map(function (r) { return Math.max.apply(null, r.slice(0, n)); }).concat([1])), gs = rows.map(function (r) { return r.g; }).filter(function (g, i, a) { return a.indexOf(g) === i; }), todo = gs.every(function (g) { return MAB[g]; });
     function num(v) { return eur(v).replace(/\s*€/, ""); }
-    function cl(i, c) { return ' class="num' + (i === hi ? " cur" : "") + (c ? " " + c : "") + '"'; }
-    function fila(tag, t, v, c) { return '<tr class="' + c + '"><' + tag + ">" + t + "</" + tag + ">" + v.slice(0, n).map(function (q, i) { return "<" + tag + cl(i) + ">" + (q > 0 ? num(q) : "") + "</" + tag + ">"; }).join("") + "<" + tag + ' class="num md">' + num(S.avg(v)) + "</" + tag + "><" + tag + ' class="num">' + num(sum(v.slice(0, n))) + "</" + tag + "></tr>"; }
-    h += '<div class="table-wrap" data-nocx="1"><table class="mapa"><thead><tr><th>Partida</th>' + M.meses.slice(0, n).map(function (mm, i) { return "<th" + cl(i) + "><span>" + mm + "</span></th>"; }).join("") + '<th class="num">Media</th><th class="num">Total</th></tr></thead><tbody>';
-    rows.forEach(function (r) {
-      var a = S.avg(r.v);
-      if (r.gi !== lastG) { lastG = r.gi; h += fila("td", '<i class="sw" style="background:' + CAT[r.gi % 8] + '"></i>' + esc(r.g), S.gt[r.gi], "gh"); }
-      h += "<tr><td>" + esc(r.n) + "</td>" + r.v.slice(0, n).map(function (v, i) {
-        var d = v - a, o = 0, c = "163,23,63", tip = r.n + " · " + M.nombres[i] + ": " + eur(v, 2) + "\nSu media: " + eur(a, 2) + "\nDiferencia: " + (d > 0 ? "+" : "") + eur(d, 2);
+    function cl(i) { return ' class="num' + (i === hi ? " cur" : "") + '"'; }
+    function celdas(nom, v, a) {
+      return v.slice(0, n).map(function (v, i) {
+        var d = v - a, o = 0, c = "163,23,63", tip = nom + " · " + M.nombres[i] + ": " + eur(v, 2) + "\nSu media: " + eur(a, 2) + "\nDiferencia: " + (d > 0 ? "+" : "") + eur(d, 2);
         if (mode === "imp") o = v > 0 ? 0.06 + 0.74 * Math.sqrt(v / gmx) : 0;
         else if (v > 0 && Math.abs(d) >= 10 && Math.abs(d) >= a * 0.1) { o = 0.1 + 0.6 * Math.min(1, Math.abs(d) / Math.max(a * 1.5, 80)); if (d < 0) { c = "23,137,122"; o = Math.min(o, 0.42); } }
         return "<td" + cl(i) + '><span class="hv" style="' + (o ? "background:rgba(" + c + "," + o.toFixed(2) + ")" + (o > 0.56 ? ";color:#fff" : "") : "") + '" data-tip="' + at(tip) + '">' + (v > 0 ? num(v) : '<i class="nd">·</i>') + "</span></td>";
-      }).join("") + '<td class="num md">' + num(a) + '</td><td class="num">' + num(sum(r.v.slice(0, n))) + "</td></tr>";
+      }).join("") + '<td class="num md">' + num(a) + '</td><td class="num">' + num(sum(v.slice(0, n))) + "</td>";
+    }
+    h += '<div class="table-wrap" data-nocx="1"><table class="mapa"><thead><tr><th><button type="button" class="mtd" data-todo="' + (todo ? 0 : 1) + '">' + (todo ? "Cerrar todo" : "Abrir todo") + "</button></th>" + M.meses.slice(0, n).map(function (mm, i) { return "<th" + cl(i) + "><span>" + mm + "</span></th>"; }).join("") + '<th class="num">Media</th><th class="num">Total</th></tr></thead><tbody>';
+    rows.forEach(function (r) {
+      if (r.gi !== lastG) { lastG = r.gi; h += '<tr class="gh" data-mg="' + esc(r.g) + '"><td><button type="button" class="mgb" aria-expanded="' + !!MAB[r.g] + '"><i class="fl"></i><i class="sw" style="background:' + CAT[r.gi % 8] + '"></i>' + esc(r.g) + "</button></td>" + celdas(r.g, S.gt[r.gi], S.avg(S.gt[r.gi])) + "</tr>"; }
+      h += '<tr class="mpa"' + (MAB[r.g] ? "" : " hidden") + ' data-de="' + esc(r.g) + '"><td>' + esc(r.n) + "</td>" + celdas(r.n, r.v, S.avg(r.v)) + "</tr>";
     });
-    return h + "</tbody><tfoot>" + fila("th", "Total", S.gas, "") + "</tfoot></table></div>" + (mode === "imp" ? legend([["Poco dinero", "rgba(163,23,63,.12)"], ["Mucho dinero", "rgba(163,23,63,.8)"]]) : legend([["Por encima de su media", "rgba(163,23,63,.55)"], ["Lo habitual", "#efeef2"], ["Por debajo de su media", "rgba(23,137,122,.42)"]]));
+    return h + "</tbody><tfoot><tr><th>Total</th>" + S.gas.slice(0, n).map(function (q, i) { return "<th" + cl(i) + ">" + num(q) + "</th>"; }).join("") + '<th class="num md">' + num(S.avg(S.gas)) + '</th><th class="num">' + num(sum(S.gas.slice(0, n))) + "</th></tr></tfoot></table></div>" + (mode === "imp" ? legend([["Poco dinero", "rgba(163,23,63,.12)"], ["Mucho dinero", "rgba(163,23,63,.8)"]]) : legend([["Por encima de su media", "rgba(163,23,63,.55)"], ["Lo habitual", "#efeef2"], ["Por debajo de su media", "rgba(23,137,122,.42)"]]));
   }
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest && e.target.closest(".mapa"); if (!t) return; var b = e.target.closest(".mtd"), g = e.target.closest("tr.gh"); if (!b && !g) return;
+    var G = t.querySelectorAll("tr.gh"); if (b) Array.prototype.forEach.call(G, function (x) { MAB[x.getAttribute("data-mg")] = b.getAttribute("data-todo") === "1"; }); else { var k = g.getAttribute("data-mg"); MAB[k] = !MAB[k]; }
+    Array.prototype.forEach.call(G, function (x) { x.querySelector(".mgb").setAttribute("aria-expanded", String(!!MAB[x.getAttribute("data-mg")])); });
+    Array.prototype.forEach.call(t.querySelectorAll("tr.mpa"), function (x) { x.hidden = !MAB[x.getAttribute("data-de")]; });
+    var td = t.querySelector(".mtd"), all = Array.prototype.every.call(G, function (x) { return MAB[x.getAttribute("data-mg")]; }); td.textContent = all ? "Cerrar todo" : "Abrir todo"; td.setAttribute("data-todo", all ? "0" : "1");
+  });
 
   // ---------- tarjetas con controles ----------
   function seg(key, opts, cur) {
@@ -304,7 +314,7 @@ window.PlanMeses = function (U) {
       return vbar(meses, ser, { stack: true, go: true, aria: "Gasto por grupo y mes" }) + legend(ser.map(function (x) { return [x.n, x.c]; }));
     });
 
-    mount(more, "Partidas mes a mes", [{ k: "m", def: "med", opts: [["med", "Frente a su media"], ["imp", "Por importe"]] }], function (s) { return heat(S, -1, s.m); }, "En euros. En «Frente a su media», cuanto más intenso el color, más se aparta esa partida de su media mensual; se deja sin color si la diferencia es menor de 10 € o del 10 %.");
+    mount(more, "Partidas mes a mes", [{ k: "m", def: "med", opts: [["med", "Frente a su media"], ["imp", "Por importe"]] }], function (s) { return heat(S, -1, s.m); }, "En euros. Pulsa un grupo para ver sus partidas. En «Frente a su media», cuanto más intenso el color, más se aparta esa partida de su media mensual; se deja sin color si la diferencia es menor de 10 € o del 10 %.");
 
     if (S.hasP) generalExtra(host, S, more);
     var det = document.createElement("details"); det.className = "more"; det.innerHTML = "<summary>Más detalle: " + more.children.length + " gráficos más</summary>"; det.appendChild(more); host.appendChild(det);
@@ -517,7 +527,7 @@ window.PlanMeses = function (U) {
     });
 
     // 8. Mapa de calor del año con la columna del mes
-    mount(host, "Este mes dentro del año", [{ k: "m", def: "med", opts: [["med", "Frente a su media"], ["imp", "Por importe"]] }], function (s) { return heat(S, m, s.m); }, "En euros. La columna sombreada es el mes que estás viendo. En «Frente a su media», cuanto más intenso el color, más se aparta esa partida de su media mensual; se deja sin color si la diferencia es menor de 10 € o del 10 %.");
+    mount(host, "Este mes dentro del año", [{ k: "m", def: "med", opts: [["med", "Frente a su media"], ["imp", "Por importe"]] }], function (s) { return heat(S, m, s.m); }, "En euros. Pulsa un grupo para ver sus partidas. La columna sombreada es el mes que estás viendo. En «Frente a su media», cuanto más intenso el color, más se aparta esa partida de su media mensual; se deja sin color si la diferencia es menor de 10 € o del 10 %.");
 
     // 9. Lectura rápida
     var top = S.partidas.map(function (p) { return { n: p.n, v: p.v[m], a: S.avg(p.v) }; }).sort(function (a, b) { return b.v - a.v; }), ins = [];

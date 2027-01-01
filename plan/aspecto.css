@@ -77,3 +77,9 @@ main#app #d7 .fr,main#app #d8 .fr{padding-top:1px;padding-bottom:1px}
 @media(max-width:1560px){main#app #d4 .pos3 td,main#app #d4 .pos3 th{padding-left:6px;padding-right:6px}}
 svg.gx text:not(.in){paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
 @media(max-width:1439px){main#app #d4 .pos3 .pn>span:last-child{white-space:normal}main#app #d4 .pos3 .bw{width:6%;min-width:44px}main#app #d4 .pos3 td,main#app #d4 .pos3 th{padding-left:5px;padding-right:5px}}
+/* partidas por meses: grupos que se abren y se cierran */
+main#app .mapa tr.gh td{padding-top:3px;padding-bottom:3px;border-bottom:1px solid #efeef2;cursor:pointer}.mapa .mgb,.mapa .mtd{border:0;background:none;padding:0;font:inherit;color:inherit;cursor:pointer;display:inline-flex;align-items:center}.mapa .mtd{color:var(--brand);text-decoration:underline;text-underline-offset:3px}
+.mapa .fl{width:0;height:0;border-left:5px solid #8b8792;border-top:4px solid transparent;border-bottom:4px solid transparent;margin-right:9px;transition:transform .15s}.mapa [aria-expanded=true] .fl{transform:rotate(90deg)}main#app .mapa tbody tr.mpa td:first-child{padding-left:46px}
+/* comparación de opciones: nombre y detalle en una línea cada uno */
+main#app .pyw .cmp td:first-child,main#app .pyw .cmp td:first-child small{white-space:nowrap}
+@media(max-width:1439px){main#app .pyw .cmp td:first-child,main#app .pyw .cmp td:first-child small{white-space:normal}}
