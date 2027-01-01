@@ -9,7 +9,9 @@ window.PlanPlanificacion = function (U) {
   var MN = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
   function fmt(n) { var r = Math.round(Math.abs(n)); return (n < 0 && r ? "-" : "") + String(r).replace(/\B(?=(\d{3})+(?!\d))/g, ".") + " €"; }
   function fmtP(n) { return n.toFixed(1).replace(".", ",") + " %"; }
-  function qH(c, t, a) { if (c <= 0) return 0; if (t === 0) return c / (a * 12); var r = t / 100 / 12, n = a * 12; return c * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1); }
+  /* tipo mensual equivalente a la TAE */
+  function rTAE(t) { return Math.pow(1 + t / 100, 1 / 12) - 1; }
+  function qH(c, t, a) { if (c <= 0) return 0; if (t === 0) return c / (a * 12); var r = rTAE(t), n = a * 12; return c * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1); }
   function $(root, id) { return root.querySelector("#" + id); }
   function set(root, id, v) { var e = $(root, id); if (e) e.textContent = v; }
   function html(root, id, v) { var e = $(root, id); if (e) e.innerHTML = v; }
@@ -219,7 +221,7 @@ window.PlanPlanificacion = function (U) {
   function segx(key, opts, cur) { return '<div class="seg" role="group">' + opts.map(function (o) { return '<button type="button" data-k="' + key + '" data-v="' + o[0] + '" aria-pressed="' + (o[0] === cur) + '" class="' + (o[0] === cur ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + "</div>"; }
   function tablex(cols, rows) { return '<div class="table-wrap"><table><thead><tr>' + cols.map(function (c, i) { return "<th" + (i ? ' class="num"' : "") + ">" + c + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return "<td" + (i ? ' class="num"' : "") + ">" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table></div>"; }
   function cardx(id, title, ctl, note) { return '<div class="card" id="' + id + '"><div class="chead"><h2>' + title + '</h2><div class="ctl" id="' + id + '-c">' + (ctl || "") + '</div></div><div class="cb" id="' + id + '-b"></div>' + (note ? '<p class="muted small cn">' + note + "</p>" : "") + "</div>"; }
-  function balB(cap, tae, plazo, k) { var r = tae / 1200, q = qH(cap, tae, plazo), b = cap * Math.pow(1 + r, k * 12) - (r ? q * (Math.pow(1 + r, k * 12) - 1) / r : q * k * 12); return Math.max(0, b); }
+  function balB(cap, tae, plazo, k) { var r = rTAE(tae), q = qH(cap, tae, plazo), b = cap * Math.pow(1 + r, k * 12) - (r ? q * (Math.pow(1 + r, k * 12) - 1) / r : q * k * 12); return Math.max(0, b); }
 
   // ---- flujo: progreso del pago a plazos y salidas de caja mensuales ----
   function extraFlujo(t) {

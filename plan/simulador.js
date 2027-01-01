@@ -27,38 +27,40 @@ window.PlanVivienda = function (U, PY) {
     var ev = [["Nov 2025", "Reserva y firma del contrato: " + eur(37400), 1], ["Dic 2025 a " + hasta, cq.pag + " cuotas pagadas de " + eur(2337.5) + " = " + eur(cq.pag * 2337.5), 1]];
     if (cq.pend) ev.push(["Hasta " + lab(P.mm - 1), cq.pend + " cuotas pendientes = " + eur(cq.pendC), 0]);
     ev.push(["Jun 2027", "Fin de obra previsto en el contrato (2.º trimestre de 2027)", 0], ["Sep 2027", "Entrega prevista, unos tres meses después. La promotora puede adelantarla o retrasarla seis meses, con el 1.er trimestre de 2028 como máximo. Desde el aviso tienes 30 días para la hipoteca y las llaves", 0], [lab(e), "Escritura (" + eur(PE) + ") y gastos (~" + eur(GE) + ")" + (+H.xt ? " y otros (" + eur(+H.xt) + ")" : ""), 0]);
-    return '<details class="how"><summary>Pagos y fechas del contrato: pagado ' + eur(cq.pagado) + ", falta " + eur(cq.pendC + NEED) + '</summary><div class="table-wrap"><table data-nocx="1"><thead><tr><th>Cuándo</th><th>Qué pasa</th><th>Estado</th></tr></thead><tbody>' + ev.map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + (r[2] ? dot(2) + "Hecho" : "Pendiente") + "</td></tr>"; }).join("") + '</tbody></table></div><p class="muted small cn">Según el contrato, los gastos de escritura, registro, AJD e IVA son tuyos; plusvalía y obra nueva los paga la promotora. Para recibir las llaves también hay que tener pagados los cambios pactados y los anticipos de la comunidad: ponlos en «Fechas y gastos de la casa».' + (e < P.mm - 1 ? " Ojo: el contrato exige tener pagado todo el precio para recibir las llaves, así que si escrituras antes de " + lab(P.mm - 1) + " las " + (P.mm - 1 - e) + " cuotas que queden (" + eur((P.mm - 1 - e) * 2337.5) + ") hay que adelantarlas junto a la escritura." : "") + "</p></details>";
+    return '<details class="how"><summary>Pagos y fechas del contrato: pagado ' + eur(cq.pagado) + ", falta " + eur(cq.pendC + NEED) + '</summary><div class="table-wrap"><table data-nocx="1"><thead><tr><th>Cuándo</th><th>Qué pasa</th><th>Estado</th></tr></thead><tbody>' + ev.map(function (r) { return "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td><td>" + (r[2] ? dot(2) + "Hecho" : "Pendiente") + "</td></tr>"; }).join("") + '</tbody></table></div><p class="muted small cn">Según el contrato, los gastos de escritura, registro, AJD e IVA son tuyos; plusvalía y obra nueva los paga la promotora. Para recibir las llaves también hay que tener pagados los cambios pactados y los anticipos de la comunidad: ponlos en «Fechas y otros gastos».' + (e < P.mm - 1 ? " Ojo: el contrato exige tener pagado todo el precio para recibir las llaves, así que si escrituras antes de " + lab(P.mm - 1) + " las " + (P.mm - 1 - e) + " cuotas que queden (" + eur((P.mm - 1 - e) * 2337.5) + ") hay que adelantarlas junto a la escritura." : "") + "</p></details>";
   }
 
   function sameOpt(e) { var H = PY.loadH(); return e.cb === H.cap && e.tae === H.tae && e.pl === H.plazo && e.cf === H.capA && e.pf === H.plazoA; }
   function applyOpt(e) { var H2 = PY.loadH(); H2.cap = e.cb; H2.tae = e.tae; H2.plazo = e.pl; H2.capA = e.cf; H2.plazoA = e.pf; H2.uc = null; PY.saveH(H2); }
   /* ------------------------------------------------------------------ CALCULADORA: una sola página */
   var NEED = PE + GE, TAES = [2, 2.5, 3, 3.5, 4, 4.5], PLZ = [15, 20, 25, 30], PADC = [25000, 50000, 75000, 100000, 125000, 150000], PADP = [3, 5, 7, 10, 15];
-  function cuotaP(c, a) { return c > 0 ? Math.ceil(c / (a * 12)) : 0; }
+  function cuotaP(c, a) { return c > 0 ? c / (a * 12) : 0; }
   /* todo lo que depende de una combinación, con los ingresos y la vida diaria de la previsión, sin subidas */
   function calcula(cb, tae, pl, cf, pf, D) {
     var r = { cb: cb, tae: tae, pl: pl, cf: cf, pf: pf };
     r.uc = Math.max(0, NEED - cb - cf); r.qB = cb > 0 ? qH(cb, tae, pl) : 0; r.qA = cuotaP(cf, pf); r.int = r.qB * pl * 12 - cb;
-    r.casa = r.qB + r.qA + D.cost; r.casa2 = (pf >= pl ? r.qA : r.qB) + D.cost; r.inv = D.ing - D.vida - r.casa; r.inv2 = D.ing - D.vida - r.casa2; r.pct = D.ing ? (r.qB + r.qA) / D.ing * 100 : 0;
+    r.casa = r.qB + r.qA; r.casa2 = (pf >= pl ? r.qA : r.qB); r.inv = D.ing - D.vida - r.casa; r.inv2 = D.ing - D.vida - r.casa2; r.pct = D.ing ? (r.qB + r.qA) / D.ing * 100 : 0;
     return r;
   }
   function calc(host) {
-    var P = PY.loadP(), H = PY.loadH(), M0 = PY.model(S), D = { ing: M0.ing0, vida: M0.R.vida, cost: H.cost }, CART = M0.cart0, PLAN = P.cart + P.eme;
+    var P = PY.loadP(), H = PY.loadH(), M0 = PY.model(S), D = { ing: M0.ing0, vida: M0.R.vida}, CART = M0.cart0, PLAN = P.cart + P.eme;
     var V = store("plan_viv", { g: "cuota", p: "cuota" });
     NEED = PY.needH(H);
     /* los tres orígenes del dinero suman siempre lo que cuesta la escritura */
     if (H.uc != null || H.cap + H.capA > NEED) { H.uc = null; H.cap = Math.max(0, Math.min(H.cap, Math.floor((NEED - H.capA) / 1000) * 1000)); PY.saveH(H); }
-    function pct(v) { return D.ing ? pc(v / D.ing * 100, 0) : "-"; }
+    function pct(v) { return D.ing ? pc(v / D.ing * 100, 1) : "-"; }
+    function e2(v) { return v.toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: "always" }) + " €"; }
     function ctrl(id, l, min, max, st, u) { return '<div class="vc"><label for="v-' + id + '">' + l + '</label><input type="range" id="v-' + id + '" min="' + min + '" max="' + max + '" step="' + st + '"><span class="vn"><input type="text" inputmode="decimal" id="n-' + id + '" aria-label="' + l + '"><i>' + u + "</i></span></div>"; }
     host.innerHTML = '<div id="vv"><div class="vtop"><div class="vizq"><div class="card"><div class="chead"><h2>Elige cómo lo haces</h2></div>' +
       '<p class="muted small vh" id="v-need"></p><div class="ybar" id="v-bar"></div>' +
-      '<h3><i class="sw" style="background:' + C_B + '"></i>Hipoteca del banco</h3>' + ctrl("cap", "Importe", 0, 287000, 1000, "€") + ctrl("tae", "Interés (TIN)", 1, 7, 0.05, "%") + ctrl("pl", "Plazo", 5, 35, 1, "años") +
+      '<h3><i class="sw" style="background:' + C_B + '"></i>Hipoteca del banco</h3>' + ctrl("cap", "Importe", 0, 287000, 1000, "€") + ctrl("tae", "TAE", 1, 7, 0.05, "%") + ctrl("pl", "Plazo", 5, 35, 1, "años") +
       '<h3><i class="sw" style="background:' + C_G + '"></i>Ayuda de tus padres, sin intereses</h3>' + ctrl("capA", "Importe", 0, 200000, 1000, "€") + ctrl("plA", "La devuelves en", 1, 20, 1, "años") +
       '<h3><i class="sw" style="background:' + C_A + '"></i>Tu cartera</h3>' + ctrl("uc", "Importe", 0, 125000, 1000, "€") +
       '<p class="muted small cn">Si tus padres ponen más, baja la hipoteca. Si cambias la hipoteca, cambia lo que sale de tu cartera, y al revés.</p>' +
-      '<details class="how"><summary>Fechas y gastos de la casa</summary><div class="form sm">' + selMes("h-ent", "Entrega y firma", H.ent, 24) + selMes("h-fin", "Último mes de alquiler", H.fin, 24) + field("h-cost", "Comunidad, IBI y seguro (€ al mes)", H.cost) + field("h-xt", "Cambios pactados, muebles y otros (€)", +H.xt || 0) + "</div></details></div>" +
+      '<details class="how"><summary>Fechas y otros gastos</summary><div class="form sm">' + selMes("h-ent", "Entrega y firma", H.ent, 24) + selMes("h-fin", "Último mes de alquiler", H.fin, 24) + field("h-xt", "Cambios pactados, muebles y otros (€)", +H.xt || 0) + "</div></details></div>" +
       '<div class="card"><div class="chead"><h2>Lo que te cuesta la casa en total</h2></div><div id="v-tot"></div></div></div>' +
       '<div class="vder"><div class="kpis" id="v-kp"></div><div class="card"><div class="chead"><h2>En qué se van tus ingresos cada mes</h2></div><div id="v-fas"></div></div></div></div>' +
+      '<div class="card"><div class="chead"><h2>Qué parte de tus ingresos va a cada cosa, año a año</h2></div><div id="v-ano"></div></div>' +
       '<div class="card"><div class="chead"><h2>Con y sin ayuda de tus padres</h2></div><div id="v-pad"></div></div>' +
       '<div class="grid2"><div class="card"><div class="chead"><h2 id="v-gt"></h2><div class="ctl" id="v-gc"></div></div><div id="v-g"></div></div><div class="card"><div class="chead"><h2>Devolver a tus padres</h2><div class="ctl" id="v-pc"></div></div><div id="v-p"></div></div></div>' +
       '<div class="card"><div class="chead"><h2>Tus opciones guardadas</h2><div class="ctl"><button type="button" class="btn ghost" id="v-save">Guardar la de ahora</button></div></div><div id="v-esc"></div></div>' +
@@ -83,39 +85,50 @@ window.PlanVivienda = function (U, PY) {
     function seg2(id, items, cur) { return '<div class="seg">' + items.map(function (i) { return '<button type="button" data-' + id + '="' + i[0] + '" aria-pressed="' + (cur === i[0]) + '" class="' + (cur === i[0] ? "on" : "") + '">' + i[1] + "</button>"; }).join("") + "</div>"; }
 
     function pinta() {
-      sync(); D.cost = H.cost; var XT = +H.xt || 0;
+      sync(); var XT = +H.xt || 0;
       $("v-need").textContent = "En la escritura hay que pagar " + eur(NEED) + ": " + eur(PE) + " del piso, unos " + eur(GE) + " de gastos" + (XT ? " y " + eur(XT) + " de cambios, muebles y otros" : "") + ". Reparte de dónde sale:";
       var R = calcula(H.cap, H.tae, H.plazo, H.capA, H.plazoA, D), hayA = R.cf > 0, e = H.ent;
       $("v-bar").innerHTML = [[R.cb, C_B, "Hipoteca"], [R.cf, C_G, "Tus padres"], [R.uc, C_A, "Tu cartera"]].filter(function (x) { return x[0] > 0; }).map(function (x) { var p = x[0] / NEED * 100; return '<span style="width:' + p.toFixed(2) + "%;background:" + x[1] + '" data-tip="' + at(x[2] + ": " + eur(x[0])) + '">' + (p > 9 ? pc(p, 0) : "") + "</span>"; }).join("");
-      $("v-kp").innerHTML = CH.kp("Hipoteca", eur(R.qB), "", pct(R.qB) + " de tus ingresos") + CH.kp("Devolución a tus padres", hayA ? eur(R.qA) : "0 €", "", hayA ? pct(R.qA) + " durante " + R.pf + " años" : "sin ayuda") + CH.kp("Total casa al mes", eur(R.casa), R.pct <= 35 ? "" : "neg", pct(R.casa) + ", con comunidad") + CH.kp("Queda para invertir", eur(R.inv), R.inv >= 0 ? "pos" : "neg", pct(R.inv) + " de tus ingresos");
+      $("v-kp").innerHTML = CH.kp("Hipoteca", e2(R.qB), "", pct(R.qB) + " de tus ingresos") + CH.kp("Devolución a tus padres", hayA ? e2(R.qA) : "0 €", "", hayA ? pct(R.qA) + " durante " + R.pf + " años" : "sin ayuda") + CH.kp("Total casa al mes", e2(R.casa), R.pct <= 35 ? "" : "neg", pct(R.casa) + " de tus ingresos") + CH.kp("Queda para invertir", e2(R.inv), R.inv >= 0 ? "pos" : "neg", pct(R.inv) + " de tus ingresos");
 
       /* etapas */
       var F = [];
       if (P.mm > 0) F.push({ n: "Ahora, hasta " + lab(Math.min(P.mm, e) - 1), o: P.mens, ol: "cuotas de obra", al: P.alq, b: 0, a: 0, c: 0 });
       if (e > P.mm) F.push({ n: lab(P.mm) + " a " + lab(e - 1) + ", solo alquiler", o: 0, al: H.fin >= P.mm ? P.alq : 0, b: 0, a: 0, c: 0 });
-      if (H.fin >= e) F.push({ n: lab(e) + " a " + lab(H.fin) + ", aún con alquiler", al: P.alq, o: 0, b: R.qB, a: R.qA, c: D.cost });
+      if (H.fin >= e) F.push({ n: lab(e) + " a " + lab(H.fin) + ", aún con alquiler", al: P.alq, o: 0, b: R.qB, a: R.qA, c: 0 });
       var nA = R.pf * 12, nB = R.cb > 0 ? R.pl * 12 : 0, i1 = Math.max(e, H.fin + 1);
-      F.push({ n: hayA ? "Hasta " + lab(e + Math.min(nA, nB || nA) - 1) + ", devolviendo a tus padres" : "Hasta " + lab(e + nB - 1) + ", con hipoteca", al: 0, o: 0, b: R.qB, a: R.qA, c: D.cost, on: 1 });
-      if (hayA && nB && nA !== nB) F.push({ n: "Hasta " + lab(e + Math.max(nA, nB) - 1) + (nB > nA ? ", solo hipoteca" : ", solo tus padres"), al: 0, o: 0, b: nB > nA ? R.qB : 0, a: nB > nA ? 0 : R.qA, c: D.cost });
-      F.push({ n: "Después, casa pagada", al: 0, o: 0, b: 0, a: 0, c: D.cost });
-      $("v-fas").innerHTML = '<div class="table-wrap"><table data-nocx="1" class="vfa"><thead><tr><th>Etapa</th><th class="num">Hipoteca</th><th class="num">Padres</th><th class="num">Otros de casa</th><th class="num">Total casa</th><th class="num">Vida diaria</th><th class="num">Para invertir</th></tr></thead><tbody>' + F.map(function (x) {
+      F.push({ n: hayA ? "Hasta " + lab(e + Math.min(nA, nB || nA) - 1) + ", devolviendo a tus padres" : "Hasta " + lab(e + nB - 1) + ", con hipoteca", al: 0, o: 0, b: R.qB, a: R.qA, c: 0, on: 1 });
+      if (hayA && nB && nA !== nB) F.push({ n: "Hasta " + lab(e + Math.max(nA, nB) - 1) + (nB > nA ? ", solo hipoteca" : ", solo tus padres"), al: 0, o: 0, b: nB > nA ? R.qB : 0, a: nB > nA ? 0 : R.qA, c: 0 });
+      F.push({ n: "Después, casa pagada", al: 0, o: 0, b: 0, a: 0, c: 0 });
+      $("v-fas").innerHTML = '<div class="table-wrap"><table data-nocx="1" class="vfa"><thead><tr><th>Etapa</th><th class="num">Hipoteca</th><th class="num">Padres</th><th class="num">Alquiler y obra</th><th class="num">Total casa</th><th class="num">Vida diaria</th><th class="num">Para invertir</th></tr></thead><tbody>' + F.map(function (x) {
         var ot = x.al + x.o + x.c, t = x.b + x.a + ot, q = D.ing - D.vida - t; function c(v) { return v ? eur(v) + "<small>" + pct(v) + "</small>" : "-"; }
-        var bs = [[x.b, C_B, "Hipoteca"], [x.a, C_G, "Tus padres"], [ot, C_AL, "Otros de casa (alquiler, cuotas de obra, comunidad)"], [D.vida, C_GR, "Vida diaria"], [Math.max(0, q), C_POS, "Para invertir"]], tb = sum(bs.map(function (y) { return y[0]; }));
+        var bs = [[x.b, C_B, "Hipoteca"], [x.a, C_G, "Tus padres"], [ot, C_AL, "Alquiler y cuotas de obra"], [D.vida, C_GR, "Vida diaria"], [Math.max(0, q), C_POS, "Para invertir"]], tb = sum(bs.map(function (y) { return y[0]; }));
         return '<tr class="' + (x.on ? "ract" : "") + '"><td>' + x.n + '</td><td class="num">' + c(x.b) + '</td><td class="num">' + c(x.a) + '</td><td class="num">' + c(ot) + '</td><td class="num"><b>' + eur(t) + "</b><small>" + pct(t) + '</small></td><td class="num">' + c(D.vida) + '</td><td class="num"><span class="' + (q >= 0 ? "pos" : "neg") + '">' + eur(q) + "</span><small>" + pct(q) + "</small></td></tr>" +
           '<tr class="vb"><td colspan="7"><div class="ybar">' + bs.filter(function (y) { return y[0] > 0; }).map(function (y) { var p = y[0] / tb * 100; return '<span style="width:' + p.toFixed(2) + "%;background:" + y[1] + '" data-tip="' + at(y[2] + ": " + eur(y[0]) + " (" + pct(y[0]) + ")") + '">' + (p > 5 ? pct(y[0]) : "") + "</span>"; }).join("") + "</div></td></tr>";
-      }).join("") + "</tbody></table></div>" + CH.legend([["Hipoteca", C_B], ["Tus padres", C_G], ["Otros de casa: alquiler, cuotas de obra y comunidad", C_AL], ["Vida diaria", C_GR], ["Para invertir", C_POS]]);
+      }).join("") + "</tbody></table></div>" + CH.legend([["Hipoteca", C_B], ["Tus padres", C_G], ["Alquiler y cuotas de obra", C_AL], ["Vida diaria", C_GR], ["Para invertir", C_POS]]);
       /* avisos: solo lo que no va bien */
       var A = [], col = 6 * (D.vida + R.casa), s1 = R.inv - P.s2;
       var h7 = D.ing - D.vida - P.mens - P.alq, qn = P.mm - 1 - e;
       if (P.mm > 0 && h7 < PLAN) A.push([h7 < 0 ? 0 : 1, "Hasta " + lab(P.mm - 1) + " quedan " + eur(h7) + " al mes para invertir: tu plan de " + eur(PLAN) + " se pasa en " + eur(PLAN - h7) + "."]);
       if (qn > 0) A.push([1, "Si firmas en " + lab(e) + ", quedan " + qn + " cuotas de obra sin pagar y hay que adelantarlas: " + eur(qn * P.mens) + " más en la escritura, que no están en el reparto."]);
       if (R.uc > CART) A.push([0, "Tendrías que sacar " + eur(R.uc) + " y tu cartera es de " + eur(CART) + ": faltan " + eur(R.uc - CART) + "."]);
-      if (R.pct > 35) A.push([R.pct > 40 ? 0 : 1, "Hipoteca y padres son el " + pc(R.pct, 0) + " de tus ingresos. Los bancos suelen pedir menos del 35 %."]);
+      if (R.pct > 35) A.push([R.pct > 40 ? 0 : 1, "Hipoteca y padres son el " + pc(R.pct, 1) + " de tus ingresos. Los bancos suelen pedir menos del 35 %."]);
       if (R.inv < PLAN) A.push([R.inv < 0 ? 0 : 1, "Con la casa, quedan " + eur(R.inv) + " al mes para invertir, " + eur(PLAN - R.inv) + " menos que tu plan de " + eur(PLAN) + (hayA && R.inv2 > R.inv ? ". Al terminar con tus padres serían " + eur(R.inv2) : "") + "."]);
       if (s1 < 0) A.push([s1 < -500 ? 0 : 1, "Con un solo sueldo faltarían " + eur(-s1) + " al mes" + (R.uc < CART ? "; tu cartera tras la escritura los cubriría " + Math.floor((CART - R.uc) / -s1) + " meses" : "") + "."]);
       if (R.uc <= CART && CART - R.uc < col) A.push([1, "Tras la escritura la cartera se queda en " + eur(CART - R.uc) + ", menos de seis meses de gastos (" + eur(col) + ")."]);
       $("v-fas").innerHTML += A.length ? '<ul class="ins va">' + A.map(function (x) { return "<li>" + dot(x[0]) + x[1] + "</li>"; }).join("") + "</ul>" : '<p class="cn">' + dot(2) + "Con estos números el plan aguanta: cuota por debajo del 35 %, colchón suficiente y sin bajar tu inversión.</p>";
       $("v-fas").innerHTML += '<p class="muted small cn">Medias al mes con tus ingresos previstos de ' + eur(D.ing) + " y una vida diaria de " + eur(D.vida) + ", sin subidas.</p>";
+
+      /* año a año: suma de los meses de cada año */
+      var YF = Math.min(2038, Math.max(2032, 2027 + Math.floor((e + (hayA ? nA : 0)) / 12) + 1)), YA = [], yy, k;
+      for (yy = 2027; yy <= YF; yy++) {
+        var z = { y: yy, b: 0, a: 0, o: 0 };
+        for (k = (yy - 2027) * 12; k < (yy - 2026) * 12; k++) { if (k < P.mm) z.o += P.mens; if (k <= H.fin) z.o += P.alq; if (k >= e && k < e + nB) z.b += R.qB; if (hayA && k >= e && k < e + nA) z.a += R.qA; }
+        z.t = z.b + z.a + z.o; z.i = D.ing * 12; z.v = D.vida * 12; z.q = z.i - z.v - z.t; YA.push(z);
+      }
+      function cy(v, i, c) { return '<td class="num">' + (Math.abs(v) < 0.5 ? "-" : (c ? '<span class="' + (v >= 0 ? "pos" : "neg") + '">' : "") + pc(v / i * 100, 1) + (c ? "</span>" : "") + "<small>" + eur(v) + "</small>") + "</td>"; }
+      var T = { y: "Total" }; ["b", "a", "o", "t", "i", "v", "q"].forEach(function (q) { T[q] = sum(YA.map(function (x) { return x[q]; })); });
+      $("v-ano").innerHTML = '<div class="table-wrap"><table data-nocx="1" class="vya"><thead><tr><th>Año</th><th class="num">Ingresos</th><th class="num">Hipoteca</th><th class="num">Padres</th><th class="num">Alquiler y obra</th><th class="num">Total casa</th><th class="num">Vida diaria</th><th class="num">Para invertir</th><th class="num">Para invertir al mes</th></tr></thead><tbody>' + YA.concat([T]).map(function (x) { var n = x === T ? YA.length * 12 : 12; return '<tr class="' + (x === T ? "ract" : "") + '"><td>' + x.y + '</td><td class="num">' + eur(x.i) + "</td>" + cy(x.b, x.i) + cy(x.a, x.i) + cy(x.o, x.i) + cy(x.t, x.i) + cy(x.v, x.i) + cy(x.q, x.i, 1) + '<td class="num">' + eur(x.q / n) + "</td></tr>"; }).join("") + '</tbody></table></div><p class="muted small cn">Hipoteca, padres, alquiler y obra, vida diaria y lo que queda para invertir suman el 100 % de los ingresos. Firma en ' + lab(e) + "; no incluye lo que sacas de la cartera ese mes (" + eur(R.uc) + ").</p>";
 
       /* con y sin padres: misma cartera, interés y plazos */
       var CF = [0, 50000, 100000, 150000]; if (CF.indexOf(R.cf) < 0) CF.push(R.cf); CF.sort(function (a, b) { return a - b; });
@@ -123,7 +136,7 @@ window.PlanVivienda = function (U, PY) {
       function fila(n, f, b) { return "<tr><td>" + n + "</td>" + C.map(function (c) { return '<td class="num' + (c === R ? " von" : "") + '">' + (b ? "<b>" : "") + f(c) + (b ? "</b>" : "") + "</td>"; }).join("") + "</tr>"; }
       function ep(v) { return eur(v) + " · " + pct(v); }
       $("v-pad").innerHTML = '<div class="table-wrap"><table data-nocx="1" class="vpa"><thead><tr><th></th>' + C.map(function (c) { return '<th class="num' + (c === R ? " von" : "") + '">' + (c.cf ? "Padres " + eur(c.cf) : "Sin ayuda") + "</th>"; }).join("") + "</tr></thead><tbody>" +
-        fila("Hipoteca que pides", function (c) { return eur(c.cb); }) + fila("Cuota del banco", function (c) { return ep(c.qB); }) + fila("Cuota a tus padres, " + R.pf + " años", function (c) { return c.qA ? ep(c.qA) : "-"; }) + fila("Total casa al mes, con comunidad", function (c) { return ep(c.casa); }, 1) +
+        fila("Hipoteca que pides", function (c) { return eur(c.cb); }) + fila("Cuota del banco", function (c) { return ep(c.qB); }) + fila("Cuota a tus padres, " + R.pf + " años", function (c) { return c.qA ? ep(c.qA) : "-"; }) + fila("Total casa al mes", function (c) { return ep(c.casa); }, 1) +
         fila("Para invertir mientras devuelves", function (c) { return '<span class="' + (c.inv >= 0 ? "pos" : "neg") + '">' + ep(c.inv) + "</span>"; }) + fila("Para invertir después", function (c) { return c.cf ? '<span class="' + (c.inv2 >= 0 ? "pos" : "neg") + '">' + ep(c.inv2) + "</span>" : "igual"; }) +
         fila("Intereses que pagas al banco", function (c) { return eur(c.int); }) + fila("Te ahorras frente a no tener ayuda", function (c) { return c.cf ? '<span class="pos">' + eur(base0.int - c.int) + "</span>" : "-"; }) +
         "</tbody><tfoot><tr><td></td>" + C.map(function (c) { return '<td class="num' + (c === R ? " von" : "") + '">' + (c === R ? '<span class="pill">Elegida</span>' : '<button type="button" class="btn ghost" data-cf="' + c.cf + '">Elegir</button>') + "</td>"; }).join("") + "</tr></tfoot></table></div>" +
@@ -134,7 +147,7 @@ window.PlanVivienda = function (U, PY) {
       $("v-gt").textContent = "Hipoteca de " + eur(R.cb); $("v-gc").innerHTML = seg2("g", [["cuota", "Cuota"], ["pct", "% ingresos"], ["int", "Intereses"]], V.g); $("v-pc").innerHTML = seg2("pp", [["cuota", "Cuota"], ["pct", "% ingresos"]], V.p);
       var tL = TAES.slice(), pL = PLZ.slice(), cL = PADC.slice(), aL = PADP.slice(); function mete(L, v) { if (v > 0 && L.indexOf(v) < 0) { L.push(v); L.sort(function (a, b) { return a - b; }); } }
       mete(tL, R.tae); mete(pL, R.pl); mete(cL, R.cf); mete(aL, R.pf);
-      $("v-g").innerHTML = '<div class="table-wrap"><table data-nocx="1" class="vg"><thead><tr><th>Interés</th>' + pL.map(function (p) { return '<th class="num">' + p + " años</th>"; }).join("") + "</tr></thead><tbody>" + tL.map(function (t) { return "<tr><td>" + f1(t) + " %</td>" + pL.map(function (p) { var q = R.cb ? qH(R.cb, t, p) : 0, on = t === R.tae && p === R.pl; return '<td class="num vcl' + (on ? " on" : "") + '" tabindex="0" data-t="' + t + '" data-n="' + p + '">' + val(q, q * p * 12 - R.cb, V.g) + "</td>"; }).join("") + "</tr>"; }).join("") + '</tbody></table></div><p class="muted small cn">' + (V.g === "int" ? "Intereses totales hasta el final de la hipoteca." : "Al mes, solo la hipoteca.") + " Pulsa una casilla para elegirla. La cuota sale del TIN; la TAE suele ser algo mayor porque suma comisiones y seguros.</p>";
+      $("v-g").innerHTML = '<div class="table-wrap"><table data-nocx="1" class="vg"><thead><tr><th>TAE</th>' + pL.map(function (p) { return '<th class="num">' + p + " años</th>"; }).join("") + "</tr></thead><tbody>" + tL.map(function (t) { return "<tr><td>" + f1(t) + " %</td>" + pL.map(function (p) { var q = R.cb ? qH(R.cb, t, p) : 0, on = t === R.tae && p === R.pl; return '<td class="num vcl' + (on ? " on" : "") + '" tabindex="0" data-t="' + t + '" data-n="' + p + '">' + val(q, q * p * 12 - R.cb, V.g) + "</td>"; }).join("") + "</tr>"; }).join("") + '</tbody></table></div><p class="muted small cn">' + (V.g === "int" ? "Intereses totales hasta el final de la hipoteca." : "Al mes, solo la hipoteca.") + " Pulsa una casilla para elegirla.</p>";
       $("v-p").innerHTML = '<div class="table-wrap"><table data-nocx="1" class="vg"><thead><tr><th>Te dejan</th>' + aL.map(function (p) { return '<th class="num">' + p + " años</th>"; }).join("") + "</tr></thead><tbody>" + cL.map(function (c) { return "<tr><td>" + eur(c) + "</td>" + aL.map(function (p) { var on = c === R.cf && p === R.pf; return '<td class="num vcl' + (on ? " on" : "") + '" tabindex="0" data-c="' + c + '" data-n="' + p + '">' + val(cuotaP(c, p), 0, V.p) + "</td>"; }).join("") + "</tr>"; }).join("") + '</tbody></table></div><p class="muted small cn">Al mes, sin intereses. Pulsa una casilla para elegirla: la hipoteca se ajusta.</p>';
 
       /* coste total */
@@ -153,7 +166,7 @@ window.PlanVivienda = function (U, PY) {
     root.addEventListener("input", function (ev) { var id = ev.target.id; if (/^v-/.test(id) && ev.target.type === "range") pon(id.slice(2), +ev.target.value); });
     root.addEventListener("change", function (ev) {
       var id = ev.target.id; if (/^n-/.test(id)) { var v = nume(ev.target.value); ev.target.blur(); pon(id.slice(2), v); }
-      else if (/^h-/.test(id)) { if (id === "h-cost") H.cost = Math.max(0, num(id)); else if (id === "h-xt") { var u0 = Math.max(0, NEED - H.cap - H.capA); H.xt = Math.max(0, num(id)); NEED = PY.needH(H); if (H.cap + H.capA > NEED) H.cap = Math.max(0, NEED - H.capA - u0); } else H[id === "h-ent" ? "ent" : "fin"] = +ev.target.value; PY.saveH(H); pinta(); }
+      else if (/^h-/.test(id)) { if (id === "h-xt") { var u0 = Math.max(0, NEED - H.cap - H.capA); H.xt = Math.max(0, num(id)); NEED = PY.needH(H); if (H.cap + H.capA > NEED) H.cap = Math.max(0, NEED - H.capA - u0); } else H[id === "h-ent" ? "ent" : "fin"] = +ev.target.value; PY.saveH(H); pinta(); }
     });
     root.addEventListener("keydown", function (ev) { if (ev.key === "Enter" && ev.target.classList.contains("vcl")) ev.target.click(); });
     root.addEventListener("click", function (ev) {

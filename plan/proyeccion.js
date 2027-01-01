@@ -16,7 +16,9 @@ window.PlanProyeccion = function (U) {
   function seg(key, opts, cur) { return '<div class="seg" role="group">' + opts.map(function (o) { return '<button type="button" data-k="' + key + '" data-v="' + o[0] + '" aria-pressed="' + (String(o[0]) === String(cur)) + '" class="' + (String(o[0]) === String(cur) ? "on" : "") + '">' + o[1] + "</button>"; }).join("") + "</div>"; }
   function kp(l, v, cls, sub) { return CH.kp(l, v, cls, sub); }
   function hbRow(l, v, mx, col, right, tip) { return '<div class="hb" data-tip="' + at(tip || l) + '" tabindex="0"><span>' + esc(l) + '</span><div class="t"><span style="width:' + Math.max(1, Math.min(100, mx ? Math.abs(v) / mx * 100 : 0)).toFixed(1) + "%;background:" + col + '"></span></div><em>' + right + "</em></div>"; }
-  function qH(c, t, a) { if (c <= 0) return 0; if (t === 0) return c / (a * 12); var r = t / 100 / 12, n = a * 12; return c * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1); }
+  /* tipo mensual equivalente a la TAE */
+  function rTAE(t) { return Math.pow(1 + t / 100, 1 / 12) - 1; }
+  function qH(c, t, a) { if (c <= 0) return 0; if (t === 0) return c / (a * 12); var r = rTAE(t), n = a * 12; return c * r * Math.pow(1 + r, n) / (Math.pow(1 + r, n) - 1); }
   function field(id, label, val, hint) { return '<div><label for="' + id + '">' + label + '</label><input id="' + id + '" inputmode="decimal" value="' + esc(val) + '"' + (hint ? ' title="' + esc(hint) + '"' : "") + "></div>"; }
   function selMes(id, label, val, desde, n) {
     var o = "", i; for (i = 0; i < n; i++) { var a = 2027 + Math.floor((desde + i) / 12), m = (desde + i) % 12; o += '<option value="' + i + '"' + (i === val ? " selected" : "") + ">" + MN[m] + " " + a + "</option>"; }
@@ -194,7 +196,7 @@ window.PlanProyeccion = function (U) {
     function eCalc() {
       var cost = num("h-cost"), sAct = P.cart + P.eme;
       return ESC.map(function (e) {
-        var qB = qH(e.cb, e.tae, e.pl), qA = e.cf > 0 ? Math.ceil(e.cf / (e.pf * 12)) : 0, it = qB * e.pl * 12 - e.cb;
+        var qB = qH(e.cb, e.tae, e.pl), qA = e.cf > 0 ? e.cf / (e.pf * 12) : 0, it = qB * e.pl * 12 - e.cb;
         return { n: e.n || "Escenario", e: e, qB: qB, qA: qA, it: it, tot: 374000 + GE + it, ef: Math.max(0, PE + GE - e.cb - e.cf), a1: ingM - vida - qB - qA - cost, a2: ingM - vida - qB - cost, sAct: sAct, fin: e.cb + e.cf };
       });
     }
@@ -222,7 +224,7 @@ window.PlanProyeccion = function (U) {
     function run() {
       H.cap = num("h-cap"); H.tae = num("h-tae"); H.plazo = Math.max(1, num("h-pl")); H.capA = num("h-ca"); H.plazoA = Math.max(1, num("h-pa")); H.cost = num("h-cost"); H.uc = String(document.getElementById("h-uc").value).trim() === "" ? null : num("h-uc"); H.ent = +document.getElementById("h-ent").value; H.fin = +document.getElementById("h-fin").value;
       saveH(H);
-      var qB = qH(H.cap, H.tae, H.plazo), qA = H.capA > 0 ? Math.ceil(H.capA / (H.plazoA * 12)) : 0, int = qB * H.plazo * 12 - H.cap, h = "";
+      var qB = qH(H.cap, H.tae, H.plazo), qA = H.capA > 0 ? H.capA / (H.plazoA * 12) : 0, int = qB * H.plazo * 12 - H.cap, h = "";
       var s1 = ingM - vida - qB - qA - H.cost, s2 = ingM - vida - qB - H.cost, sAct = P.cart + P.eme;
       h += '<div class="kpis">' + kp("Cuota del banco", eur(qB), "", H.plazo + " años, TAE " + String(H.tae).replace(".", ",") + " %") + kp("Devolución familiar", eur(qA), "", H.capA > 0 ? "durante " + H.plazoA + " años" : "sin tramo familiar") +
         kp("Ahorro posible al mes (con familiar)", eur(s1), s1 >= sAct ? "pos" : s1 >= 0 ? "" : "neg", "ahora ahorras " + eur(sAct) + " al mes") + kp("Ahorro posible tras devolver el tramo familiar", eur(s2), s2 >= sAct ? "pos" : s2 >= 0 ? "" : "neg", pc(ingM ? s2 / ingM * 100 : 0) + " de ingresos") + "</div>";
@@ -275,6 +277,7 @@ window.PlanProyeccion = function (U) {
     var S0 = store("plan_split", {}), H = store("plan_hip27", null), rr = store("plan_rent", 0);
     if (!H || H.v !== 1) H = { v: 1, cap: S0.capB != null ? S0.capB : 150000, tae: S0.tae || 3, plazo: S0.plazoB || 25, capA: S0.capA != null ? S0.capA : 100000, plazoA: S0.plazoA || 5, cost: 120, ent: 14, fin: 18, met: "ahorro", mp: 25 };
     if (H.uc === undefined) H.uc = null;
+    H.cost = 0; /* comunidad, IBI y seguro: fuera de momento (1/1/2027) */
     if (H.ig == null) H.ig = 0;
     if (H.vr == null) H.vr = 0;
     H.rent = typeof rr === "number" ? rr : 0;
@@ -303,10 +306,10 @@ window.PlanProyeccion = function (U) {
   function model(S, ov) {
     var B = base(S), P = loadP(), H = loadH(), R = calc(P, B, S), NMo = (ov && ov.n) || 60, m = [], i, k, kk;
     ov = ov || {}; if (ov.H) { H = JSON.parse(JSON.stringify(H)); for (kk in ov.H) H[kk] = ov.H[kk]; }
-    var ing0 = P.s1 + P.s2 + (P.ex + P.ot) / 12, qB = qH(H.cap, H.tae, H.plazo), qA = H.capA > 0 ? Math.ceil(H.capA / (H.plazoA * 12)) : 0;
+    var ing0 = P.s1 + P.s2 + (P.ex + P.ot) / 12, qB = qH(H.cap, H.tae, H.plazo), qA = H.capA > 0 ? H.capA / (H.plazoA * 12) : 0;
     var need = needH(H), uc = ucEff(H), C = window.CARTERA, cart0 = C && C.pos ? sum(C.pos.map(function (x) { return x.v; })) : 0;
     ing0 *= (ov.ingf || 1); cart0 *= (ov.cartf || 1);
-    var g = Math.pow(1 + H.rent / 100, 1 / 12) - 1, rb = H.tae / 100 / 12;
+    var g = Math.pow(1 + H.rent / 100, 1 / 12) - 1, rb = rTAE(H.tae);
     var spl = ov.rentC != null, gC = spl ? Math.pow(1 + ov.rentC / 100, 1 / 12) - 1 : g, bH = cart0, bC = 0, bal = cart0, libre = 0, balB = H.cap, balA = H.capA, pag = PAGADO0, vidaM = []; for (k = 0; k < 12; k++) vidaM[k] = sum(R.gr.map(function (x) { return x.v[k]; }));
     /* con meses cerrados de 2027: ese mes usa lo real, y desde 2028 se parte de los 12 últimos meses (reales más previstos) */
     var T0 = t0(), RL = reales(), vidaN = vidaM.map(function (v, q) { return q < RL.n ? RL.vida[q] : v; }), ingN = RL.n ? ing0 * (12 - RL.n) / 12 + sum(RL.ing) * (ov.ingf || 1) / 12 : ing0;

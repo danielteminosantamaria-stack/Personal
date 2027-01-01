@@ -311,3 +311,4 @@ svg.gx text.s{font-size:11.5px}
 .vpa .von{background:#f3f1f5}.vg .vcl{cursor:pointer}.vg .vcl:hover{background:#f3f1f5}.vg .vcl.on{background:var(--brand);color:#fff;border-radius:6px}.vbt{white-space:nowrap}
 .vizq{display:grid;gap:14px}.vizq>.card{margin:0}.vfa th,.vfa td{padding-left:6px;padding-right:6px}.vfa .vb td{padding-top:2px;padding-bottom:8px}.vfa .vb .ybar{margin:0}.vfa td.num{white-space:nowrap}.vfa tbody tr:not(.vb) td{padding-top:7px}#v-fas>.leg{margin-top:10px}
 .vtop{align-items:stretch}.vizq{align-content:start}.vder{display:flex;flex-direction:column}.vder>.card{flex:1}.vizq table td,.vizq table th{padding:6px}.vfa .vb .ybar{height:26px}.vfa .vb td{padding-bottom:12px}
+.vya td small{display:block;color:var(--mut)}.vya td{padding-top:6px;padding-bottom:6px}
