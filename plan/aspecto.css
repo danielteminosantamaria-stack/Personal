@@ -76,3 +76,4 @@ main#app #d4 .fpos{gap:6px 18px;margin-bottom:6px}main#app #d4 .fpos .seg button
 main#app #d7 .fr,main#app #d8 .fr{padding-top:1px;padding-bottom:1px}
 @media(max-width:1560px){main#app #d4 .pos3 td,main#app #d4 .pos3 th{padding-left:6px;padding-right:6px}}
 svg.gx text:not(.in){paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+@media(max-width:1439px){main#app #d4 .pos3 .pn>span:last-child{white-space:normal}main#app #d4 .pos3 .bw{width:6%;min-width:44px}main#app #d4 .pos3 td,main#app #d4 .pos3 th{padding-left:5px;padding-right:5px}}
