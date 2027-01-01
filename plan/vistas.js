@@ -9,9 +9,9 @@
     var cur = 0;
     function mostrar() {
       Array.prototype.forEach.call(bar.children, function (b, i) { b.classList.toggle("on", i === cur); b.setAttribute("aria-pressed", String(i === cur)); });
-      secs.forEach(function (s, i) { s.els.forEach(function (e) { e.classList.toggle("vs-h", cur !== secs.length && i !== cur); }); });
+      secs.forEach(function (s, i) { s.els.forEach(function (e) { e.classList.toggle("vs-h", i !== cur); }); });
     }
-    secs.concat([{ name: "Todo" }]).forEach(function (s, i) {
+    secs.forEach(function (s, i) {
       var b = document.createElement("button"); b.type = "button"; b.textContent = s.name;
       b.addEventListener("click", function () { cur = i; mostrar(); }); bar.appendChild(b);
     });
