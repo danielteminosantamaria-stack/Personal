@@ -121,18 +121,26 @@ window.PlanPatrimonio = function (U) {
   /* zonas en las que invierte sobre todo cada producto, según su grupo en el portal (el informe no da la zona por producto) */
   function zonas(p) { return p.k === "cr" || p.k === "ef" ? ["Otros"] : p.k === "rf" ? ["Euro Zona"] : ({ "EEUU": ["USA / Canadá"], "Europa": ["Euro Zona"], "Emergentes": ["Asia", "Latino-américa"], "Global": ["USA / Canadá", "Euro Zona", "Japón", "UK", "Europa no Euro"] }[p.g] || ["Otros"]); }
   function cartera3(T) {
-    var F = { k: "", c: "", z: "" }, sinO = false, d4 = document.getElementById("d4-b"), d8 = document.getElementById("d8-b"), d7 = document.getElementById("d7-b"), d1 = document.getElementById("d1-b");
+    var F = { k: "", g: "", t: "", c: "", z: "" }, sinO = false, d4 = document.getElementById("d4-b"), d8 = document.getElementById("d8-b"), d7 = document.getElementById("d7-b"), d1 = document.getElementById("d1-b");
     var L = POS.slice().sort(function (a, b) { return val(b) - val(a); });
-    function pasa(p, no) { return (no === "k" || !F.k || p.k === F.k) && (no === "c" || !F.c || catDe(p) === F.c) && (no === "z" || !F.z || zonas(p).indexOf(F.z) >= 0); }
+    function pasa(p, no) { return (no === "k" || !F.k || p.k === F.k) && (no === "g" || !F.g || p.g === F.g) && (no === "t" || !F.t || p.t === F.t) && (no === "c" || !F.c || catDe(p) === F.c) && (no === "z" || !F.z || zonas(p).indexOf(F.z) >= 0); }
     function seg(id, items, cur) { return '<div class="ctl"><div class="seg" role="group">' + items.map(function (i) { return '<button type="button" data-' + id + '="' + i[0] + '" aria-pressed="' + (cur === i[0]) + '" class="' + (cur === i[0] ? "on" : "") + '">' + i[1] + "</button>"; }).join("") + "</div></div>"; }
+    /* fila de botones con su rótulo; solo salen las opciones que tienen algún producto con los demás filtros */
+    function grupo(id, lbl, todas) {
+      var vistos = {}; L.forEach(function (p) { if (p.k !== "cr" && p.k !== "ef" && pasa(p, id)) vistos[p[id]] = (vistos[p[id]] || 0) + val(p); }); if (F[id] && !vistos[F[id]]) vistos[F[id]] = 0;
+      var ks = Object.keys(vistos).sort(function (a, b) { return vistos[b] - vistos[a]; });
+      if (!ks.length) return "";
+      return '<div class="cg"><small>' + lbl + '</small><div class="seg" role="group">' + [["", todas]].concat(ks.map(function (k) { return [k, k]; })).map(function (i) { return '<button type="button" data-g="' + id + '" data-v="' + esc(i[0]) + '" aria-pressed="' + (F[id] === i[0]) + '" class="' + (F[id] === i[0] ? "on" : "") + '">' + esc(i[1]) + "</button>"; }).join("") + "</div></div>";
+    }
+    function plan(p) { return sum(C.plan.filter(function (x) { return x.p === p.n; }).map(function (x) { return x.v; })); }
     function fila(t, key, lbl, v, mx, c, txt) { return '<button type="button" class="fr' + (F[t] === key ? " on" : F[t] ? " off" : "") + '" data-f="' + t + '" data-v="' + esc(key) + '" aria-pressed="' + (F[t] === key) + '"><span>' + esc(lbl) + '</span><span class="t"><i style="width:' + (mx ? v / mx * 100 : 0).toFixed(1) + "%;background:" + c + '"></i></span><em>' + txt + "</em></button>"; }
     function draw() {
       var R = L.filter(function (p) { return pasa(p); }), mx = val(L[0]), sv = sum(R.map(val)), act = [];
-      if (F.k) act.push(["k", NOM[F.k]]); if (F.c) act.push(["c", F.c]); if (F.z) act.push(["z", F.z]);
-      d4.innerHTML = seg("k", [["", "Todas"], ["rv", "Renta variable"], ["rf", "Renta fija"], ["cr", "Capital riesgo"], ["ef", "Efectivo"]], F.k) + (act.length ? '<div class="fchips">' + act.map(function (a) { return '<button type="button" class="fchip" data-q="' + a[0] + '" title="Quitar filtro">' + esc(a[1]) + " ✕</button>"; }).join("") + "</div>" : "") +
-        '<div class="table-wrap" data-nocx="1"><table class="pos3"><thead><tr><th>Posición</th><th>Peso</th><th></th><th class="num">Valor</th><th class="num">1 mes</th><th class="num">Año ' + esc(FD.anio) + '</th><th class="num">A 3 años</th><th class="num">A 5 años</th></tr></thead><tbody>' +
-        R.map(function (p) { var v = val(p), r = function (x) { return p.k === "ef" ? "-" : x != null ? pc(x) : ND; }; return '<tr><td><span class="pn">' + logo(p) + "<span>" + esc(p.n) + "<small" + (/\*$/.test(MS[p.n] || "") ? ' title="Categoría asignada por equivalencia: el producto no está en tu hoja"' : "") + ">" + esc(catDe(p)) + '</small></span></span></td><td class="bw"><span class="t"><i style="width:' + (v / mx * 100).toFixed(1) + "%;background:" + COL[p.k] + '"></i></span></td><td class="num">' + pc(v / T * 100) + '</td><td class="num">' + eur(v) + '</td><td class="num">' + rc(p, "m") + '</td><td class="num">' + rc(p, "y") + '</td><td class="num">' + r(p.r3) + '</td><td class="num">' + r(p.r5) + "</td></tr>"; }).join("") +
-        (R.length ? "" : '<tr><td colspan="8" class="muted">Ningún producto cumple los filtros a la vez.</td></tr>') + '</tbody><tfoot><tr><th colspan="2">' + (act.length ? "Suma de lo filtrado (" + R.length + " de " + L.length + ")" : "Total") + '</th><th class="num">' + pc(sv / T * 100) + '</th><th class="num">' + eur(sv) + '</th><th colspan="4"></th></tr></tfoot></table></div>' + CH.legend(ORD.map(function (k) { return [NOM[k], COL[k]]; }));
+      if (F.k) act.push(["k", NOM[F.k]]); if (F.g) act.push(["g", F.g]); if (F.t) act.push(["t", F.t]); if (F.c) act.push(["c", F.c]); if (F.z) act.push(["z", F.z]);
+      d4.innerHTML = '<div class="ctl fpos"><div class="cg"><small>Clase</small><div class="seg" role="group">' + [["", "Todas"], ["rv", "Renta variable"], ["rf", "Renta fija"], ["cr", "Capital riesgo"], ["ef", "Efectivo"]].map(function (i) { return '<button type="button" data-k="' + i[0] + '" aria-pressed="' + (F.k === i[0]) + '" class="' + (F.k === i[0] ? "on" : "") + '">' + i[1] + "</button>"; }).join("") + "</div></div>" + grupo("t", "Tipo", "Todos") + grupo("g", "Mercado", "Todos") + "</div>" + (act.length ? '<div class="fchips">' + act.map(function (a) { return '<button type="button" class="fchip" data-q="' + a[0] + '" title="Quitar filtro">' + esc(a[1]) + " ✕</button>"; }).join("") + "</div>" : "") +
+        '<div class="table-wrap" data-nocx="1"><table class="pos3"><thead><tr><th>Posición</th><th>Tipo</th><th>Mercado</th><th>Peso</th><th></th><th class="num">Valor</th><th class="num">Aportas al mes</th><th class="num">1 mes</th><th class="num">Año ' + esc(FD.anio) + '</th><th class="num">A 3 años</th><th class="num">A 5 años</th></tr></thead><tbody>' +
+        R.map(function (p) { var v = val(p), r = function (x) { return p.k === "ef" ? "-" : x != null ? pc(x) : ND; }; return '<tr><td><span class="pn">' + logo(p) + "<span>" + esc(p.n) + "<small" + (/\*$/.test(MS[p.n] || "") ? ' title="Categoría asignada por equivalencia: el producto no está en tu hoja"' : "") + ">" + esc(catDe(p)) + '</small></span></span></td><td>' + esc(p.t) + "</td><td>" + esc(p.g) + '</td><td class="bw"><span class="t"><i style="width:' + (v / mx * 100).toFixed(1) + "%;background:" + COL[p.k] + '"></i></span></td><td class="num">' + pc(v / T * 100) + '</td><td class="num">' + eur(v) + '</td><td class="num">' + (plan(p) ? eur(plan(p)) : "-") + '</td><td class="num">' + rc(p, "m") + '</td><td class="num">' + rc(p, "y") + '</td><td class="num">' + r(p.r3) + '</td><td class="num">' + r(p.r5) + "</td></tr>"; }).join("") +
+        (R.length ? "" : '<tr><td colspan="11" class="muted">Ningún producto cumple los filtros a la vez.</td></tr>') + '</tbody><tfoot><tr><th colspan="4">' + (act.length ? "Suma de lo filtrado (" + R.length + " de " + L.length + ")" : "Total") + '</th><th class="num">' + pc(sv / T * 100) + '</th><th class="num">' + eur(sv) + '</th><th class="num">' + eur(sum(R.map(plan))) + '</th><th colspan="4"></th></tr></tfoot></table></div>' + CH.legend(ORD.map(function (k) { return [NOM[k], COL[k]]; }));
       var agg = {}, col = {}, est = {}; L.forEach(function (p) { if (!pasa(p, "c")) return; var c = catDe(p); agg[c] = (agg[c] || 0) + val(p); col[c] = COL[p.k]; if (/\*$/.test(MS[p.n] || (p.k === "ef" ? "" : "*"))) est[c] = 1; });
       var ks = Object.keys(agg).sort(function (a, b) { return agg[b] - agg[a]; }), m8 = agg[ks[0]] || 1;
       d8.innerHTML = seg("k", [["", "Todas"], ["rv", "Renta variable"], ["rf", "Renta fija"], ["cr", "Capital riesgo"]], F.k) + (ks.length ? ks.map(function (k) { return fila("c", k, k, agg[k], m8, col[k], pc(agg[k] / T * 100)); }).join("") : '<p class="muted small">Sin categorías con estos filtros.</p>');
@@ -144,12 +152,13 @@ window.PlanPatrimonio = function (U) {
     }
     d1.addEventListener("click", function (e) {
       var n = e.target.closest && e.target.closest("[data-tip]"); if (!n) return; var nm = (n.getAttribute("data-tip") || "").split(": ")[0], k = "";
-      ORD.forEach(function (x) { if (NOM[x] === nm) k = x; }); if (!k) return; F.k = F.k === k ? "" : k; F.c = ""; draw();
+      ORD.forEach(function (x) { if (NOM[x] === nm) k = x; }); if (!k) return; F.k = F.k === k ? "" : k; F.c = F.g = F.t = ""; draw();
     });
     document.getElementById("g3").addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("button"); if (!b) return;
       if (b.hasAttribute("data-f")) { var t = b.getAttribute("data-f"), v = b.getAttribute("data-v"); F[t] = F[t] === v ? "" : v; }
-      else if (b.hasAttribute("data-k")) { F.k = b.getAttribute("data-k"); F.c = ""; }
+      else if (b.hasAttribute("data-k")) { F.k = b.getAttribute("data-k"); F.c = F.g = F.t = ""; }
+      else if (b.hasAttribute("data-g")) { F[b.getAttribute("data-g")] = b.getAttribute("data-v"); F.c = ""; }
       else if (b.hasAttribute("data-o")) { sinO = !!b.getAttribute("data-o"); if (sinO && F.z === "Otros") F.z = ""; }
       else if (b.hasAttribute("data-q")) F[b.getAttribute("data-q")] = "";
       else return;
