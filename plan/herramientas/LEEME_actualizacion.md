@@ -82,7 +82,7 @@ La rentabilidad a 3 y 5 años (y con ella todas las proyecciones) sale también 
 `leer_informe.py` solo se usa para los demás. Decidido por el usuario el 30/12/2026.
 
 ## Panel, decisiones e informe mensual
-- **Panel** (`plan/panel.js`): ocho indicadores con semáforo. Se calcula solo con los datos cargados.
+- **Panel** (`plan/panel.js`): quitado de la web a petición de Daniel (1/1/2027). Sus ocho indicadores se siguen calculando para el informe mensual.
 - **Decisiones** (`plan/datos.decisiones.js`): hipoteca, supuestos de 2027, opciones y objetivos del semáforo. Daniel los cambia en la web, pulsa
   «Copiar para Claude» y pega el texto en el chat: guardar el JSON en /tmp, `guardar_decisiones.py entrada.json`, subir `?v=`, commit y push.
   La `ruta` del año no se toca salvo en enero (`--ruta`) o si él lo pide.

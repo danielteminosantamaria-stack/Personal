@@ -102,13 +102,13 @@
   }
   function anosPage(sub) { pmInit(); if (AN && SM) AN.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección por años."); }
   function patrimonioPage(sub) { pmInit(); if (PT) PT.page(app, sub); else sinDatos("No se ha podido cargar la página de patrimonio."); }
-  function panelPage() { pmInit(); if (PX) PX.page(app); else location.replace("#/resumen"); }
+  function panelPage() { location.replace("#/patrimonio/resumen"); } /* el Panel se quitó de la web (1/1/2027); PX.datos() lo sigue usando el informe mensual */
   window.PLAN_API = function () { pmInit(); return { X: PX, S: SM, S27: S27, PT: PT, PY: PY, eur: eur, pc: pc, sum: sum, DEC: DEC }; };
   function futuroPage(sub) { pmInit(); if (PH) PH.page(app, sub, {}); else sinDatos("No se ha podido cargar la página de futuro."); }
 
   function route() {
     if (!D) return;
-    if (!(location.hash || "").replace(/^#\/?/, "")) { location.replace("#/panel"); return; }
+    if (!(location.hash || "").replace(/^#\/?/, "")) { location.replace("#/patrimonio/resumen"); return; }
     var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "", viv = h === "patrimonio" && (parts[1] === "vivienda" || parts[1] === "decidir");
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
     app.classList.toggle("mgrid", h === "resumen" || (h === "proyeccion" && /^(resumen|m\d+)$/.test(parts[1] || "")) || h === "anos" || (h === "patrimonio" && !viv));

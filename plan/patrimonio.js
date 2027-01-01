@@ -224,7 +224,7 @@ window.PlanPatrimonio = function (U) {
   }
 
   /* ------------------------------------------------------------------ página */
-  var TABS = [["resumen", "Resumen"], ["aportaciones", "Aportaciones"], ["cartera", "Proyección cartera"], ["vivienda", "Vivienda"], ["futuro", "Proyección patrimonio"], ["evolucion", "Evolución mensual"]];
+  var TABS = [["resumen", "Resumen"], ["evolucion", "Evolución mensual"], ["aportaciones", "Aportaciones"], ["cartera", "Proyección cartera"], ["vivienda", "Vivienda"], ["futuro", "Proyección patrimonio"]];
   /* ------------------------------------------------------------------ GRÁFICOS DE PROYECCIÓN */
   function kk0(v) { return Math.abs(v) >= 1e6 ? String(+(v / 1e6).toFixed(2)).replace(".", ",") + " M" : !v ? "0" : Math.round(v / 1000) + " k"; }
   /* ancho real en píxeles de una parte (0 a 1) de la página, descontando márgenes de tarjeta: así el dibujo y la letra van a escala 1 */

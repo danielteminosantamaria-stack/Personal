@@ -14,7 +14,7 @@ async def main(sal, mes):
     async with async_playwright() as p:
         b = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"]); pg = await b.new_page(viewport={"width": 1400, "height": 1000})
         err = []; pg.on("pageerror", lambda e: err.append(str(e)))
-        await pg.goto("file://" + os.path.abspath(os.path.join(AQ, "..", "index.html")) + "#/panel"); await pg.wait_for_timeout(900)
+        await pg.goto("file://" + os.path.abspath(os.path.join(AQ, "..", "index.html")) + "#/patrimonio/resumen"); await pg.wait_for_timeout(900)
         await pg.add_script_tag(path=os.path.join(AQ, "informe.js"))
         mes = mes or await pg.evaluate("APORTES[APORTES.length-1].m")
         alto = await pg.evaluate("m => informeMes(m)", mes); await pg.evaluate("document.fonts.ready"); await pg.wait_for_timeout(200)

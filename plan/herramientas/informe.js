@@ -34,7 +34,7 @@ window.informeMes = function (mes) {
   if (cap < R.plan - 50) D.push([1, "<b>El plan pide más de lo que ahorras.</b> Hasta diciembre de " + fy[0].y + " puedes ahorrar " + eur(cap) + " al mes de media y el plan es de " + eur(R.plan) + ". Decide si lo bajas o si la diferencia, " + eur(R.plan - cap) + " al mes, sale del saldo en cuenta (" + eur(R.clases.ef) + ")."]);
   if (R.L[1].e === 0 || R.L[1].e === 1) D.push([R.L[1].e, "<b>Aportas menos de lo previsto:</b> " + eur(R.aportado) + " frente a " + eur(R.previsto) + " en lo que va de año."]);
   if (R.L[0].e === 0 || R.L[0].e === 1) D.push([R.L[0].e, "<b>El patrimonio va por debajo de la ruta:</b> " + R.L[0].o + "."]);
-  if (R.obj.rv == null || R.obj.iliq == null) D.push([-1, "<b>Falta tu cartera objetivo.</b> Hoy tienes " + pc(R.clases.rv / R.total * 100) + " en renta variable y " + pc(R.clases.cr / R.total * 100) + " en Cardumen. Sin un objetivo no se puede decir si es mucho o poco: márcalo en el Panel."]);
+  if (R.obj.rv == null || R.obj.iliq == null) D.push([-1, "<b>Falta tu cartera objetivo.</b> Hoy tienes " + pc(R.clases.rv / R.total * 100) + " en renta variable y " + pc(R.clases.cr / R.total * 100) + " en Cardumen. Sin un objetivo no se puede decir si es mucho o poco: dímelo por el chat y lo guardo."]);
   else [6, 5].forEach(function (q) { var x = R.L[q]; if (x.e < 2) D.push([x.e, "<b>" + x.n + ":</b> " + x.v + ", " + x.o + "."]); });
   if (S && S.hasP) { var ov = S.pp.map(function (p) { return { n: p.n, d: sum(p.v.slice(0, n)) - sum(p.b.slice(0, n)) }; }).sort(function (x, z) { return z.d - x.d; })[0]; if (ov && ov.d > 100) D.push([1, "<b>Gasto que más se pasa del presupuesto en " + y + ":</b> " + ov.n + ", " + sg(ov.d) + "."]); }
   D = D.slice(0, 5);
