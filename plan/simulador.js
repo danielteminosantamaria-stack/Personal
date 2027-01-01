@@ -4,7 +4,7 @@ window.PlanVivienda = function (U, PY) {
   "use strict";
   var esc = U.esc, eur = U.eur, pc = U.pc, sum = U.sum, store = U.store, save = U.save, CH = U.charts;
   var MN = PY.MN, qH = PY.qH, PE = PY.PE, GE = PY.GE, PRECIO = 374000;
-  var C_POS = "#1f7a4d", C_NEG = "#c2570f", C_A = "#2a5ca8", C_G = "#f2a600", C_V = "#6a4ce2", C_GR = "#9aa3b2", C_B = "#00b894", C_AL = "#a98af0";
+  var C_POS = "#17897a", C_NEG = "#c2570f", C_A = "#2b5fb3", C_G = "#dd9a22", C_V = "#6a4ce2", C_GR = "#9aa3b2", C_B = "#c8553d", C_AL = "#a98af0";
   var OC = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac"];
   var S = null;
   function at(s) { return esc(s).replace(/\n/g, "&#10;"); }

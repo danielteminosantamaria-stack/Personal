@@ -140,7 +140,7 @@ window.PlanMeses = function (U) {
   }
 
   function donut(items, centro) {
-    var tot = sum(items.map(function (i) { return i.v; })), R = 80, sw = 34, Cc = 2 * Math.PI * R, st = 0, arcs = "";
+    var tot = sum(items.map(function (i) { return i.v; })), R = 88, sw = 26, Cc = 2 * Math.PI * R, st = 0, arcs = "";
     items.forEach(function (it) {
       var len = it.v / tot * Cc, gap = items.length > 1 ? 2 : 0, d = Math.max(0.5, len - gap);
       arcs += '<circle cx="110" cy="110" r="' + R + '" fill="none" stroke="' + it.c + '" stroke-width="' + sw + '" stroke-dasharray="' + d.toFixed(2) + " " + (Cc - d).toFixed(2) + '" stroke-dashoffset="' + (-st).toFixed(2) + '" transform="rotate(-90 110 110)" data-tip="' + at(it.n + ": " + eur(it.v, 2) + " (" + pc(it.v / tot * 100) + ")") + '" tabindex="0"/>';

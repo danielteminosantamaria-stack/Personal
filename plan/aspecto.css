@@ -1,0 +1,41 @@
+/* ASPECTO: solo estilo (bordes, espacios, realces). Va después de tema.css y antes de letra.css, que manda en los tamaños de letra. */
+:root{--line:#e7e6eb;--sh:0 1px 2px rgba(20,16,28,.05)}
+main#app .card,main#app .kpi,main#app .scc{border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh)}
+/* tablas más ligeras */
+main#app th{border-bottom:1px solid #cfccd5}main#app td{border-bottom:1px solid #efeef2}
+main#app tbody tr:last-child td{border-bottom-color:transparent}main#app tfoot th{border-top:1px solid #cfccd5;border-bottom:0;padding-top:10px;font-weight:600}
+main#app tbody tr{transition:background .12s}main#app tbody tr:hover td{background:#faf9fb}
+.nd{color:#b3afb9}
+/* cifras clave: la primera, realzada */
+#ptab .kpis>.kpi:first-child{background:linear-gradient(180deg,#fcf7f8,#fff);border-color:#ead3d8}
+main#app .kpi{padding:13px 16px}main#app .kpi>b{display:block;margin:2px 0;letter-spacing:-.01em}
+/* mandos: etiquetas alineadas */
+main#app .pyc{background:#fbfafc;box-shadow:none;padding:14px 18px}.pyc .ctl .cg:first-child>small{min-width:80px}
+main#app .card .ctl .seg{background:#efedf1}main#app .card .ctl .seg button{transition:background .15s,color .15s}
+.pyf{color:#3b3740}
+/* escenarios */
+.pyw .scg{gap:12px;margin:14px 0}main#app .scc{border-top:1px solid var(--line);padding:13px 14px 10px;gap:2px}
+main#app .scc small{display:flex;align-items:center;gap:7px;font-weight:500;color:var(--mut)}.scc small i{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+main#app .scc>b{letter-spacing:-.01em;margin:1px 0 7px}
+.scc .scl{display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid #f1f0f4;color:var(--mut);white-space:nowrap}.scc .scl u{text-decoration:none;color:var(--ink)}
+main#app .scc.on{border-color:var(--c);box-shadow:0 0 0 1px var(--c);background:linear-gradient(180deg,#fcf7f8,#fff)}
+/* barras de peso */
+.fr .t,.pos3 .t,.mb{background:#f0eff3!important}.fr .t i,.pos3 .t i{min-width:3px;border-radius:4px}
+#d8 .fr{grid-template-columns:minmax(0,2.3fr) minmax(50px,1fr) 48px}.fr{padding-top:5px;padding-bottom:5px}
+.mb{display:inline-block;width:84px;height:8px;border-radius:4px;margin-right:12px;vertical-align:middle;overflow:hidden;text-align:left}.mp{display:inline-block;min-width:34px}.mb i{display:block;height:100%;border-radius:4px}
+main#app #seg-b .segg th,main#app #seg-b .segg td{padding:8px 8px}
+main#app .apb .ybar{height:12px;border-radius:999px}.apb{margin:20px 0 18px}
+/* más o menos */
+main#app .oh{border-bottom-color:#cfccd5}main#app .or{border-bottom-color:#efeef2}main#app .or:last-child{border-bottom-color:transparent}
+main#app .or.on{background:#fbf5f6}.or.on .ot span{border-right-color:#fbf5f6}.or.on .pill{background:#851a2e;color:#fff}
+.ot span:first-child{border-radius:6px 0 0 6px}.ot span{border-radius:0}.ot span.z{border-radius:0 6px 6px 0;border-right:0}.ot em{font-style:normal;color:var(--mut);padding-left:7px;align-self:center;white-space:nowrap}
+.om{border-left-color:#851a2e;opacity:.55}
+/* opción elegida en las tablas: fila suave en vez de recuadro partido */
+main#app tr:has(>td:first-child b) td{background:#fbf5f6}main#app td:first-child b{background:none;padding:0;font-weight:600}
+main#app #ptab td:first-child b{font-weight:600}
+/* gráficos */
+svg.gx text.f{paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}svg.gx rect[data-tip]{transition:opacity .15s}svg.gx rect[data-tip]:hover{opacity:.85}
+#d1-b circle.sel{stroke-width:31}
+.evt{display:flex;align-items:baseline;gap:10px;margin:0 0 8px}.evt b{letter-spacing:-.01em}.evt span{color:var(--mut)}
+main#app .evt b:not(svg *){font-size:var(--t2)!important}
+svg .ep{opacity:0;transition:opacity .15s}svg .ep:hover,svg .ep:focus{opacity:1;outline:none}
