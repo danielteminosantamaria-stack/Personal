@@ -94,3 +94,8 @@ Orden de cada mes: `actualizar_datos.py`, `leer_fondos.py`, `leer_informe.py`, c
 ## Enlaces a Morningstar
 Al pulsar un producto se abre su ficha. El identificador está en `MSID` (`patrimonio.js`) y sale de las hojas FONDOS, ETF UCITS y ETF USA del Drive (enlace de la columna Nombre).
 Al añadir un producto nuevo a la cartera o a la hoja, poner ahí su identificador tras comprobar que el precio coincide con el del informe (misma clase).
+
+## Optimizador de 2027
+
+`plan/optimizador.js` (2027 › Resumen › Optimizador) no necesita mantenimiento: usa `datos.mes.js` (2026), los supuestos y, en cuanto hay meses
+en `datos.mes27.js`, los gastos reales. Suelo de cada partida = su tercer mes más bajo de 2026. Si aparece una partida nueva que se pueda ajustar, añadirla a `AJ`.

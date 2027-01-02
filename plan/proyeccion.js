@@ -141,7 +141,7 @@ window.PlanProyeccion = function (U) {
       field("p-cart", "Aportación a cartera al mes (€)", P.cart) + field("p-eme", "Fondo de emergencia al mes (€, al monetario Renta 4)", P.eme) + field("p-mens", "Mensualidad del piso (€)", P.mens) + field("p-mm", "Mensualidades en 2027 (enero a noviembre = 11)", P.mm) +
       field("p-alq", "Alquiler al mes (€)", P.alq) + field("p-alqpc", "Subida del alquiler (%)", P.alqpc) + field("p-infl", "Subida de precios del resto (%)", P.infl) + "</div>";
     var grp = '<details class="how"><summary>Ajustar el gasto de cada grupo en 2027</summary><div class="form sm" id="p-grp">' + B.g.filter(function (g) { return g.t > 0; }).map(function (g, i) { return field("pg" + i, esc(g.n) + " en 2027 (€ al año)", P.o[g.n] != null ? P.o[g.n] : "", "Déjalo vacío para usar 2026 más la subida de precios. 2026: " + eur(g.t)); }).join("") + "</div></details>";
-    host.insertAdjacentHTML("beforeend", card("Supuestos de 2027", inp + grp, "", '<button class="btn ghost" id="p-reset" type="button">Volver a los datos reales</button>'));
+    host.insertAdjacentHTML("beforeend", card("Datos de partida de 2027", inp + grp, "", '<button class="btn ghost" id="p-reset" type="button">Volver a los datos reales</button>'));
     var out = document.createElement("div"), gnames = B.g.filter(function (g) { return g.t > 0; }).map(function (g) { return g.n; });
     function run() {
       P.s1 = num("p-s1"); P.s2 = num("p-s2"); P.ex = num("p-ex"); P.ot = num("p-ot"); P.cart = num("p-cart"); P.eme = num("p-eme"); P.mens = num("p-mens"); P.mm = Math.max(0, Math.min(12, r0(num("p-mm")))); P.alq = num("p-alq"); P.alqpc = num("p-alqpc"); P.infl = num("p-infl");

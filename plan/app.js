@@ -11,6 +11,7 @@
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (DEC) { DEC.mira(); } }
   function prog(l, v, mx, col, right, go) { var p = mx ? Math.max(0, Math.min(100, v / mx * 100)) : 0; return '<div class="prg"' + (go ? ' data-go="' + go + '" tabindex="0"' : "") + '><div class="pt"><span>' + l + "</span><em>" + right + '</em></div><div class="t"><span style="width:' + p.toFixed(1) + "%;background:" + col + '"></span></div></div>'; }
 
+  var OZ = null;
   function pmInit() {
     var U = function () { return { esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save, charts: PM.charts, D: D, S: SM, S27: S27, an: function () { return AN; }, py: function () { return PY; }, vv: function () { return VV; } }; };
     if (!PM && window.PlanMeses) PM = window.PlanMeses({ esc: esc, eur: eur, pc: pc, sum: sum, store: store, save: save });
@@ -22,6 +23,7 @@
     if (!PP && window.PlanPlanificacion) PP = window.PlanPlanificacion(U());
     if (!PY && window.PlanProyeccion) PY = window.PlanProyeccion(U());
     if (!P27 && PY && window.PlanPanel27) P27 = window.PlanPanel27(U(), PY);
+    if (!OZ && PY && window.PlanOptimizador) OZ = window.PlanOptimizador(U(), PY);
     if (!AN && PY && window.PlanAnos) AN = window.PlanAnos(U(), PY);
     if (!PX && PY && PT && SM && window.PlanPanel && DEC) { var u2 = U(); u2.S27 = S27; PX = window.PlanPanel(u2, PY, PT, DEC); }
     if (!VV && PY && window.PlanVivienda) VV = window.PlanVivienda(U(), PY);
@@ -109,18 +111,21 @@
     PM.anio(2027);
     var V = S27 || { M: SM.M, ult: 0, cer: 0 }, mm = /^m(\d{1,2})$/.exec(sub || ""), i = mm ? +mm[1] - 1 : -1, crumb = '<p class="crumb"><a href="#/proyeccion">2027</a></p>', full = S27 && S27.cer > 0;
     if (i >= 0 && i < 12) { app.innerHTML = crumb + PM.tabs(V, i) + '<div id="mhost"></div>'; var mh = document.getElementById("mhost"); if (i < V.ult) PM.mes(mh, S27, i); else P27.mes(mh, SM, S27, i); }
-    else if (sub && sub !== "supuestos") { location.replace("#/proyeccion"); return; }
+    else if (sub && sub !== "supuestos" && sub !== "optimizador") { location.replace("#/proyeccion"); return; }
     else {
       /* una sola página: indicadores, previsión, lo que llevas (cuando hay meses cerrados) y supuestos; al cambiar un supuesto se rehace lo demás sin recargar */
       app.innerHTML = '<h1>2027</h1>' + (S27 ? "" : '<p class="sub">Todavía no hay meses cerrados: ves lo previsto. Se irá rellenando con los datos de cada mes.</p>') + PM.tabs(V, -1);
-      var kk = document.createElement("div"), fo = document.createElement("div"), m = null; kk.className = "kpis k5"; app.appendChild(kk); app.appendChild(fo);
+      var kk = document.createElement("div"), fo = document.createElement("div"), m = null, oz = OZ.monta(SM, S27); kk.className = "kpis k5"; app.appendChild(kk); app.appendChild(fo);
       PY.supuestos(fo, SM, function (pc27) {
         var pa = document.createElement("div"), pb = document.createElement("div"), t; P27.resumen(pa, SM, S27); P27.total(pb, SM, S27);
         kk.innerHTML = pb.querySelector(".kpis").innerHTML; t = tarjetas([pa, pb, pc27]);
         if (!m) m = t; else Object.keys(t).forEach(function (k) { m[k].innerHTML = t[k].innerHTML; });
+        oz.pinta();
       });
-      m["Supuestos de 2027"] = fo.firstElementChild;
-      secciones([["Previsión mes a mes", [["Ingresos, gastos y ahorro previstos"], ["Cómo termina cada mes de 2027"], ["Gastos mes a mes en 2027"], ["Gastos: previsto 2027 frente a real 2026"], ["Mes a mes: previsto y real", 1]]], ["Previsión por concepto", [["Previsto, real y 2026", 1], ["En qué se irá el dinero"], ["Lectura rápida"]]], ["Supuestos", [["Supuestos de 2027", 1]]]], m);
+      /* los supuestos quedan plegados al final del optimizador: son sus datos de partida */
+      var dt = document.createElement("details"), fc = fo.firstElementChild; dt.className = "card odt"; dt.open = sub === "supuestos"; dt.innerHTML = "<summary>Datos de partida: sueldos, piso, alquiler, aportación y subida de precios</summary>"; fc.className = "odf"; dt.appendChild(fc);
+      m.opA = oz.C.a; m.opB = oz.C.b; m.opC = oz.C.c; m.opD = oz.C.d; m.opE = dt;
+      secciones([["Previsión mes a mes", [["Ingresos, gastos y ahorro previstos"], ["Cómo termina cada mes de 2027"], ["Gastos mes a mes en 2027"], ["Gastos: previsto 2027 frente a real 2026"], ["Mes a mes: previsto y real", 1]]], ["Previsión por concepto", [["Previsto, real y 2026", 1], ["En qué se irá el dinero"], ["Lectura rápida"]]], ["Optimizador", [["opA", 1], ["opB", 1], ["opC"], ["opD"], ["opE", 1]]]], m);
       app.removeChild(fo);
       if (full) anual(S27, REAL.map(function (x) { return [x[0] === "El año" ? "Lo que llevas" : x[0], x[1]]; }), true);
     }
