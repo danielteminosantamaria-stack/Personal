@@ -109,14 +109,21 @@
     PM.anio(2027);
     var V = S27 || { M: SM.M, ult: 0, cer: 0 }, mm = /^m(\d{1,2})$/.exec(sub || ""), i = mm ? +mm[1] - 1 : -1, crumb = '<p class="crumb"><a href="#/proyeccion">2027</a></p>', full = S27 && S27.cer > 0;
     if (i >= 0 && i < 12) { app.innerHTML = crumb + PM.tabs(V, i) + '<div id="mhost"></div>'; var mh = document.getElementById("mhost"); if (i < V.ult) PM.mes(mh, S27, i); else P27.mes(mh, SM, S27, i); }
-    else if (sub === "total") { location.replace("#/proyeccion/resumen"); return; }
-    else if (sub === "resumen") {
+    else if (sub && sub !== "supuestos") { location.replace("#/proyeccion"); return; }
+    else {
+      /* una sola página: indicadores, previsión, lo que llevas (cuando hay meses cerrados) y supuestos; al cambiar un supuesto se rehace lo demás sin recargar */
       app.innerHTML = '<h1>2027</h1>' + (S27 ? "" : '<p class="sub">Todavía no hay meses cerrados: ves lo previsto. Se irá rellenando con los datos de cada mes.</p>') + PM.tabs(V, -1);
-      var pa = document.createElement("div"), pb = document.createElement("div"); P27.resumen(pa, SM, S27); P27.total(pb, SM, S27);
-      var kk = pb.querySelector(".kpis"); kk.classList.add("k5"); app.appendChild(kk);
-      secciones([["Previsión mes a mes", [["Ingresos, gastos y ahorro previstos"], ["Gastos: previsto 2027 frente a real 2026"], ["Mes a mes: previsto y real", 1]]], ["Previsión por concepto", [["Previsto, real y 2026", 1], ["En qué se irá el dinero", 1]]]], tarjetas([pa, pb]));
+      var kk = document.createElement("div"), fo = document.createElement("div"), m = null; kk.className = "kpis k5"; app.appendChild(kk); app.appendChild(fo);
+      PY.supuestos(fo, SM, function (pc27) {
+        var pa = document.createElement("div"), pb = document.createElement("div"), t; P27.resumen(pa, SM, S27); P27.total(pb, SM, S27);
+        kk.innerHTML = pb.querySelector(".kpis").innerHTML; t = tarjetas([pa, pb, pc27]);
+        if (!m) m = t; else Object.keys(t).forEach(function (k) { m[k].innerHTML = t[k].innerHTML; });
+      });
+      m["Supuestos de 2027"] = fo.firstElementChild;
+      secciones([["Previsión mes a mes", [["Ingresos, gastos y ahorro previstos"], ["Cómo termina cada mes de 2027"], ["Gastos mes a mes en 2027"], ["Gastos: previsto 2027 frente a real 2026"], ["Mes a mes: previsto y real", 1]]], ["Previsión por concepto", [["Previsto, real y 2026", 1], ["En qué se irá el dinero"], ["Lectura rápida"]]], ["Supuestos", [["Supuestos de 2027", 1]]]], m);
+      app.removeChild(fo);
       if (full) anual(S27, REAL.map(function (x) { return [x[0] === "El año" ? "Lo que llevas" : x[0], x[1]]; }), true);
-    } else { PY.page(app, sub, SM); var ph = app.querySelector(".phead"); ph.insertAdjacentHTML("afterend", PM.tabs(V, -3)); }
+    }
     if (PM.charts.tipOn) PM.charts.tipOn();
   }
   function anosPage(sub) { pmInit(); if (AN && SM) AN.page(app, sub, SM); else sinDatos("No se ha podido cargar la proyección por años."); }
@@ -130,7 +137,7 @@
     if (!(location.hash || "").replace(/^#\/?/, "")) { location.replace("#/patrimonio/resumen"); return; }
     var parts = (location.hash || "#/").replace(/^#\/?/, "").split("/"), h = parts[0], on = h || "", viv = h === "patrimonio" && (parts[1] === "vivienda" || parts[1] === "decidir");
     Array.prototype.forEach.call(document.querySelectorAll("#nav a"), function (a) { a.classList.toggle("on", a.getAttribute("data-n") === on); });
-    app.classList.toggle("mgrid", h === "resumen" || (h === "proyeccion" && /^(resumen|m\d+)$/.test(parts[1] || "")) || h === "anos" || (h === "patrimonio" && !viv));
+    app.classList.toggle("mgrid", h === "resumen" || (h === "proyeccion" && !/^(hipoteca)$/.test(parts[1] || "")) || h === "anos" || (h === "patrimonio" && !viv));
     ({ panel: panelPage, resumen: resumen, vivienda: viviendaPage, proyeccion: proyeccionPage, anos: anosPage, patrimonio: patrimonioPage,
       jubilacion: function () { location.replace("#/"); }, herramientas: function () { location.replace("#/"); }, futuro: function () { location.replace("#/"); }, cartera: function () { location.replace("#/patrimonio"); } }[h] || function () { location.replace("#/resumen"); })(parts[1]);
     if (h === "resumen" || (h === "patrimonio" && !viv && parts[1] !== "futuro" && parts[1] !== "cartera") || (h === "proyeccion" && S27 && ((parts[1] === "total" && S27.cer > 0) || (/^m\d+$/.test(parts[1] || "") && +parts[1].slice(1) <= S27.ult)))) { var w = null; Array.prototype.forEach.call(app.children, function (e) { if (e.tagName === "DIV" && !e.className) w = e; }); while (w && w.children.length === 1 && w.firstElementChild.tagName === "DIV" && !w.firstElementChild.className) w = w.firstElementChild; if (w && w.tagName === "DIV" && !w.className) w.classList.add("mcols"); }

@@ -135,37 +135,31 @@ window.PlanProyeccion = function (U) {
     return R;
   }
 
-  function tabGastos(host, S, B) {
+  function tabGastos(host, S, B, alCambiar) {
     var P = loadP();
     var inp = '<div class="form sm">' + field("p-s1", "Sueldo 1 al mes (€)", P.s1) + field("p-s2", "Sueldo 2 al mes (€)", P.s2) + field("p-ex", "Pagas extra al año (€)", P.ex, "En 2026 hubo extras, como junio y diciembre") + field("p-ot", "Charlas, propinas y devoluciones al año (€)", P.ot) +
       field("p-cart", "Aportación a cartera al mes (€)", P.cart) + field("p-eme", "Fondo de emergencia al mes (€, al monetario Renta 4)", P.eme) + field("p-mens", "Mensualidad del piso (€)", P.mens) + field("p-mm", "Mensualidades en 2027 (enero a noviembre = 11)", P.mm) +
       field("p-alq", "Alquiler al mes (€)", P.alq) + field("p-alqpc", "Subida del alquiler (%)", P.alqpc) + field("p-infl", "Subida de precios del resto (%)", P.infl) + "</div>";
     var grp = '<details class="how"><summary>Ajustar el gasto de cada grupo en 2027</summary><div class="form sm" id="p-grp">' + B.g.filter(function (g) { return g.t > 0; }).map(function (g, i) { return field("pg" + i, esc(g.n) + " en 2027 (€ al año)", P.o[g.n] != null ? P.o[g.n] : "", "Déjalo vacío para usar 2026 más la subida de precios. 2026: " + eur(g.t)); }).join("") + "</div></details>";
-    host.insertAdjacentHTML("beforeend", card("Supuestos de 2027", inp + grp, "", '<button class="btn ghost" id="p-reset" type="button">Volver a los datos reales</button>') + '<div id="p-out"></div>');
-    var out = document.getElementById("p-out"), gnames = B.g.filter(function (g) { return g.t > 0; }).map(function (g) { return g.n; });
+    host.insertAdjacentHTML("beforeend", card("Supuestos de 2027", inp + grp, "", '<button class="btn ghost" id="p-reset" type="button">Volver a los datos reales</button>'));
+    var out = document.createElement("div"), gnames = B.g.filter(function (g) { return g.t > 0; }).map(function (g) { return g.n; });
     function run() {
       P.s1 = num("p-s1"); P.s2 = num("p-s2"); P.ex = num("p-ex"); P.ot = num("p-ot"); P.cart = num("p-cart"); P.eme = num("p-eme"); P.mens = num("p-mens"); P.mm = Math.max(0, Math.min(12, r0(num("p-mm")))); P.alq = num("p-alq"); P.alqpc = num("p-alqpc"); P.infl = num("p-infl");
       gnames.forEach(function (nm, i) { var el = document.getElementById("pg" + i); if (el.value.trim() === "") delete P.o[nm]; else P.o[nm] = num("pg" + i); });
       save("plan_py27", P);
-      var R = calc(P, B, S), g26 = B.gas, i26 = B.ing, G = sum(R.gas), I = sum(R.ing), A = sum(R.ah), L = I - G - A, h = "";
-      h += '<div class="kpis">' + kp("Ingresos 2027", eur(I), "", "2026: " + eur(i26)) + kp("Gastos 2027", eur(G), "", "2026: " + eur(g26) + " (" + (G - g26 >= 0 ? "+" : "") + eur(G - g26) + ")") + kp("Ahorro e inversión", eur(A), "pos", pc(A / I * 100) + " de ingresos") + kp("Lo que sobra o falta", eur(L), L >= 0 ? "pos" : "neg", "después de gastar y ahorrar") + "</div>";
+      var R = calc(P, B, S), G = sum(R.gas), I = sum(R.ing), A = sum(R.ah), L = I - G - A, h = "";
       var series = [{ n: "Mensualidades del piso", c: C_VIV, v: R.mens }, { n: "Alquiler", c: C_ALQ, v: R.alq }].concat(R.gr.map(function (g) { return { n: g.n, c: CAT[g.gi % 8], v: g.v }; }));
-      var cg = card("Gastos mes a mes en 2027", CH.vbar(MN, series, { stack: true, w: AN(0.594), h: 180, half: true, aria: "Gastos de 2027" }) + CH.legend(series.map(function (s) { return [s.n, s.c]; })), "Las mensualidades llegan hasta noviembre. En diciembre de 2027 desaparece el mayor gasto del año: " + eur(P.mens) + " menos.");
-      var cs = card("Cómo termina cada mes de 2027", CH.vbar(MN, [{ n: "Lo que sobra o falta", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: R.left }], { labels: true, w: AN(0.41), h: 180, half: true, aria: "Saldo de 2027" }), "Después de gastar y de aportar " + eur(P.cart + P.eme) + " al mes a cartera y fondo de emergencia.");
-      var tr = R.gr.map(function (g) { var d = g.ann - g.t26; return "<tr><td><i class=\"sw\" style=\"background:" + CAT[g.gi % 8] + '"></i>' + esc(g.n) + '</td><td class="num">' + eur(g.t26) + '</td><td class="num">' + eur(g.ann) + '</td><td class="num"><span class="' + (d > 0 ? "neg" : "pos") + '">' + (d >= 0 ? "+" : "") + eur(d) + "</span></td></tr>"; }).join("");
-      var m26 = sum(B.mens.slice(0, B.n)), a26 = sum(B.alq.slice(0, B.n)), m27 = sum(R.mens), a27 = sum(R.alq);
-      tr = "<tr><td><i class=\"sw\" style=\"background:" + C_VIV + '"></i>Mensualidades del piso</td><td class="num">' + eur(m26) + '</td><td class="num">' + eur(m27) + '</td><td class="num"><span class="pos">' + eur(m27 - m26) + "</span></td></tr><tr><td><i class=\"sw\" style=\"background:" + C_ALQ + '"></i>Alquiler</td><td class="num">' + eur(a26) + '</td><td class="num">' + eur(a27) + '</td><td class="num"><span class="' + (a27 - a26 > 0 ? "neg" : "pos") + '">' + (a27 - a26 >= 0 ? "+" : "") + eur(a27 - a26) + "</span></td></tr>" + tr;
-      var ct = card("2026 frente a 2027", '<div class="table-wrap"><table><thead><tr><th>Grupo</th><th class="num">2026</th><th class="num">2027</th><th class="num">Diferencia</th></tr></thead><tbody>' + tr + '</tbody><tfoot><tr><th>Total gastos</th><th class="num">' + eur(g26) + '</th><th class="num">' + eur(G) + '</th><th class="num">' + (G - g26 >= 0 ? "+" : "") + eur(G - g26) + "</th></tr></tfoot></table></div>", "");
+      var cg = card("Gastos mes a mes en 2027", CH.vbar(MN, series, { stack: true, half: true, aria: "Gastos de 2027" }) + CH.legend(series.map(function (s) { return [s.n, s.c]; })), "Las mensualidades llegan hasta noviembre. En diciembre de 2027 desaparece el mayor gasto del año: " + eur(P.mens) + " menos.");
+      var cs = card("Cómo termina cada mes de 2027", CH.vbar(MN, [{ n: "Lo que sobra o falta", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: R.left }], { labels: true, half: true, aria: "Saldo de 2027" }), "Después de gastar y de aportar " + eur(P.cart + P.eme) + " al mes a cartera y fondo de emergencia.");
       var ins = [];
       ins.push("Fuera del piso y del alquiler, 2027 te cuesta " + eur(R.vida) + " al mes para vivir (suministros, súper, transporte, salud, ocio).");
       ins.push("En diciembre de 2027 pagas solo alquiler y vida: gastos de unos " + eur(R.alq[11] + R.vida) + " al mes, frente a " + eur(R.mens[0] + R.alq[0] + R.vida) + " de enero a noviembre.");
       ins.push("Si mantienes la aportación de " + eur(P.cart + P.eme) + " al mes, en 2027 te " + (L >= 0 ? "sobran " + eur(L) + " al año; ese es tu margen real de imprevistos." : "faltan " + eur(-L) + " al año, que saldrían de tu efectivo."));
       if (L < 0) ins.push("Con estos supuestos el año sale en negativo: toca recortar variables o subir ingresos.");
       var cl = '<div class="card"><h2>Lectura rápida</h2><ul class="ins">' + ins.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul></div>";
-      h += '<div class="grid2 g27">' + cg + cs + "</div>" + '<div class="grid2 g27b">' + ct + cl + "</div>";
-      out.innerHTML = h; if (CH.tipOn) CH.tipOn();
+      out.innerHTML = cg + cs + cl; alCambiar(out);
     }
-    host.addEventListener("input", function (e) { if (/^p-|^pg/.test(e.target.id)) run(); });
+    host.lastElementChild.addEventListener("input", function (e) { if (/^p-|^pg/.test(e.target.id)) run(); });
     document.getElementById("p-reset").addEventListener("click", function () { save("plan_py27", null); location.reload(); });
     run();
   }
@@ -396,13 +390,8 @@ window.PlanProyeccion = function (U) {
     run();
   }
 
-  function page(host, sub, S) {
-    var B = base(S), act = "gastos";
-    host.innerHTML = '<div class="phead"><small>Planes</small><h1>2027</h1><p>Un presupuesto realista del próximo año con lo que ya sabes de 2026, y cuánto ahorrarás cuando solo pagues la hipoteca.</p></div>';
-    var box = document.createElement("div"); host.appendChild(box);
-    if (act === "gastos") tabGastos(box, S, B); else if (act === "segunda") tabSegunda(box, S, B); else tabGastos(box, S, B);
-    if (CH.tipOn) CH.tipOn();
-  }
+  /* supuestos de 2027: pone el formulario en host y llama a alCambiar(caja) con las tarjetas que dependen de él */
+  function supuestos(host, S, alCambiar) { tabGastos(host, S, base(S), alCambiar); }
 
   function cuotas(S) {
     var B = base(S), n = 1, k; for (k = 0; k < S.cer; k++) if (B.mens[k] > 0) n++;
@@ -410,5 +399,5 @@ window.PlanProyeccion = function (U) {
     n = Math.min(24, n); return { pag: n, pend: 24 - n, pagado: 37400 + n * 2337.5, pendC: (24 - n) * 2337.5 };
   }
   function previs(S) { var B = base(S), R = calc(loadP(), B, S); R.B = B; return R; }
-  return { planMes: planMes, fondo: fondo, t0: t0, previs: previs, cuotas: cuotas, total: total, page: page, model: model, loadH: loadH, saveH: saveH, loadP: loadP, ucEff: ucEff, ucGap: ucGap, needH: needH, qH: qH, MN: MN, PE: PE, GE: GE };
+  return { planMes: planMes, fondo: fondo, t0: t0, previs: previs, cuotas: cuotas, total: total, supuestos: supuestos, model: model, loadH: loadH, saveH: saveH, loadP: loadP, ucEff: ucEff, ucGap: ucGap, needH: needH, qH: qH, MN: MN, PE: PE, GE: GE };
 };

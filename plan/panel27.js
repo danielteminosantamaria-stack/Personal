@@ -7,7 +7,7 @@ window.PlanPanel27 = function (U, PY) {
   function card(t, b, n, w) { return '<div class="card' + (w ? " wide" : "") + '"><div class="chead"><h2>' + t + "</h2></div>" + b + (n ? '<p class="muted small cn">' + n + "</p>" : "") + "</div>"; }
   function table(cols, rows, foot) { return '<div class="table-wrap" data-nocx="1"><table class="p27"><thead><tr>' + cols.map(function (c, i) { return "<th" + (i ? ' class="num"' : "") + ">" + c + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return "<td" + (i ? ' class="num"' : "") + ">" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody>" + (foot ? "<tfoot><tr>" + foot.map(function (c, i) { return "<th" + (i ? ' class="num"' : "") + ">" + c + "</th>"; }).join("") + "</tr></tfoot>" : "") + "</table></div>"; }
   function dif(real, prev, mas) { var d = real - prev; if (Math.abs(d) < 0.5) return "-"; return '<span class="' + ((d > 0) === mas ? "pos" : "neg") + '">' + (d > 0 ? "+" : "") + eur(d) + "</span>"; }
-  var PEND = '<span class="muted">pendiente</span>', AVISO = 'La previsión sale de los supuestos de la pestaña <a href="#/proyeccion">Previsión</a>: si los cambias allí, cambia aquí.';
+  var PEND = '<span class="muted">pendiente</span>', AVISO = 'La previsión sale de tus <a href="#/proyeccion/supuestos">supuestos de 2027</a>: si los cambias, cambia aquí.';
 
   /* previsión por mes y por grupo; "real" es null si el mes no tiene movimientos */
   function datos(S26, S27) {

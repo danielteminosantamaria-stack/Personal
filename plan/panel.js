@@ -29,7 +29,7 @@ window.PlanPanel = function (U, PY, PT, dec) {
     /* 3 tasa de ahorro: 2027 en cuanto haya meses cerrados */
     var Q = S7 && S7.cer ? S7 : S, n = Q.cer, ing = sum(Q.ing.slice(0, n)), gas = sum(Q.gas.slice(0, n)), ta = ing ? (ing - gas) / ing * 100 : 0, ne = ing ? plan * n / ing * 100 : 0, an = S7 && S7.cer ? 2027 : 2026;
     R.tasa = ta; R.ahorroMes = (ing - gas) / n; R.gastoMes = gas / n; R.ingMes = ing / n; R.anio = an;
-    L.push({ n: "Tasa de ahorro", v: pc(ta), e: ta >= ne ? 2 : ta >= ne * 0.8 ? 1 : 0, o: "tu plan necesita " + pc(ne), s: eur(R.ahorroMes) + " al mes de media en " + an, go: an === 2027 ? "#/proyeccion/resumen" : "#/resumen" });
+    L.push({ n: "Tasa de ahorro", v: pc(ta), e: ta >= ne ? 2 : ta >= ne * 0.8 ? 1 : 0, o: "tu plan necesita " + pc(ne), s: eur(R.ahorroMes) + " al mes de media en " + an, go: an === 2027 ? "#/proyeccion" : "#/resumen" });
     /* 4 colchón */
     var liq = K.rf + K.ef, me = liq / R.gastoMes, des = Math.max(0, FO.disp - FO.uc), gd = FO.vida + FO.cuota, md = gd ? des / gd : 0; R.colchon = me; R.colchonDespues = md;
     L.push({ n: "Meses de colchón", v: f1(me), e: me >= O.colchon ? 2 : me >= O.colchon / 2 ? 1 : 0, o: "objetivo: " + O.colchon + " meses", s: "tras la escritura: " + f1(md) + " meses", go: "#/patrimonio/resumen" });

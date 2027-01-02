@@ -4,7 +4,7 @@
   var CORTO = { "Cómo va el mes": "El mes", "En qué se va el dinero": "En qué se va", "Ahorro e ingresos": "Ahorro e ingresos", "Este mes dentro del año": "En el año", "Análisis del año mes a mes": "Año mes a mes", "Presupuesto, ahorro y reparto": "Presupuesto y reparto" };
   function pintar(host, secs, ancla) {
     var bar = document.createElement("div"); bar.className = "seg vs-bar"; bar.setAttribute("role", "group"); bar.setAttribute("aria-label", "Secciones");
-    var cur = 0;
+    var cur = 0; if (/\/supuestos$/.test(location.hash)) secs.forEach(function (s, i) { if (s.name === "Supuestos") cur = i; });
     function mostrar() {
       Array.prototype.forEach.call(bar.children, function (b, i) { b.classList.toggle("on", i === cur); b.setAttribute("aria-pressed", String(i === cur)); });
       secs.forEach(function (s, i) { s.els.forEach(function (e) { e.classList.toggle("vs-h", i !== cur); }); });
@@ -18,7 +18,7 @@
   function run() {
     if (busy) return; busy = true; if (mo) mo.disconnect();
     try {
-      var h = location.hash || ""; if (!/^#\/(resumen|proyeccion\/)/.test(h)) return;
+      var h = location.hash || ""; if (!/^#\/(resumen|proyeccion)/.test(h)) return;
       var app = document.getElementById("app"); if (!app) return;
       var host = app.querySelector(".mcols"), secs = [], kids, cur, first = null;
       host = host || app; if (host.querySelector(":scope > .vs-bar")) return;

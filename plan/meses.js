@@ -43,7 +43,7 @@ window.PlanMeses = function (U) {
 
   // ---------- datos derivados ----------
   var RT = "resumen", AN27 = false;
-  /* año que se está viendo: cambia los enlaces y añade la pestaña Previsión en 2027 */
+  /* año que se está viendo: cambia los enlaces */
   function anio(a) { AN27 = a === 2027; RT = AN27 ? "proyeccion" : "resumen"; }
   function derive(M) {
     var fuentes = Object.keys(M.ingresos), grupos = Object.keys(M.gastos), partidas = [], m, gi;
@@ -283,7 +283,7 @@ window.PlanMeses = function (U) {
 
   // ---------- pestañas ----------
   function tabs(S, active) {
-    var h = '<div class="mtabs" role="tablist" aria-label="Meses">' + (AN27 ? '<a role="tab" href="#/proyeccion" class="' + (active === -3 ? "on" : "") + '" aria-selected="' + (active === -3) + '">Previsión</a>' : "") + '<a role="tab" href="#/' + RT + (AN27 ? "/resumen" : "") + '" class="' + (active === -1 ? "on" : "") + '" aria-selected="' + (active === -1) + '">Resumen</a>';
+    var h = '<div class="mtabs" role="tablist" aria-label="Meses"><a role="tab" href="#/' + RT + '" class="' + (active === -1 ? "on" : "") + '" aria-selected="' + (active === -1) + '">Resumen</a>';
     var names = S ? S.M.meses : ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"], i;
     for (i = 0; i < 12; i++) {
       var emp = S && i >= S.ult, inc = S && i >= S.cer && i < S.ult;
