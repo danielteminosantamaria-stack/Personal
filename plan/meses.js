@@ -483,19 +483,6 @@ window.PlanMeses = function (U) {
 
     if (S.hasP && m < S.hasta) mesPresupuesto(host, S, m, inc);
 
-    // 2. Reparto de gastos
-    mount(host, "Reparto de gastos", [
-      { k: "v", def: "barras", opts: [["donut", "Circular"], ["barras", "Barras"]] }
-    ], function (s) {
-      var items = S.partidas.map(function (p) { return { n: p.n, v: p.v[m], c: CAT[p.gi % 8], g: p.gi }; });
-      items = items.filter(function (i) { return i.v > 0; }).sort(function (a, b) { return b.v - a.v; });
-      if (!items.length) return '<p class="muted">Sin gastos este mes.</p>';
-      var note = legend(S.grupos.map(function (g, gi) { return [g, CAT[gi % 8]]; }));
-      if (s.v === "barras") return hbars(items) + note;
-      return donut(items, "Gasto del mes");
-    });
-
-
     // 3. Cascada
     mount(host, "De ingresos a ahorro", [], function () { return waterfall(S, m) + '<p class="muted small">Cada barra resta lo gastado en un grupo a los ingresos hasta llegar al ahorro (o déficit) del mes.</p>'; });
 
@@ -536,29 +523,39 @@ window.PlanMeses = function (U) {
     mount(host, "Este mes dentro del año", [{ k: "m", def: "med", opts: [["med", "Frente a su media"], ["imp", "Por importe"]] }], function (s) { return heat(S, m, s.m); }, "En euros. Pulsa un grupo para ver sus partidas. La columna sombreada es el mes que estás viendo. En «Frente a su media», cuanto más intenso el color, más se aparta esa partida de su media mensual; se deja sin color si la diferencia es menor de 10 € o del 10 %.");
 
     // 9. Lectura rápida
-    /* lo que está bien y lo que está mal: contra el presupuesto si el mes lo tiene y, si no, contra su media */
-    var bien = [], mal = [], conP = S.hasP && m < S.hasta, ref = conP ? " de lo previsto" : " de tu media", bg = conP ? S.pg[m] : aG, dg = gas - bg;
-    if (!inc && ing) (tasa >= aT ? bien : mal).push("Ahorras el " + pc(tasa) + " (tu media, " + pc(aT) + ")");
-    if (!inc && S.hasP) {
-      if (S.left[m] >= -0.5) bien.push(S.left[m] > 0.5 ? "Tras invertir te sobran " + eur(S.left[m]) : "Inviertes justo lo que ahorras");
-      else mal.push("Inviertes " + eur(-S.left[m]) + " más de lo que ahorras");
-      if (conP && S.siP[m] > 0) { var di = S.si[m] - S.siP[m]; if (di >= -0.5) bien.push("Inviertes " + eur(S.si[m]) + (di > 0.5 ? ", " + eur(di) + " más de lo previsto" : ", lo previsto")); else mal.push("Inviertes " + eur(S.si[m]) + ", " + eur(-di) + " menos de lo previsto"); }
+    /* lo que está bien y lo que está mal, en dos bloques por columna: tasas sobre los ingresos del mes y desvíos en euros.
+       Referencias: inversión, mínimo del 20 % (regla 50/30/20); piso y alquiler, máximo del 35 %; el resto, su propia media del año. */
+    var TB = [], TM = [], EB = [], EM = [], conP = S.hasP && m < S.hasta, bg = conP ? S.pg[m] : aG, dg = gas - bg, falta = [" de más", " de menos"];
+    function tasaR(n, v, ok, ref) { (ok ? TB : TM).push([n, pc(v), ref]); }
+    if (!inc && ing > 0) {
+      var par = function (n) { var o = S.partidas.filter(function (p) { return p.n === n; })[0]; return o ? o.v : null; }, me = par("Mensualidades vivienda"), al = par("Alquiler"), piso = (me ? me[m] : 0) + (al ? al[m] : 0), pisoA = (me ? S.avg(me) : 0) + (al ? S.avg(al) : 0), tr = [];
+      if (S.hasP) { var ti = S.si[m] / ing * 100; tasaR("Inversión", ti, ti >= 20, "mínimo 20%"); }
+      tasaR("Ahorro", tasa, Math.round(tasa * 10) >= Math.round(aT * 10), "tu media " + pc(aT));
+      if (piso > 0) tasaR("Piso y alquiler", piso / ing * 100, piso / ing <= 0.35, "máximo 35%");
+      S.grupos.forEach(function (g, gi) {
+        var viv = g === "Vivienda y hogar", v = (S.gt[gi][m] - (viv ? piso : 0)) / ing * 100, a = aI ? (S.avg(S.gt[gi]) - (viv ? pisoA : 0)) / aI * 100 : 0;
+        if (v < 0.5 && a < 1) return; tr.push([viv ? "Suministros y hogar" : g === "Ocio, viajes y suscripciones" ? "Ocio y viajes" : g, v, a]);
+      });
+      tr.sort(function (x, y) { return y[1] - x[1]; }).forEach(function (x) { tasaR(esc(x[0]), x[1], Math.round(x[1] * 10) <= Math.round(x[2] * 10), "tu media " + pc(x[2])); });
+      if (S.hasP && Math.abs(S.left[m]) > 0.5) (S.left[m] > 0 ? EB : EM).push(["Saldo tras invertir", eur(S.left[m]), S.left[m] > 0 ? "te sobra" : "sale del efectivo"]);
+      if (conP && S.siP[m] > 0) { var di = S.si[m] - S.siP[m]; (di >= -0.5 ? EB : EM).push(["Inversión", eur(S.si[m]), Math.abs(di) < 0.5 ? "lo previsto" : eur(Math.abs(di)) + falta[di > 0 ? 0 : 1]]); }
+      if (aI && Math.abs(ing / aI - 1) >= 0.03) (ing > aI ? EB : EM).push(["Ingresos", eur(ing), eur(Math.abs(ing - aI)) + (ing > aI ? " sobre" : " bajo") + " tu media"]);
     }
-    if (!inc && aI && Math.abs(ing / aI - 1) >= 0.03) (ing > aI ? bien : mal).push("Ingresas " + eur(Math.abs(ing - aI)) + (ing > aI ? " más" : " menos") + " que tu media");
-    if (Math.abs(dg) >= 1 && (!inc || dg > 0)) (dg > 0 ? mal : bien).push("Gastas " + eur(Math.abs(dg)) + (dg > 0 ? " más" : " menos") + ref);
+    if (Math.abs(dg) >= 1 && (!inc || dg > 0)) (dg > 0 ? EM : EB).push(["Gasto total", eur(gas), eur(Math.abs(dg)) + falta[dg > 0 ? 0 : 1]]);
     var des = (conP ? S.pp.map(function (p) { return { n: p.n, v: p.v[m], d: p.v[m] - p.b[m] }; }) : S.partidas.map(function (p) { return { n: p.n, v: p.v[m], d: p.v[m] - S.avg(p.v) }; })).filter(function (x) { return x.v > 0.5; }).sort(function (a, b) { return b.d - a.d; });
-    des.filter(function (x) { return x.d >= 40; }).slice(0, 4).forEach(function (x) { mal.push("<b>" + esc(x.n) + "</b>: " + eur(x.v) + ", " + eur(x.d) + " de más"); });
-    if (!inc) des.filter(function (x) { return x.d <= -20; }).reverse().slice(0, 4).forEach(function (x) { bien.push("<b>" + esc(x.n) + "</b>: " + eur(x.v) + ", " + eur(-x.d) + " de menos"); });
-    function bm(t, c, a, vacio) { return '<div><h3 class="' + c + '">' + t + "</h3>" + (a.length ? '<ul class="ins">' + a.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>" : '<p class="muted small cn">' + vacio + "</p>") + "</div>"; }
-    var ic = document.createElement("div"); ic.className = "card"; ic.innerHTML = '<h2>Lectura rápida</h2><div class="bym">' + bm("Está bien", "pos", bien, inc ? "El mes está incompleto: lo sabremos al cerrarlo." : "Nada destacable este mes.") + bm("Está mal", "neg", mal, "Nada destacable este mes.") + "</div>" + '<p class="muted small cn">En cada partida, lo gastado y la diferencia con ' + (conP ? "tu presupuesto" : "tu media") + "." + (inc ? " Mes incompleto: de momento solo se avisa de los excesos." : "") + "</p>"; host.appendChild(ic);
+    des.filter(function (x) { return x.d >= 40; }).slice(0, 4).forEach(function (x) { EM.push([esc(x.n), eur(x.v), eur(x.d) + falta[0]]); });
+    if (!inc) des.filter(function (x) { return x.d <= -20; }).reverse().slice(0, 4).forEach(function (x) { EB.push([esc(x.n), eur(x.v), eur(-x.d) + falta[1]]); });
+    function blq(t, a) { return a.length ? "<h4>" + t + "</h4>" + a.map(function (x) { return '<div class="bmr"><span>' + x[0] + "</span><b>" + x[1] + "</b><small>" + x[2] + "</small></div>"; }).join("") : ""; }
+    function bm(t, c, T, E, vacio) { return '<div><h3 class="' + c + '">' + t + "</h3>" + (T.length + E.length ? blq("Tasas sobre tus ingresos", T) + blq("En euros, frente a " + (conP ? "tu presupuesto" : "tu media"), E) : '<p class="muted small cn">' + vacio + "</p>") + "</div>"; }
+    var ic = document.createElement("div"); ic.className = "card wide"; ic.innerHTML = '<h2>Lectura rápida</h2><div class="bym">' + bm("Está bien", "pos", TB, EB, inc ? "El mes está incompleto: lo sabremos al cerrarlo." : "Nada destacable este mes.") + bm("Está mal", "neg", TM, EM, "Nada destacable este mes.") + '</div><p class="muted small cn">' + (inc ? "Mes incompleto: de momento solo se avisa de los excesos de gasto." : "Piso y alquiler: el 35% es el máximo que se suele aconsejar; las mensualidades son parte del precio de tu casa, no un gasto perdido. Inversión: el 20% es la regla 50/30/20. Las demás tasas se comparan con tu media del año.") + "</p>"; host.appendChild(ic);
 
     // Orden claro por secciones
     (function () {
       var kids = Array.prototype.slice.call(host.children), map = {}, used = {};
       kids.forEach(function (e) { var h2 = e.querySelector && e.querySelector("h2"); if (h2 && e.classList.contains("card")) map[h2.textContent.trim()] = e; });
       var plan = [
-        ["Cómo va el mes", ["Lectura rápida", "Frente al mes anterior y a la media", "Presupuesto frente a real"]],
-        ["En qué se va el dinero", ["Reparto de gastos", "Por encima o por debajo de tu media", "Detalle por partida"]],
+        ["Cómo va el mes", ["Lectura rápida", "Presupuesto frente a real"]],
+        ["En qué se va el dinero", ["Frente al mes anterior y a la media", "Por encima o por debajo de tu media", "Detalle por partida"]],
         ["Ahorro e ingresos", ["Ahorro e inversión del mes", "De ingresos a ahorro", "Ingresos por fuente", "Evolución del año con este mes marcado"]],
         ["Este mes dentro del año", ["Este mes dentro del año"]]
       ];
