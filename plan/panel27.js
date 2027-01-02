@@ -7,10 +7,12 @@ window.PlanPanel27 = function (U, PY) {
   function card(t, b, n, w) { return '<div class="card' + (w ? " wide" : "") + '"><div class="chead"><h2>' + t + "</h2></div>" + b + (n ? '<p class="muted small cn">' + n + "</p>" : "") + "</div>"; }
   function table(cols, rows, foot) { return '<div class="table-wrap" data-nocx="1"><table class="p27"><thead><tr>' + cols.map(function (c, i) { return "<th" + (i ? ' class="num"' : "") + ">" + c + "</th>"; }).join("") + "</tr></thead><tbody>" + rows.map(function (r) { return "<tr>" + r.map(function (c, i) { return "<td" + (i ? ' class="num"' : "") + ">" + c + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody>" + (foot ? "<tfoot><tr>" + foot.map(function (c, i) { return "<th" + (i ? ' class="num"' : "") + ">" + c + "</th>"; }).join("") + "</tr></tfoot>" : "") + "</table></div>"; }
   function dif(real, prev, mas) { var d = real - prev; if (Math.abs(d) < 0.5) return "-"; return '<span class="' + ((d > 0) === mas ? "pos" : "neg") + '">' + (d > 0 ? "+" : "") + eur(d) + "</span>"; }
-  var PEND = '<span class="muted">pendiente</span>', AVISO = 'La previsión sale de tus <a href="#/proyeccion/supuestos">datos de partida</a>: si los cambias, cambia aquí.';
+  var PEND = '<span class="muted">pendiente</span>', AVISO = "";
+  function aviso() { AVISO = PY.modo() === "pre" ? "Lo previsto es el presupuesto de 2027 de tu hoja de Drive, del " + esc((PY.pre() || {}).f || "último cierre") + "." : 'Lo previsto sale de tus gastos de 2026 y de tus <a href="#/proyeccion/supuestos">datos de partida</a>: si los cambias, cambia aquí.'; }
 
   /* previsión por mes y por grupo; "real" es null si el mes no tiene movimientos */
   function datos(S26, S27) {
+    aviso();
     var R = PY.previs(S26), G = [{ n: "Mensualidades del piso", v: R.mens, a: R.B.mens, p: "Mensualidades vivienda" }, { n: "Alquiler", v: R.alq, a: R.B.alq, p: "Alquiler" }].concat(R.gr.map(function (g, i) { return { n: g.n, v: g.v, a: R.B.g[i].v, g: R.B.g[i].orig }; }));
     function par(n) { var o = S27 ? S27.partidas.filter(function (x) { return x.n === n; })[0] : null; return o ? o.v : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]; }
     G.forEach(function (g) {
@@ -39,13 +41,20 @@ window.PlanPanel27 = function (U, PY) {
     host.innerHTML = h;
   }
 
+  /* las dos previsiones de 2027, una al lado de la otra */
+  function dos(S26) {
+    var a = PY.previs(S26, "pre"), b = PY.previs(S26, "med"), on = PY.modo();
+    function f(n, x, y, mas, neg) { var t = neg ? "<b>" + n + "</b>" : n; return [t, eur(x), eur(y), dif(x, y, mas)]; }
+    var F = [f("Ingresos", sum(a.ing), sum(b.ing), true, 1), f("Mensualidades del piso", sum(a.mens), sum(b.mens), false), f("Alquiler", sum(a.alq), sum(b.alq), false)].concat(a.gr.map(function (g, i) { return f(esc(g.n), sum(g.v), sum(b.gr[i].v), false); }), [f("Gastos", sum(a.gas), sum(b.gas), false, 1), f("Ahorro", sum(a.ing) - sum(a.gas), sum(b.ing) - sum(b.gas), true), f("Quieres invertir", sum(a.ah), sum(b.ah), true)]);
+    return card("Tus dos previsiones de 2027", table(["Concepto", "Tu presupuesto" + (on === "pre" ? " (en uso)" : ""), "Según 2026" + (on === "med" ? " (en uso)" : ""), "Diferencia"], F, ["Lo que sobra o falta", eur(sum(a.left)), eur(sum(b.left)), dif(sum(a.left), sum(b.left), true)]), "Totales del año. «Tu presupuesto» es el de la hoja; «Según 2026» repite lo que gastaste el año pasado con la subida de precios.");
+  }
   function total(host, S26, S27) {
     var D = datos(S26, S27), R = D.R, ti = sum(R.ing), tg = sum(R.gas), ta = sum(R.ah), i26 = sum(S26.ing), g26 = sum(S26.gas), n = D.n, h = cab("Total de 2027", n ? "Previsión del año y lo que llevas en " + n + (n > 1 ? " meses." : " mes.") : "Previsión del año. Lo real se irá sumando mes a mes.");
     h += '<div class="kpis">' + CH.kp("Ingresos previstos", eur(ti), "", dif(ti, i26, true) + " frente a 2026") + CH.kp("Gastos previstos", eur(tg), "", dif(tg, g26, false) + " frente a 2026") + CH.kp("Ahorro previsto", eur(ti - tg), "pos", pc((ti - tg) / ti * 100) + " de lo que entra") + CH.kp("Quieres invertir", eur(ta), "", eur(ta / 12) + " al mes") + CH.kp("Lo que sobra o falta", eur(ti - tg - ta), ti - tg - ta >= 0 ? "pos" : "neg", ti - tg - ta >= 0 ? "queda en efectivo" : "saldría del efectivo") + "</div>";
     var L = D.G.slice().sort(function (a, b) { return sum(b.v) - sum(a.v); });
     function rl(a) { return n ? eur(sum(a.slice(0, n))) : PEND; }
     var F = [["<b>Ingresos</b>", eur(ti), rl(n ? S27.ing : []), n ? dif(sum(S27.ing.slice(0, n)), sum(R.ing.slice(0, n)), true) : "-", eur(i26), dif(ti, i26, true)]].concat(L.map(function (g) { return [esc(g.n), eur(sum(g.v)), rl(g.r), n ? dif(sum(g.r.slice(0, n)), sum(g.v.slice(0, n)), false) : "-", eur(sum(g.a)), dif(sum(g.v), sum(g.a), false)]; })).concat([["<b>Gastos</b>", eur(tg), rl(n ? S27.gas : []), n ? dif(sum(S27.gas.slice(0, n)), sum(R.gas.slice(0, n)), false) : "-", eur(g26), dif(tg, g26, false)]]);
-    h += '<div class="grid2 g27">' + card("Previsto, real y 2026", table(["Concepto", "Previsto", "Real", "Real − previsto", "2026", "Previsto − 2026"], F, ["Ahorro", eur(ti - tg), n ? eur(sum(S27.ah.slice(0, n))) : "-", "", eur(i26 - g26), dif(ti - tg, i26 - g26, true)]), "Real − previsto compara solo los meses con datos. " + AVISO) +
+    h += '<div class="grid2 g27">' + card("Previsto, real y 2026", table(["Concepto", "Previsto", "Real", "Real − previsto", "2026", "Previsto − 2026"], F, ["Ahorro", eur(ti - tg), n ? eur(sum(S27.ah.slice(0, n))) : "-", "", eur(i26 - g26), dif(ti - tg, i26 - g26, true)]), "Real − previsto compara solo los meses con datos. " + AVISO) + (PY.pre() ? dos(S26) : "") +
       card("En qué se irá el dinero", CH.donut(L.filter(function (g) { return sum(g.v) > 0; }).map(function (g, i) { return { n: g.n, v: Math.round(sum(g.v)), c: ["#6a4ce2", "#257de0", "#f2a600", "#00b894", "#ee7fac", "#f47230", "#a98af0", "#9aa3b2", "#c0392b", "#14a38b"][i % 10] }; }), "Gastos previstos")) + "</div>";
     host.innerHTML = h;
   }

@@ -12,10 +12,12 @@ window.PlanOptimizador = function (U, PY) {
 
   function calcula(S26, S27) {
     var R = PY.previs(S26), P = PY.loadP(), B = R.B, O = Q.o != null ? Q.o : Math.round(P.cart + P.eme), cer = S27 ? S27.cer : 0, L = [], M = [], m;
-    S26.partidas.forEach(function (p) {
+    var pg = P.pre ? P.pre.gastos : null, LP = S26.partidas.slice();
+    if (pg) S26.grupos.forEach(function (g, gi) { Object.keys(pg[g] || {}).forEach(function (n) { if (!LP.some(function (p) { return p.n === n; })) LP.push({ n: n, g: g, gi: gi, v: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] }); }); });
+    LP.forEach(function (p) {
       if (p.n === "Mensualidades vivienda" || p.n === "Alquiler") return;
-      var inf = B.g[p.gi].t ? R.gr[p.gi].ann / B.g[p.gi].t : 1, s = p.v.slice().sort(function (a, b) { return a - b; }), aj = AJ.indexOf(p.n) >= 0, suelo = Math.max(0, s[2]) * inf, real = S27 ? S27.partidas.filter(function (x) { return x.n === p.n; })[0] : null;
-      var v = p.v.map(function (x, k) { var b = B.g[p.gi].v[k]; return b > 0 ? x * R.gr[p.gi].v[k] / b : 0; });
+      var inf = pg ? 1 + P.infl / 100 : B.g[p.gi].t ? R.gr[p.gi].ann / B.g[p.gi].t : 1, s = p.v.slice().sort(function (a, b) { return a - b; }), aj = AJ.indexOf(p.n) >= 0, suelo = Math.max(0, s[2]) * inf, real = S27 ? S27.partidas.filter(function (x) { return x.n === p.n; })[0] : null;
+      var v = pg ? ((pg[p.g] || {})[p.n] || p.v.map(function () { return 0; })) : p.v.map(function (x, k) { var b = B.g[p.gi].v[k]; return b > 0 ? x * R.gr[p.gi].v[k] / b : 0; });
       L.push({ n: p.n, a: p.v, med: sum(p.v) / 12, v: v, aj: aj, red: v.map(function (x) { return aj ? Math.max(0, x - suelo) : 0; }), rec: [], real: real ? real.v : null });
     });
     for (m = 0; m < 12; m++) M.push({ m: m, a: S26.gas[m], ing: R.ing[m], prev: R.gas[m], red: sum(L.map(function (p) { return p.red[m]; })), cer: m < cer, hay: S27 && m < S27.ult, ri: S27 ? S27.ing[m] : 0, rg: S27 ? S27.gas[m] : 0 });
@@ -47,7 +49,7 @@ window.PlanOptimizador = function (U, PY) {
         tabla(["Mes", "Gastaste en 2026", "Previsto 2027", "Recorte", "Tope de gasto"].concat(ult ? ["Gasto real"] : [], ["Puedes invertir", "Frente a tu objetivo"]), M.map(function (x) {
           return { at: ' data-mes="' + x.m + '"' + (x.m === Q.m ? ' class="osel"' : ""), c: ['<button type="button" class="obt" data-o="m" data-v="' + x.m + '">' + NOM[x.m] + "</button>", eur(x.a), eur(x.prev), baja(x.rec), "<b>" + eur(x.tope) + "</b>"].concat(ult ? [x.hay ? '<span class="' + (x.rg > x.tope + 0.5 ? "neg" : "pos") + '">' + eur(x.rg) + "</span>" : "-"] : [], [eur(x.inv), frente(x.dif)]) };
         }), ["Año", eur(sum(S26.gas)), eur(sum(M.map(function (x) { return x.prev; }))), baja(rec), eur(sum(M.map(function (x) { return x.tope; })))].concat(ult ? [eur(sum(S27.gas.slice(0, ult)))] : [], [eur(sum(M.map(function (x) { return x.inv; }))), frente(tot)]), "otb") +
-        '<p class="muted small cn">Pulsa un mes para ver sus partidas. Previsto = lo que gastaste ese mes de 2026 con la subida de precios y tus pagos de 2027. ' + (S27 && S27.cer ? "En los meses cerrados, lo que puedes invertir es lo real: ingresos menos gastos." : "Cuando se cierre un mes saldrá al lado el gasto real.") + "</p>";
+        '<p class="muted small cn">Pulsa un mes para ver sus partidas. Previsto = ' + (D.P.pre ? "tu presupuesto de 2027" : "lo que gastaste ese mes de 2026 con la subida de precios y tus pagos de 2027") + '. ' + (S27 && S27.cer ? "En los meses cerrados, lo que puedes invertir es lo real: ingresos menos gastos." : "Cuando se cierre un mes saldrá al lado el gasto real.") + "</p>";
 
       var A = L.filter(function (p) { return p.aj && (p.v[Q.m] > 0.5 || p.a[Q.m] > 0.5 || (ult > Q.m && p.real && p.real[Q.m] > 0.5)); }).sort(function (a, b) { return b.rec[Q.m] - a.rec[Q.m] || b.v[Q.m] - a.v[Q.m]; });
       var va = sum(A.map(function (p) { return p.v[Q.m]; })), fijo = o.prev - va, aa = sum(A.map(function (p) { return p.a[Q.m]; })), ra = sum(A.map(function (p) { return p.real ? p.real[Q.m] : 0; })), hay = ult > Q.m;
@@ -61,7 +63,7 @@ window.PlanOptimizador = function (U, PY) {
       var ord = S26.gas.slice().sort(function (a, b) { return b - a; }).indexOf(S26.gas[Q.m]) + 1;
       T.push("En 2026 fue tu " + ["", "segundo ", "tercer ", "cuarto ", "quinto ", "sexto "][ord <= 6 ? ord - 1 : 12 - ord] + "mes de " + (ord <= 6 ? "más" : "menos") + " gasto" + ": " + eur(o.a) + ", " + eur(Math.abs(o.a - sum(S26.gas) / 12)) + (o.a >= sum(S26.gas) / 12 ? " por encima" : " por debajo") + " de tu media.");
       alto.slice(0, 3).forEach(function (p) { T.push(esc(p.n) + ": " + eur(p.a[Q.m]) + ", frente a una media de " + eur(p.med) + " al mes."); });
-      pun.forEach(function (p) { T.push("Puntual: " + esc(p.n) + ", " + eur(p.a[Q.m]) + ". La previsión lo repite; si no vuelve, te ahorras " + eur(p.v[Q.m]) + " sin recortar nada."); });
+      pun.forEach(function (p) { T.push("Puntual: " + esc(p.n) + ", " + eur(p.a[Q.m]) + (D.P.pre ? ". En tu presupuesto de este año has puesto " + eur(p.v[Q.m]) + " ese mes." : ". La previsión lo repite; si no vuelve, te ahorras " + eur(p.v[Q.m]) + " sin recortar nada.")); });
       if (o.cer) T.push("Mes cerrado: gastaste " + eur(o.rg) + " y el tope era " + eur(o.tope) + ".");
       else if (o.dif < -0.5 && Q.modo === "mes") T.push("Recortando todo lo que se puede aún faltan " + eur(-o.dif) + ": este mes invierte " + eur(Math.max(0, o.inv)) + " o completa con lo que sobre otros meses.");
       else if (o.rec < 0.5) T.push("No hace falta recortar: sobran " + eur(o.dif) + ", que puedes guardar para los meses malos.");

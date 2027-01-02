@@ -99,3 +99,11 @@ Al añadir un producto nuevo a la cartera o a la hoja, poner ahí su identificad
 
 `plan/optimizador.js` (2027 › Resumen › Optimizador) no necesita mantenimiento: usa `datos.mes.js` (2026), los supuestos y, en cuanto hay meses
 en `datos.mes27.js`, los gastos reales. Suelo de cada partida = su tercer mes más bajo de 2026. Si aparece una partida nueva que se pueda ajustar, añadirla a `AJ`.
+
+## Dos previsiones de 2027
+
+La página 2027 tiene un selector (`plan_prev27` en el navegador) que manda en toda la web:
+- **Tu presupuesto** (por defecto): el de la hoja, pestaña «Input: Monthly Budget», columnas P a AA. Está en `plan/datos.pres27.js`; si Daniel lo cambia, leer `B21:AA740` y
+  lanzar `guardar_presupuesto.py valores.json`. Cuando `datos.mes27.js` trae los 12 meses de presupuesto, se usa ese.
+- **Según 2026**: los gastos reales de 2026 más la subida de precios, con los datos de partida del Optimizador. Daniel quiere conservar las dos (2/1/2027).
+2027 se registra en la misma hoja «Finanzas mensuales»: para leer Cash Flow Summary, el filtro `B20` tiene que estar en 2027.

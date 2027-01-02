@@ -94,3 +94,4 @@ svg.gx .hp{opacity:0;pointer-events:none}svg.gx .hv:hover .hp{opacity:1}
 main#app .mcols>.card{margin:0 0 14px}main#app .mcols>.card.wide,main#app .mcols>.card:has(table),main#app .mcols>.card:has(.table-wrap){margin-top:14px}main#app .mcols>.vs-bar{margin-bottom:14px}
 .bym{gap:4px 44px}.bym h4{margin:12px 0 2px;font-size:12px;font-weight:500;color:#6b6b76}.bym h3+h4{margin-top:4px}
 .bmr{display:grid;grid-template-columns:minmax(0,1fr) 78px 150px;gap:10px;align-items:baseline;padding:4px 0;font-size:13px;border-bottom:1px solid #f1eff3}.bmr:last-child{border-bottom:0}.bmr b,.bmr small{text-align:right}.bmr small{color:#6b6b76;font-size:12px}
+.oprev{margin:12px 0 14px}

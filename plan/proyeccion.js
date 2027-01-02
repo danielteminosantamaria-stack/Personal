@@ -118,11 +118,25 @@ window.PlanProyeccion = function (U) {
 
   /* ------------------------------------------------------------------ PROYECCIÓN 2027 */
   var DEF = { s1: 5000, s2: 2300, ex: 3000, ot: 1500, cart: 2200, eme: 300, mens: 2337.5, mm: 11, alq: 820, alqpc: 0, infl: 2.5, o: {} };
+  /* dos previsiones de 2027: «pre», el presupuesto de la hoja (datos.pres27.js o, con meses cargados, el que venga con ellos), y «med», los gastos de 2026 más la subida de precios.
+     La elegida (plan_prev27) manda en toda la web */
+  function PRE() { var M7 = window.PLAN_MES_27; return (M7 && M7.presupuesto && M7.presupuesto.hasta === 12 && M7.presupuesto) || window.PRES27 || null; }
+  function modo() { return PRE() && store("plan_prev27", "pre") !== "med" ? "pre" : "med"; }
+  function supu(md) {
+    var P = loadP(), X = PRE(); if ((md || modo()) !== "pre" || !X) return P;
+    var tot = function (o) { return sum(Object.keys(o || {}).map(function (k) { return sum(o[k]); })); }, viv = X.gastos["Vivienda y hogar"] || {}, me = viv[MENS] || [], su = sum(X.ingresos["Sueldos netos"] || []) / 12;
+    P = JSON.parse(JSON.stringify(P)); P.pre = X; P.s1 = su - P.s2; P.ex = 0; P.ot = tot(X.ingresos) - su * 12; P.cart = sum(X.ahorro["Cartera a largo plazo"] || []) / 12; P.eme = sum(X.ahorro["Fondo de emergencia"] || []) / 12;
+    P.mm = me.filter(function (v) { return v > 0; }).length; P.mens = me[0] || 0; P.alq = (viv[ALQ] || [0])[0]; P.alqpc = 0; P.o = {};
+    return P;
+  }
   function calc(P, B, S) {
     var R = { gr: [], mens: [], alq: [], ing: [], ah: [], gas: [], left: [] }, m;
     B.g.forEach(function (g) {
       var t26 = sum(g.v), ann = P.o[g.n] != null && P.o[g.n] !== "" ? +P.o[g.n] : g.t * (1 + P.infl / 100), v = [];
-      for (m = 0; m < 12; m++) v[m] = t26 > 0 ? ann * Math.max(0, g.v[m]) / sum(g.v.map(function (x) { return Math.max(0, x); })) : ann / 12;
+      if (P.pre) {
+        var pg = P.pre.gastos[g.orig] || {}; for (m = 0; m < 12; m++) v[m] = sum(Object.keys(pg).filter(function (k) { return k !== MENS && k !== ALQ; }).map(function (k) { return pg[k][m]; }));
+        ann = sum(v);
+      } else for (m = 0; m < 12; m++) v[m] = t26 > 0 ? ann * Math.max(0, g.v[m]) / sum(g.v.map(function (x) { return Math.max(0, x); })) : ann / 12;
       R.gr.push({ n: g.n, gi: g.gi, v: v, ann: ann, t26: g.t, auto: g.t * (1 + P.infl / 100) });
     });
     for (m = 0; m < 12; m++) {
@@ -147,15 +161,15 @@ window.PlanProyeccion = function (U) {
       P.s1 = num("p-s1"); P.s2 = num("p-s2"); P.ex = num("p-ex"); P.ot = num("p-ot"); P.cart = num("p-cart"); P.eme = num("p-eme"); P.mens = num("p-mens"); P.mm = Math.max(0, Math.min(12, r0(num("p-mm")))); P.alq = num("p-alq"); P.alqpc = num("p-alqpc"); P.infl = num("p-infl");
       gnames.forEach(function (nm, i) { var el = document.getElementById("pg" + i); if (el.value.trim() === "") delete P.o[nm]; else P.o[nm] = num("pg" + i); });
       save("plan_py27", P);
-      var R = calc(P, B, S), G = sum(R.gas), I = sum(R.ing), A = sum(R.ah), L = I - G - A, h = "";
+      var E = supu(), R = calc(E, B, S), G = sum(R.gas), I = sum(R.ing), A = sum(R.ah), L = I - G - A, h = "";
       var series = [{ n: "Mensualidades del piso", c: C_VIV, v: R.mens }, { n: "Alquiler", c: C_ALQ, v: R.alq }].concat(R.gr.map(function (g) { return { n: g.n, c: CAT[g.gi % 8], v: g.v }; }));
-      var cg = card("Gastos mes a mes en 2027", CH.vbar(MN, series, { stack: true, half: true, aria: "Gastos de 2027" }) + CH.legend(series.map(function (s) { return [s.n, s.c]; })), "Las mensualidades llegan hasta noviembre. En diciembre de 2027 desaparece el mayor gasto del año: " + eur(P.mens) + " menos.");
-      var cs = card("Cómo termina cada mes de 2027", CH.vbar(MN, [{ n: "Lo que sobra o falta", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: R.left }], { labels: true, half: true, aria: "Saldo de 2027" }), "Después de gastar y de aportar " + eur(P.cart + P.eme) + " al mes a cartera y fondo de emergencia.");
+      var cg = card("Gastos mes a mes en 2027", CH.vbar(MN, series, { stack: true, half: true, aria: "Gastos de 2027" }) + CH.legend(series.map(function (s) { return [s.n, s.c]; })), "Las mensualidades llegan hasta noviembre. En diciembre de 2027 desaparece el mayor gasto del año: " + eur(E.mens) + " menos.");
+      var cs = card("Cómo termina cada mes de 2027", CH.vbar(MN, [{ n: "Lo que sobra o falta", c: C_POS, cf: function (v) { return v >= 0 ? C_POS : C_NEG; }, v: R.left }], { labels: true, half: true, aria: "Saldo de 2027" }), "Después de gastar y de aportar " + eur(E.cart + E.eme) + " al mes a cartera y fondo de emergencia.");
       var ins = [];
       ins.push("Fuera del piso y del alquiler, 2027 te cuesta " + eur(R.vida) + " al mes para vivir (suministros, súper, transporte, salud, ocio).");
       ins.push("En diciembre de 2027 pagas solo alquiler y vida: gastos de unos " + eur(R.alq[11] + R.vida) + " al mes, frente a " + eur(R.mens[0] + R.alq[0] + R.vida) + " de enero a noviembre.");
-      ins.push("Si mantienes la aportación de " + eur(P.cart + P.eme) + " al mes, en 2027 te " + (L >= 0 ? "sobran " + eur(L) + " al año; ese es tu margen real de imprevistos." : "faltan " + eur(-L) + " al año, que saldrían de tu efectivo."));
-      if (L < 0) ins.push("Con estos supuestos el año sale en negativo: toca recortar variables o subir ingresos.");
+      ins.push("Si mantienes la aportación de " + eur(E.cart + E.eme) + " al mes, en 2027 te " + (L >= 0 ? "sobran " + eur(L) + " al año; ese es tu margen real de imprevistos." : "faltan " + eur(-L) + " al año, que saldrían de tu efectivo."));
+      if (L < 0) ins.push("Con esta previsión el año sale en negativo: toca recortar variables o subir ingresos.");
       var cl = '<div class="card"><h2>Lectura rápida</h2><ul class="ins">' + ins.map(function (t) { return "<li>" + t + "</li>"; }).join("") + "</ul></div>";
       out.innerHTML = cg + cs + cl; alCambiar(out);
     }
@@ -306,7 +320,7 @@ window.PlanProyeccion = function (U) {
     return o;
   }
   function model(S, ov) {
-    var B = base(S), P = loadP(), H = loadH(), R = calc(P, B, S), NMo = (ov && ov.n) || 60, m = [], i, k, kk;
+    var B = base(S), P = supu(), H = loadH(), R = calc(P, B, S), NMo = (ov && ov.n) || 60, m = [], i, k, kk;
     ov = ov || {}; if (ov.H) { H = JSON.parse(JSON.stringify(H)); for (kk in ov.H) H[kk] = ov.H[kk]; }
     var ing0 = P.s1 + P.s2 + (P.ex + P.ot) / 12, qB = qH(H.cap, H.tae, H.plazo), qA = H.capA > 0 ? H.capA / (H.plazoA * 12) : 0;
     var need = needH(H), uc = ucEff(H), C = window.CARTERA, cart0 = C && C.pos ? sum(C.pos.map(function (x) { return x.v; })) : 0;
@@ -398,6 +412,6 @@ window.PlanProyeccion = function (U) {
     var M27 = window.PLAN_MES_27, v27 = M27 && M27.gastos["Vivienda y hogar"] ? M27.gastos["Vivienda y hogar"][MENS] : null; if (v27) for (k = 0; k < M27.cerrado; k++) if (v27[k] > 0) n++;
     n = Math.min(24, n); return { pag: n, pend: 24 - n, pagado: 37400 + n * 2337.5, pendC: (24 - n) * 2337.5 };
   }
-  function previs(S) { var B = base(S), R = calc(loadP(), B, S); R.B = B; return R; }
-  return { planMes: planMes, fondo: fondo, t0: t0, previs: previs, cuotas: cuotas, total: total, supuestos: supuestos, model: model, loadH: loadH, saveH: saveH, loadP: loadP, ucEff: ucEff, ucGap: ucGap, needH: needH, qH: qH, MN: MN, PE: PE, GE: GE };
+  function previs(S, md) { var B = base(S), R = calc(supu(md), B, S); R.B = B; return R; }
+  return { planMes: planMes, fondo: fondo, t0: t0, previs: previs, cuotas: cuotas, total: total, supuestos: supuestos, model: model, loadH: loadH, saveH: saveH, loadP: function () { return supu(); }, modo: modo, pre: PRE, ucEff: ucEff, ucGap: ucGap, needH: needH, qH: qH, MN: MN, PE: PE, GE: GE };
 };
