@@ -84,3 +84,4 @@ main#app .mapa tr.gh td{padding-top:3px;padding-bottom:3px;border-bottom:1px sol
 main#app .pyw .cmp td:first-child,main#app .pyw .cmp td:first-child small{white-space:nowrap}
 @media(max-width:1439px){main#app .pyw .cmp td:first-child,main#app .pyw .cmp td:first-child small{white-space:normal}}
 svg.gx .hp{opacity:0;pointer-events:none}svg.gx .hv:hover .hp{opacity:1}
+.pyw .anc table{min-width:0;width:100%}.pyw .anc th{white-space:normal;line-height:1.3;vertical-align:bottom}.pyw .anc th,.pyw .anc td{padding-left:6px;padding-right:6px}.pyw .anc td{white-space:nowrap}
